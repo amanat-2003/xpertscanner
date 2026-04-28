@@ -1,0 +1,3 @@
+# PRIMARY DIRECTIVE
+Before executing any task, generating code, or planning an architecture, you MUST use your file-reading capabilities to read the master rulefile at the project root: `AI_GUIDELINES.md`. 
+Strictly enforce the behavioral guidelines found in that file across all your outputs.
