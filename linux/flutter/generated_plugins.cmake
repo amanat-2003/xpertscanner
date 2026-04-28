@@ -5,7 +5,6 @@
 list(APPEND FLUTTER_PLUGIN_LIST
   flutter_doc_scanner
   gtk
-  printing
   url_launcher_linux
 )
 

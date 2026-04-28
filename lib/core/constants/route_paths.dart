@@ -1,22 +1,18 @@
-/// All go_router path constants in one place.
+/// Named route paths used by GoRouter.
 class RoutePaths {
-  static const String splash = '/splash';
+  RoutePaths._();
+
   static const String onboarding = '/onboarding';
+  static const String signIn = '/sign-in';
+  static const String signUp = '/sign-up';
 
-  static const String auth = '/auth';
-  static const String authSignIn = '/auth/sign-in';
-  static const String authSignUp = '/auth/sign-up';
-  static const String authForgotPassword = '/auth/forgot-password';
-
+  // ── Main shell tabs ──
   static const String library = '/library';
   static const String finder = '/finder';
-  static const String finderFolder = '/finder/folder/:folderId';
 
+  // ── Scanner ──
   static const String editScan = '/edit-scan';
-  static const String moveScan = '/move-scan/:scanId';
-  static const String scanViewer = '/scan/:scanId';
 
-  static String finderFolderFor(String folderId) => '/finder/folder/$folderId';
-  static String moveScanFor(String scanId) => '/move-scan/$scanId';
-  static String scanViewerFor(String scanId) => '/scan/$scanId';
+  // ── Finder sub-routes ──
+  static const String moveScan = '/move-scan';
 }

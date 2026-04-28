@@ -1,0 +1,113 @@
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import '../constants/app_constants.dart';
+
+/// Utility helpers for local file-system operations.
+class FileUtils {
+  FileUtils._();
+
+  /// Root application documents directory (cached after first call).
+  static Directory? _appDocDir;
+
+  static Future<Directory> get appDocDir async {
+    _appDocDir ??= await getApplicationDocumentsDirectory();
+    return _appDocDir!;
+  }
+
+  /// Returns `applicationDocumentsDirectory/file_system/`.
+  static Future<Directory> get fileSystemDir async {
+    final root = await appDocDir;
+    final dir = Directory('${root.path}/${AppConstants.fileSystemDir}');
+    if (!dir.existsSync()) await dir.create(recursive: true);
+    return dir;
+  }
+
+  /// Returns `applicationDocumentsDirectory/temporary_scanned_images/`.
+  static Future<Directory> get tempScannedImagesDir async {
+    final root = await appDocDir;
+    final dir = Directory('${root.path}/${AppConstants.tempScannedImagesDir}');
+    if (!dir.existsSync()) await dir.create(recursive: true);
+    return dir;
+  }
+
+  /// Ensure a directory exists, creating it recursively if needed.
+  static Future<Directory> ensureDir(String path) async {
+    final dir = Directory(path);
+    if (!dir.existsSync()) await dir.create(recursive: true);
+    return dir;
+  }
+
+  /// Move a file from [sourcePath] to [destPath].
+  /// Creates destination directory if it doesn't exist.
+  static Future<File> moveFile(String sourcePath, String destPath) async {
+    final sourceFile = File(sourcePath);
+    await ensureDir(File(destPath).parent.path);
+
+    // Try rename first (same filesystem = instant). Fall back to copy+delete.
+    try {
+      return await sourceFile.rename(destPath);
+    } on FileSystemException {
+      final newFile = await sourceFile.copy(destPath);
+      await sourceFile.delete();
+      return newFile;
+    }
+  }
+
+  /// Move all files from [sourceDir] into [destDir], preserving filenames.
+  static Future<void> moveAllFiles(
+    Directory sourceDir,
+    Directory destDir,
+  ) async {
+    await ensureDir(destDir.path);
+    final entities = sourceDir.listSync();
+    for (final entity in entities) {
+      if (entity is File) {
+        final fileName = entity.uri.pathSegments.last;
+        await moveFile(entity.path, '${destDir.path}/$fileName');
+      }
+    }
+  }
+
+  /// Delete a directory and everything inside it.
+  static Future<void> deleteDirectory(String path) async {
+    final dir = Directory(path);
+    if (dir.existsSync()) {
+      await dir.delete(recursive: true);
+    }
+  }
+
+  /// Delete all contents of [tempScannedImagesDir] (clears staging area).
+  static Future<void> clearTempScannedImages() async {
+    final dir = await tempScannedImagesDir;
+    if (dir.existsSync()) {
+      await dir.delete(recursive: true);
+      await dir.create(); // re-create empty directory
+    }
+  }
+
+  /// List image files (jpeg) inside a directory, sorted by name.
+  static Future<List<File>> listImages(String directoryPath) async {
+    final dir = Directory(directoryPath);
+    if (!dir.existsSync()) return [];
+    final files =
+        dir
+            .listSync()
+            .whereType<File>()
+            .where(
+              (f) =>
+                  f.path.endsWith('.jpeg') ||
+                  f.path.endsWith('.jpg') ||
+                  f.path.endsWith('.png'),
+            )
+            .toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
+    return files;
+  }
+
+  /// List immediate sub-directories inside a directory.
+  static Future<List<Directory>> listSubDirs(String directoryPath) async {
+    final dir = Directory(directoryPath);
+    if (!dir.existsSync()) return [];
+    return dir.listSync().whereType<Directory>().toList();
+  }
+}
