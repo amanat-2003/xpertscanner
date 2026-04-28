@@ -222,25 +222,19 @@ platform :ios, '14.0'
 
 ---
 
-## 4. Environment Variables
+## 4. Environment Configuration
 
-The app reads configuration via `--dart-define` at build time. **Never hardcode secrets.**
+Configuration values (Supabase URLs, Client IDs) are now placed directly in `lib/core/config/app_config.dart`. 
 
-### Required variables:
-| Variable | Description |
-|---|---|
-| `SUPABASE_URL` | Your Supabase project URL |
-| `SUPABASE_ANON_KEY` | Your Supabase anon/public key |
-| `GOOGLE_WEB_CLIENT_ID` | Google OAuth Web Client ID |
-| `GOOGLE_IOS_CLIENT_ID` | Google OAuth iOS Client ID |
+### Required variables to be set in `app_config.dart`:
+- `supabaseUrl`: Your Supabase project URL
+- `supabaseAnonKey`: Your Supabase anon/public key
+- `googleWebClientId`: Google OAuth Web Client ID
+- `googleIosClientId`: Google OAuth iOS Client ID
 
 ### Run command:
 ```bash
-flutter run \
-  --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=eyJhbGciOiJIUz... \
-  --dart-define=GOOGLE_WEB_CLIENT_ID=xxxx.apps.googleusercontent.com \
-  --dart-define=GOOGLE_IOS_CLIENT_ID=xxxx.apps.googleusercontent.com
+flutter run
 ```
 
 ### For VS Code — `.vscode/launch.json`:
@@ -252,13 +246,7 @@ flutter run \
       "name": "XpertScanner (Debug)",
       "type": "dart",
       "request": "launch",
-      "program": "lib/main.dart",
-      "toolArgs": [
-        "--dart-define=SUPABASE_URL=https://xxxx.supabase.co",
-        "--dart-define=SUPABASE_ANON_KEY=your-anon-key",
-        "--dart-define=GOOGLE_WEB_CLIENT_ID=your-web-client-id",
-        "--dart-define=GOOGLE_IOS_CLIENT_ID=your-ios-client-id"
-      ]
+      "program": "lib/main.dart"
     }
   ]
 }
