@@ -99,26 +99,32 @@ class ScanCard extends StatelessWidget {
 
             // ── Action row ──
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _ActionChip(
-                  icon: Icons.share_outlined,
-                  label: 'Share PDF',
-                  onTap: onSharePdf,
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _ActionChip(
+                        icon: Icons.share_outlined,
+                        label: 'Share PDF',
+                        onTap: onSharePdf,
+                      ),
+                      _ActionChip(
+                        icon: Icons.save_alt_outlined,
+                        label: 'Save Images',
+                        onTap: onSaveToGallery,
+                      ),
+                      _ActionChip(
+                        icon: Icons.delete_outline,
+                        label: 'Delete',
+                        color: AppColors.error,
+                        onTap: onDelete,
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(width: 8),
-                _ActionChip(
-                  icon: Icons.save_alt_outlined,
-                  label: 'Save Images',
-                  onTap: onSaveToGallery,
-                ),
-                const SizedBox(width: 8),
-                _ActionChip(
-                  icon: Icons.delete_outline,
-                  label: 'Delete',
-                  color: AppColors.error,
-                  onTap: onDelete,
-                ),
-                const Spacer(),
                 IconButton(
                   icon: const Icon(
                     Icons.more_horiz,

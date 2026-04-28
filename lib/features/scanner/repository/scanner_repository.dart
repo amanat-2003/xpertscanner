@@ -27,7 +27,11 @@ class ScannerRepository {
     final movedPaths = <String>[];
 
     for (int i = 0; i < tempPaths.length; i++) {
-      final source = File(tempPaths[i]);
+      String rawPath = tempPaths[i];
+      if (rawPath.startsWith('file://')) {
+        rawPath = Uri.parse(rawPath).toFilePath();
+      }
+      final source = File(rawPath);
       if (!source.existsSync()) continue;
 
       // Preserve order via zero-padded index naming.
@@ -61,7 +65,11 @@ class ScannerRepository {
     final movedPaths = <String>[];
 
     for (int i = 0; i < tempPaths.length; i++) {
-      final source = File(tempPaths[i]);
+      String rawPath = tempPaths[i];
+      if (rawPath.startsWith('file://')) {
+        rawPath = Uri.parse(rawPath).toFilePath();
+      }
+      final source = File(rawPath);
       if (!source.existsSync()) continue;
 
       final ext = source.path.split('.').last;

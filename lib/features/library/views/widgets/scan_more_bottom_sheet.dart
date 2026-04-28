@@ -9,6 +9,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
   final VoidCallback onRename;
   final VoidCallback onMove;
   final VoidCallback onDelete;
+  final ScrollController? scrollController;
 
   const ScanMoreBottomSheet({
     super.key,
@@ -18,6 +19,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
     required this.onRename,
     required this.onMove,
     required this.onDelete,
+    this.scrollController,
   });
 
   static Future<void> show(
@@ -31,13 +33,29 @@ class ScanMoreBottomSheet extends StatelessWidget {
   }) {
     return showModalBottomSheet(
       context: context,
-      builder: (_) => ScanMoreBottomSheet(
-        onSharePdf: onSharePdf,
-        onSaveToGallery: onSaveToGallery,
-        onEditScan: onEditScan,
-        onRename: onRename,
-        onMove: onMove,
-        onDelete: onDelete,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => DraggableScrollableSheet(
+        initialChildSize: 0.5,
+        minChildSize: 0.25,
+        maxChildSize: 0.95,
+        builder: (context, controller) => Container(
+          decoration: BoxDecoration(
+            color:
+                Theme.of(context).bottomSheetTheme.backgroundColor ??
+                Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+          ),
+          child: ScanMoreBottomSheet(
+            onSharePdf: onSharePdf,
+            onSaveToGallery: onSaveToGallery,
+            onEditScan: onEditScan,
+            onRename: onRename,
+            onMove: onMove,
+            onDelete: onDelete,
+            scrollController: controller,
+          ),
+        ),
       ),
     );
   }
@@ -45,9 +63,21 @@ class ScanMoreBottomSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: ListView(
+        controller: scrollController,
+        shrinkWrap: true,
         children: [
+          Center(
+            child: Container(
+              margin: const EdgeInsets.symmetric(vertical: 8),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.textHint.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
           _tile(Icons.share_outlined, 'Share PDF', onSharePdf, context),
           _tile(
             Icons.save_alt_outlined,
