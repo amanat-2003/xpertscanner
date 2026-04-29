@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// App color palette — single source of truth.
+/// App color palette — single source of truth for light and dark themes.
 class AppColors {
   AppColors._();
 
@@ -12,13 +12,13 @@ class AppColors {
   // ── Accent / Secondary ──
   static const Color secondary = Color(0xFF00BFA5);
 
-  // ── Surfaces ──
+  // ── Light Mode Surfaces ──
   static const Color background = Color(0xFFF8F9FA);
   static const Color surface = Colors.white;
   static const Color surfaceVariant = Color(0xFFF1F3F4);
   static const Color card = Colors.white;
 
-  // ── Text ──
+  // ── Light Mode Text ──
   static const Color textPrimary = Color(0xFF202124);
   static const Color textSecondary = Color(0xFF5F6368);
   static const Color textHint = Color(0xFF9AA0A6);
@@ -33,4 +33,26 @@ class AppColors {
   static const Color shadow = Color(0x1A000000);
   static const Color premiumBadge = Color(0xFFFF9800);
   static const Color freeBadge = Color(0xFF34A853);
+
+  // ── Dark Mode Surfaces ──
+  static const Color darkBackground = Color(0xFF0A0A0F);
+  static const Color darkSurface = Color(0xFF13131A);
+  static const Color darkSurfaceVar = Color(0xFF1E1E2A);
+  static const Color darkCard = Color(0xFF1A1A24);
+
+  // ── Dark Mode Text ──
+  static const Color darkTextPrimary = Color(0xFFF0F0F5);
+  static const Color darkTextSecondary = Color(0xFF9090A8);
+  static const Color darkTextHint = Color(0xFF5A5A72);
+  static const Color darkDivider = Color(0xFF2A2A38);
+
+  // ── Accent (brighter for dark bg legibility) ──
+  static const Color accentBlue = Color(0xFF4B8EFF);
+  static const Color accentGlow = Color(0x334B8EFF);
+
+  // ── Glassmorphism tints ──
+  static const Color glassLight = Color(0x26FFFFFF);       // white/15%
+  static const Color glassDark = Color(0x1AFFFFFF);        // white/10%
+  static const Color glassBorderLight = Color(0x33FFFFFF);
+  static const Color glassBorderDark = Color(0x1AFFFFFF);
 }

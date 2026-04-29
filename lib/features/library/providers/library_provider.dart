@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../models/scan_model.dart';
 import '../repository/scan_repository.dart';
 
@@ -89,5 +90,33 @@ class LibraryProvider extends ChangeNotifier {
       _scans[index] = scan;
       notifyListeners();
     }
+  }
+
+  /// Scans grouped by date label: "Today", "Yesterday", or "MMM d".
+  /// Pure computed property — no side effects.
+  Map<String, List<ScanModel>> get groupedScans {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final result = <String, List<ScanModel>>{};
+
+    for (final scan in _scans) {
+      final day = DateTime(
+        scan.createdAt.year,
+        scan.createdAt.month,
+        scan.createdAt.day,
+      );
+      final String label;
+      if (day == today) {
+        label = 'Today';
+      } else if (day == yesterday) {
+        label = 'Yesterday';
+      } else {
+        label = DateFormat('MMMM d').format(scan.createdAt);
+      }
+      result.putIfAbsent(label, () => []).add(scan);
+    }
+
+    return result;
   }
 }

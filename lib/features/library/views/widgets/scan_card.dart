@@ -1,10 +1,14 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/file_utils.dart';
+import '../../../../core/widgets/bouncy_tap.dart';
 import '../../models/scan_model.dart';
 
-/// Expanded card for the most recent (featured) scan, and compact card
-/// for other scans. Shows minimal actions: Share PDF, Save to Gallery,
-/// Delete, and More.
+/// Premium scan card with Hero transition, drop shadow, thumbnail strip,
+/// and bouncy micro-interactions.
 class ScanCard extends StatelessWidget {
   final ScanModel scan;
   final bool isExpanded;
@@ -12,6 +16,7 @@ class ScanCard extends StatelessWidget {
   final VoidCallback onSaveToGallery;
   final VoidCallback onDelete;
   final VoidCallback onMore;
+  final VoidCallback? onTap;
 
   const ScanCard({
     super.key,
@@ -21,128 +26,232 @@ class ScanCard extends StatelessWidget {
     required this.onSaveToGallery,
     required this.onDelete,
     required this.onMore,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── Header ──
-            Row(
-              children: [
-                const Icon(
-                  Icons.picture_as_pdf_outlined,
-                  color: AppColors.primary,
-                  size: 28,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        scan.scanName,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${scan.noOfPages} page(s)  •  ${_formatDate(scan.createdAt)}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accentColor = isDark ? AppColors.accentBlue : AppColors.primary;
 
-            if (isExpanded) ...[
-              const SizedBox(height: 14),
-              // ── Folder path ──
-              if (scan.folderName != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.folder_outlined,
-                        size: 16,
-                        color: AppColors.textHint,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        scan.folderName!,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textHint,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+    return Hero(
+      tag: 'scan-card-${scan.id}',
+      child: BouncyTap(
+        scaleFactor: 0.97,
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          decoration: BoxDecoration(
+            color: isDark ? AppColors.darkCard : AppColors.card,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.08),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
             ],
-
-            const SizedBox(height: 10),
-
-            // ── Action row ──
-            Row(
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _ActionChip(
-                        icon: Icons.share_outlined,
-                        label: 'Share PDF',
-                        onTap: onSharePdf,
+                // ── Header ──
+                Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: accentColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      _ActionChip(
-                        icon: Icons.save_alt_outlined,
-                        label: 'Save Images',
-                        onTap: onSaveToGallery,
+                      child: Icon(
+                        Icons.picture_as_pdf_rounded,
+                        color: accentColor,
+                        size: 22,
                       ),
-                      _ActionChip(
-                        icon: Icons.delete_outline,
-                        label: 'Delete',
-                        color: AppColors.error,
-                        onTap: onDelete,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            scan.scanName,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? AppColors.darkTextPrimary
+                                  : AppColors.textPrimary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${scan.noOfPages} page${scan.noOfPages == 1 ? '' : 's'}  ·  ${DateFormat('MMM d').format(scan.createdAt)}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isDark
+                                  ? AppColors.darkTextSecondary
+                                  : AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    // ── More button ──
+                    BouncyTap(
+                      onTap: onMore,
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: (isDark
+                                  ? AppColors.darkSurfaceVar
+                                  : AppColors.surfaceVariant)
+                              .withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          Icons.more_horiz_rounded,
+                          size: 18,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  icon: const Icon(
-                    Icons.more_horiz,
-                    color: AppColors.textSecondary,
-                  ),
-                  onPressed: onMore,
-                  visualDensity: VisualDensity.compact,
+
+                if (isExpanded) ...[
+                  // ── Folder path ──
+                  if (scan.folderName != null) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.folder_outlined,
+                          size: 14,
+                          color: isDark
+                              ? AppColors.darkTextHint
+                              : AppColors.textHint,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          scan.folderName!,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark
+                                ? AppColors.darkTextHint
+                                : AppColors.textHint,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+
+                  // ── Thumbnail strip (first 3 pages) ──
+                  if (scan.pageNamesInOrder.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    _ThumbnailStrip(scan: scan),
+                  ],
+                ],
+
+                const SizedBox(height: 12),
+
+                // ── Action chips ──
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _ActionChip(
+                      icon: Icons.share_outlined,
+                      label: 'Share PDF',
+                      color: accentColor,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        onSharePdf();
+                      },
+                    ),
+                    _ActionChip(
+                      icon: Icons.save_alt_outlined,
+                      label: 'Save Images',
+                      color: accentColor,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        onSaveToGallery();
+                      },
+                    ),
+                    _ActionChip(
+                      icon: Icons.delete_outline_rounded,
+                      label: 'Delete',
+                      color: AppColors.error,
+                      onTap: () {
+                        HapticFeedback.mediumImpact();
+                        onDelete();
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
+}
 
-  String _formatDate(DateTime dt) {
-    return '${dt.day}/${dt.month}/${dt.year}';
+/// Horizontal strip of the first 3 page thumbnails for the expanded card.
+class _ThumbnailStrip extends StatelessWidget {
+  final ScanModel scan;
+  const _ThumbnailStrip({required this.scan});
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = scan.pageNamesInOrder.take(3).toList();
+
+    return FutureBuilder<String>(
+      future: _baseDir(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const SizedBox.shrink();
+        final base = snapshot.data!;
+        return SizedBox(
+          height: 80,
+          child: Row(
+            children: pages.asMap().entries.map((e) {
+              final path = '$base/${scan.scanPath}/${e.value}';
+              final file = File(path);
+              return Expanded(
+                child: Container(
+                  margin: EdgeInsets.only(right: e.key < pages.length - 1 ? 6 : 0),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    color: Theme.of(context).cardTheme.color,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: file.existsSync()
+                      ? Image.file(file, fit: BoxFit.cover, cacheWidth: 200)
+                      : const Center(
+                          child: Icon(Icons.image_outlined, size: 24),
+                        ),
+                ),
+              );
+            }).toList(),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<String> _baseDir() async {
+    final dir = await FileUtils.appDocDir;
+    return dir.path;
   }
 }
 
@@ -156,31 +265,30 @@ class _ActionChip extends StatelessWidget {
   const _ActionChip({
     required this.icon,
     required this.label,
+    required this.color,
     required this.onTap,
-    this.color = AppColors.primary,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return BouncyTap(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
+          color: color.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 4),
+            Icon(icon, size: 15, color: color),
+            const SizedBox(width: 5),
             Text(
               label,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
                 color: color,
               ),
             ),

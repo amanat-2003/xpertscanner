@@ -1,50 +1,120 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/bouncy_tap.dart';
+import '../../../../core/widgets/drag_handle.dart';
+import '../../../../core/widgets/glass_container.dart';
 
-/// Reusable delete confirmation dialog.
-class DeleteConfirmationDialog extends StatelessWidget {
-  final String title;
-  final String message;
-
-  const DeleteConfirmationDialog({
-    super.key,
-    this.title = 'Delete Scan?',
-    this.message =
-        'This will permanently delete the scan and all its pages. This cannot be undone.',
-  });
+/// Destructive-action confirmation bottom sheet.
+/// Drop-in replacement for the old AlertDialog — same [show] signature.
+class DeleteConfirmationDialog {
+  DeleteConfirmationDialog._();
 
   static Future<bool> show(
     BuildContext context, {
     String title = 'Delete Scan?',
-    String? message,
+    String message =
+        'This will permanently delete the scan and all its pages. This cannot be undone.',
   }) async {
-    final result = await showDialog<bool>(
+    final result = await showModalBottomSheet<bool>(
       context: context,
-      builder: (_) => DeleteConfirmationDialog(
-        title: title,
-        message:
-            message ??
-            'This will permanently delete the scan and all its pages. This cannot be undone.',
-      ),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _DeleteSheet(title: title, message: message),
     );
     return result ?? false;
   }
+}
+
+class _DeleteSheet extends StatelessWidget {
+  final String title;
+  final String message;
+
+  const _DeleteSheet({required this.title, required this.message});
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(title),
-      content: Text(message),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return GlassContainer(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      child: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            24,
+            0,
+            24,
+            MediaQuery.viewInsetsOf(context).bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const DragHandle(),
+              const SizedBox(height: 8),
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: AppColors.error.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.error,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                message,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.textSecondary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 28),
+              Row(
+                children: [
+                  Expanded(
+                    child: BouncyTap(
+                      onTap: () => Navigator.of(context).pop(false),
+                      child: OutlinedButton(
+                        onPressed: null,
+                        child: const Text('Cancel'),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: BouncyTap(
+                      onTap: () {
+                        HapticFeedback.heavyImpact();
+                        Navigator.of(context).pop(true);
+                      },
+                      child: ElevatedButton(
+                        onPressed: null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.error,
+                          foregroundColor: Colors.white,
+                        ),
+                        child: const Text('Delete'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, true),
-          style: TextButton.styleFrom(foregroundColor: Colors.red),
-          child: const Text('Delete'),
-        ),
-      ],
+      ),
     );
   }
 }
