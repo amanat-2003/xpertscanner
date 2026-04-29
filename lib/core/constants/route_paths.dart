@@ -13,6 +13,9 @@ class RoutePaths {
   // ── Scanner ──
   static const String editScan = '/edit-scan';
 
+  // ── Library sub-routes ──
+  static const String scanDetail = '/scan-detail';
+
   // ── Finder sub-routes ──
   static const String moveScan = '/move-scan';
 }

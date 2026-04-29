@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/bouncy_tap.dart';
+import '../../../../core/widgets/drag_handle.dart';
+import '../../../../core/widgets/glass_container.dart';
 
 /// Bottom sheet with all available actions for a scan.
 class ScanMoreBottomSheet extends StatelessWidget {
@@ -39,13 +43,9 @@ class ScanMoreBottomSheet extends StatelessWidget {
         initialChildSize: 0.5,
         minChildSize: 0.25,
         maxChildSize: 0.95,
-        builder: (context, controller) => Container(
-          decoration: BoxDecoration(
-            color:
-                Theme.of(context).bottomSheetTheme.backgroundColor ??
-                Theme.of(context).scaffoldBackgroundColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-          ),
+        expand: false,
+        builder: (context, controller) => GlassContainer(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           child: ScanMoreBottomSheet(
             onSharePdf: onSharePdf,
             onSaveToGallery: onSaveToGallery,
@@ -67,17 +67,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
         controller: scrollController,
         shrinkWrap: true,
         children: [
-          Center(
-            child: Container(
-              margin: const EdgeInsets.symmetric(vertical: 8),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.textHint.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
+          const DragHandle(),
           _tile(Icons.share_outlined, 'Share PDF', onSharePdf, context),
           _tile(
             Icons.save_alt_outlined,
@@ -89,7 +79,6 @@ class ScanMoreBottomSheet extends StatelessWidget {
           _tile(Icons.drive_file_rename_outline, 'Rename', onRename, context),
           _tile(Icons.drive_file_move_outlined, 'Move', onMove, context),
           const Divider(),
-          // YET TO COME items
           _tile(
             Icons.lock_outline,
             'Set Password',
@@ -127,45 +116,47 @@ class ScanMoreBottomSheet extends StatelessWidget {
     Color? color,
     bool isDisabled = false,
   }) {
-    return ListTile(
-      leading: Icon(
-        icon,
-        color: isDisabled
-            ? AppColors.textHint
-            : (color ?? AppColors.textPrimary),
-      ),
-      title: Row(
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: isDisabled
-                  ? AppColors.textHint
-                  : (color ?? AppColors.textPrimary),
-            ),
-          ),
-          if (isDisabled) ...[
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: AppColors.textHint.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: const Text(
-                'COMING SOON',
-                style: TextStyle(fontSize: 9, color: AppColors.textHint),
-              ),
-            ),
-          ],
-        ],
-      ),
-      onTap: isDisabled
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final labelColor = isDisabled
+        ? (isDark ? AppColors.darkTextHint : AppColors.textHint)
+        : (color ??
+            (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary));
+
+    return BouncyTap(
+      onTap: isDisabled || onTap == null
           ? null
           : () {
+              HapticFeedback.selectionClick();
               Navigator.pop(context);
-              onTap?.call();
+              onTap.call();
             },
+      child: ListTile(
+        leading: Icon(icon, color: labelColor),
+        title: Row(
+          children: [
+            Text(label, style: TextStyle(color: labelColor)),
+            if (isDisabled) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: (isDark ? AppColors.darkTextHint : AppColors.textHint)
+                      .withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  'COMING SOON',
+                  style: TextStyle(
+                    fontSize: 9,
+                    color: isDark ? AppColors.darkTextHint : AppColors.textHint,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        onTap: null,
+      ),
     );
   }
 }

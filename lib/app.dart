@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'core/providers/theme_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/repository/auth_repository.dart';
@@ -25,6 +26,11 @@ class App extends StatelessWidget {
 
     return MultiProvider(
       providers: [
+        // ── Theme (must be first so all children can read it) ──
+        ChangeNotifierProvider(
+          create: (_) => ThemeProvider()..load(),
+        ),
+
         // ── Auth ──
         ChangeNotifierProvider(
           create: (_) => AuthProvider(AuthRepository(supabase)),
@@ -53,14 +59,16 @@ class App extends StatelessWidget {
         // ── Navigation ──
         ChangeNotifierProvider(create: (_) => NavigationProvider()),
       ],
-      child: Builder(
-        builder: (context) {
+      child: Consumer<ThemeProvider>(
+        builder: (context, theme, _) {
           final router = AppRouter.router(context);
 
           return MaterialApp.router(
             title: 'XpertScanner',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: theme.themeMode,
             routerConfig: router,
           );
         },

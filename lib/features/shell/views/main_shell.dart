@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/route_paths.dart';
@@ -8,16 +10,17 @@ import '../../finder/views/finder_tab.dart';
 import '../../library/views/library_tab.dart';
 import '../../scanner/providers/scanner_provider.dart';
 import '../providers/navigation_provider.dart';
+import 'widgets/glassmorphic_bottom_nav.dart';
 
-/// Main app shell — BottomNavigationBar (Library | Finder) with
-/// a central FAB that triggers the document scanner.
+/// Main app shell — glassmorphic bottom nav + animated contextual FAB.
 class MainShell extends StatelessWidget {
   const MainShell({super.key});
 
   static const _tabs = [LibraryTab(), FinderTab()];
 
   Future<void> _onScanPressed(BuildContext context) async {
-    // Request camera permission.
+    HapticFeedback.mediumImpact();
+
     final granted = await PermissionUtils.requestCamera(context);
     if (!granted) return;
 
@@ -29,7 +32,6 @@ class MainShell extends StatelessWidget {
 
       if (!context.mounted) return;
 
-      // If scanner returned images, navigate to edit page.
       if (scanner.imagePaths.isNotEmpty) {
         context.push(RoutePaths.editScan);
       }
@@ -41,38 +43,37 @@ class MainShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Consumer<NavigationProvider>(
-      builder: (_, nav, __) {
+      builder: (_, nav, _) {
         return Scaffold(
-          appBar: AppBar(
-            title: Text(
-              nav.currentIndex == 0 ? 'Library' : 'My Files',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
+          extendBody: true,
+          extendBodyBehindAppBar: true,
           body: IndexedStack(index: nav.currentIndex, children: _tabs),
 
-          // ── Bottom Nav ──
-          bottomNavigationBar: BottomNavigationBar(
+          // ── Glassmorphic bottom nav ──
+          bottomNavigationBar: GlassmorphicBottomNav(
             currentIndex: nav.currentIndex,
             onTap: nav.setIndex,
-            items: const [
-              BottomNavigationBarItem(
-                icon: Icon(Icons.library_books_outlined),
-                activeIcon: Icon(Icons.library_books),
-                label: 'Library',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.folder_outlined),
-                activeIcon: Icon(Icons.folder),
-                label: 'Finder',
-              ),
-            ],
           ),
 
-          // ── Central scan FAB ──
-          floatingActionButton: FloatingActionButton(
-            onPressed: () => _onScanPressed(context),
-            child: const Icon(Icons.document_scanner_rounded, size: 28),
+          // ── Contextual scan FAB (hides on scroll-down) ──
+          floatingActionButton: AnimatedSlide(
+            offset: nav.fabVisible ? Offset.zero : const Offset(0, 2),
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+            child: AnimatedOpacity(
+              opacity: nav.fabVisible ? 1.0 : 0.0,
+              duration: const Duration(milliseconds: 300),
+              child: FloatingActionButton(
+                onPressed: () => _onScanPressed(context),
+                child: const Icon(Icons.document_scanner_rounded, size: 28),
+              )
+                  .animate()
+                  .scale(
+                    begin: const Offset(0, 0),
+                    duration: 400.ms,
+                    curve: Curves.elasticOut,
+                  ),
+            ),
           ),
           floatingActionButtonLocation:
               FloatingActionButtonLocation.centerDocked,

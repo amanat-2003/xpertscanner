@@ -12,6 +12,7 @@ import '../providers/scanner_provider.dart';
 import 'widgets/discard_confirmation_dialog.dart';
 import 'widgets/folder_picker_dialog.dart';
 import 'widgets/pdf_loading_overlay.dart';
+import 'widgets/remove_pages_sheet.dart';
 import 'widgets/save_options_bar.dart';
 import 'widgets/scan_page_thumbnail.dart';
 
@@ -69,26 +70,12 @@ class _EditScanPageState extends State<EditScanPage> {
   Future<void> _deleteSelected() async {
     if (_selectedIndices.isEmpty) return;
 
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Remove Pages?'),
-        content: Text('Remove ${_selectedIndices.length} selected page(s)?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Remove'),
-          ),
-        ],
-      ),
+    final confirm = await RemovePagesSheet.show(
+      context,
+      count: _selectedIndices.length,
     );
 
-    if (confirm == true && mounted) {
+    if (confirm && mounted) {
       await context.read<ScannerProvider>().removePages(
         _selectedIndices.toList(),
       );
@@ -106,8 +93,10 @@ class _EditScanPageState extends State<EditScanPage> {
     if (!mounted) return;
 
     final folderNames = finder.folderNames;
-    final result = await showDialog<String?>(
+    final result = await showModalBottomSheet<String?>(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (_) => FolderPickerDialog(existingFolders: folderNames),
     );
 
