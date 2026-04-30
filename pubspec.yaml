@@ -32,12 +32,21 @@ dependencies:
   pdf: ^3.11.2
   flutter_image_compress: ^2.3.0
 
+  # Image processing (isolate-safe, pure Dart — for thumbnail generation)
+  image: ^4.3.0
+
   # Permissions
   permission_handler: ^11.3.1
 
   # Gallery & Sharing
   gal: ^2.3.0
   share_plus: ^10.1.4
+
+  # Image caching (avatar URLs)
+  cached_network_image: ^3.4.1
+
+  # External URLs (rate-app, dev links)
+  url_launcher: ^6.3.1
 
   # UI
   smooth_page_indicator: ^1.2.0+3

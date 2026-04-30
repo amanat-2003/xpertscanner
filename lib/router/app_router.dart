@@ -5,6 +5,7 @@ import '../core/constants/route_paths.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/auth/views/sign_in_page.dart';
 import '../features/auth/views/sign_up_page.dart';
+import '../features/finder/views/folder_view_page.dart';
 import '../features/finder/views/move_scan_page.dart';
 import '../features/library/models/scan_model.dart';
 import '../features/library/views/scan_detail_page.dart';
@@ -92,6 +93,15 @@ class AppRouter {
           builder: (_, state) {
             final scan = state.extra as ScanModel;
             return MoveScanPage(scan: scan);
+          },
+        ),
+
+        // ── Folder view (path-param: folder name) ──
+        GoRoute(
+          path: '${RoutePaths.folderView}/:name',
+          builder: (_, state) {
+            final name = state.pathParameters['name']!;
+            return FolderViewPage(folderName: name);
           },
         ),
       ],

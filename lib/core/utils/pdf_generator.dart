@@ -6,8 +6,63 @@ import 'package:pdf/widgets.dart' as pw;
 import 'isolate_helper.dart';
 import '../constants/app_constants.dart';
 
-/// Whether to save original-quality or compressed PDF.
-enum PdfQuality { original, compressed }
+/// PDF compression presets, ordered low → high quality. The slider in the
+/// edit-scan UI maps these 4 stops to the labels Min / Low / High / Max,
+/// where Max writes original bytes and Min produces the smallest file.
+enum PdfQuality {
+  min,
+  low,
+  high,
+  max,
+}
+
+/// Helper extensions describing each quality level.
+extension PdfQualityX on PdfQuality {
+  /// Human-readable label shown on the slider.
+  String get label {
+    switch (this) {
+      case PdfQuality.min:
+        return 'Min';
+      case PdfQuality.low:
+        return 'Low';
+      case PdfQuality.high:
+        return 'High';
+      case PdfQuality.max:
+        return 'Max';
+    }
+  }
+
+  /// JPEG quality (0–100) for compression. Max returns -1 = use original bytes.
+  int get jpegQuality {
+    switch (this) {
+      case PdfQuality.min:
+        return 35;
+      case PdfQuality.low:
+        return 55;
+      case PdfQuality.high:
+        return 75;
+      case PdfQuality.max:
+        return -1;
+    }
+  }
+
+  /// Min image dimension (px) when downsampling. Max uses the original.
+  int get minDimension {
+    switch (this) {
+      case PdfQuality.min:
+        return 800;
+      case PdfQuality.low:
+        return 1000;
+      case PdfQuality.high:
+        return 1400;
+      case PdfQuality.max:
+        return 0;
+    }
+  }
+
+  /// Whether this quality level requires pre-compression before writing.
+  bool get isCompressed => this != PdfQuality.max;
+}
 
 /// Payload sent into the PDF generation isolate.
 class _PdfGenPayload {
@@ -32,11 +87,12 @@ class PdfGenerator {
   PdfGenerator._();
 
   /// Build output filename from timestamp + quality suffix.
+  /// Max → "_original", everything else → "_compressed_LEVEL".
   static String buildPdfFilename(PdfQuality quality) {
     final timestamp = DateTime.now().millisecondsSinceEpoch;
-    final suffix = quality == PdfQuality.original
+    final suffix = quality == PdfQuality.max
         ? AppConstants.pdfOriginalSuffix
-        : AppConstants.pdfCompressedSuffix;
+        : '${AppConstants.pdfCompressedSuffix}_${quality.label.toLowerCase()}';
     return '$timestamp$suffix.pdf';
   }
 

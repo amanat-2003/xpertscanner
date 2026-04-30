@@ -8,9 +8,9 @@ import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/bouncy_tap.dart';
 import '../../../core/widgets/glass_container.dart';
+import '../../../core/widgets/page_indicator.dart';
 import '../providers/onboarding_provider.dart';
 import 'widgets/feature_card.dart';
-import 'widgets/onboarding_indicator.dart';
 
 /// Onboarding page — edge-to-edge with Lottie background and staggered card entrances.
 class OnboardingPage extends StatefulWidget {
@@ -163,7 +163,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   ),
 
                   // ── Page indicator ──
-                  OnboardingIndicator(
+                  PageIndicator(
                     count: totalPages,
                     currentIndex: provider.currentPage,
                   ),

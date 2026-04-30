@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/bouncy_tap.dart';
-import '../../../../core/widgets/drag_handle.dart';
-import '../../../../core/widgets/glass_container.dart';
+import '../theme/app_colors.dart';
+import 'bouncy_tap.dart';
+import 'drag_handle.dart';
+import 'glass_container.dart';
 
 /// Bottom sheet that lets the user select which pages to save to the gallery.
 class SaveToGalleryDialog {
@@ -80,7 +80,6 @@ class _SaveToGallerySheetState extends State<_SaveToGallerySheet> {
               ),
               const SizedBox(height: 8),
               const Divider(height: 1),
-              // Select all toggle
               CheckboxListTile(
                 title: const Text('Select All'),
                 value: _selected.length == widget.pageCount,
@@ -89,7 +88,6 @@ class _SaveToGallerySheetState extends State<_SaveToGallerySheet> {
                 controlAffinity: ListTileControlAffinity.leading,
               ),
               const Divider(height: 1),
-              // Page list
               Expanded(
                 child: ListView.builder(
                   controller: scrollController,

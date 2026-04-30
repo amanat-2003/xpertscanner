@@ -71,6 +71,7 @@ Here is the condensed, token-optimized version of your rules. It retains every s
 * **Core Foundation:** Use `lib/core/` strictly for global config, constants, themes, and global utils.
 * **Root Separation:** Use `main.dart` *exclusively* for entry point and initializations (Supabase). Use `app.dart` for `MaterialApp` and Auth-Guard routing.
 * **Modularization:** Strictly separate logic into minimal, single-purpose files.
+* **Cross-Feature Placement:** Anything (widget, screen, provider, model, util, repository, dialog, helper) imported by **more than one feature** MUST live under `lib/core/` in the appropriate sub-folder (`widgets/`, `providers/`, `utils/`, `constants/`, `theme/`, etc.) — never inside any single `features/<x>/` directory. Before creating a file under `features/`, ask: "Will this be reused outside this feature?" If yes, place it in core from the start. When refactoring, search for any feature-folder file imported across feature boundaries and relocate it to core.
 
 **3. Performance & State**
 * **Separation of Concerns:** Completely isolate business logic and DB operations in Provider/Repository layers. The UI layer must remain blind to them.
