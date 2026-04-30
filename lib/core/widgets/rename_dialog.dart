@@ -1,26 +1,47 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/bouncy_tap.dart';
-import '../../../../core/widgets/drag_handle.dart';
-import '../../../../core/widgets/glass_container.dart';
+import '../theme/app_colors.dart';
+import 'bouncy_tap.dart';
+import 'drag_handle.dart';
+import 'glass_container.dart';
 
-/// Bottom sheet to rename a scan. Drop-in replacement for old AlertDialog.
+/// Bottom sheet to rename a scan or folder. Returns the entered name (trimmed)
+/// or null if cancelled.
 class RenameDialog {
   RenameDialog._();
 
-  static Future<String?> show(BuildContext context, String currentName) {
+  static Future<String?> show(
+    BuildContext context,
+    String currentName, {
+    String title = 'Rename Scan',
+    String hint = 'Enter new name',
+    String confirmLabel = 'Rename',
+  }) {
     return showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _RenameSheet(currentName: currentName),
+      builder: (_) => _RenameSheet(
+        currentName: currentName,
+        title: title,
+        hint: hint,
+        confirmLabel: confirmLabel,
+      ),
     );
   }
 }
 
 class _RenameSheet extends StatefulWidget {
   final String currentName;
-  const _RenameSheet({required this.currentName});
+  final String title;
+  final String hint;
+  final String confirmLabel;
+
+  const _RenameSheet({
+    required this.currentName,
+    required this.title,
+    required this.hint,
+    required this.confirmLabel,
+  });
 
   @override
   State<_RenameSheet> createState() => _RenameSheetState();
@@ -70,7 +91,7 @@ class _RenameSheetState extends State<_RenameSheet> {
             const DragHandle(),
             const SizedBox(height: 8),
             Text(
-              'Rename Scan',
+              widget.title,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 20),
@@ -84,7 +105,7 @@ class _RenameSheetState extends State<_RenameSheet> {
                     ? AppColors.darkTextPrimary
                     : AppColors.textPrimary,
               ),
-              decoration: const InputDecoration(hintText: 'Enter new name'),
+              decoration: InputDecoration(hintText: widget.hint),
             ),
             const SizedBox(height: 20),
             Row(
@@ -104,7 +125,7 @@ class _RenameSheetState extends State<_RenameSheet> {
                     onTap: _submit,
                     child: ElevatedButton(
                       onPressed: null,
-                      child: const Text('Rename'),
+                      child: Text(widget.confirmLabel),
                     ),
                   ),
                 ),

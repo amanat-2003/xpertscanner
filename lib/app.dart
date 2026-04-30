@@ -41,14 +41,18 @@ class App extends StatelessWidget {
           create: (_) => OnboardingProvider(OnboardingRepository(supabase)),
         ),
 
-        // ── Scanner ──
-        ChangeNotifierProvider(
-          create: (_) => ScannerProvider(ScannerRepository()),
-        ),
-
-        // ── Library ──
+        // ── Library (must be created before Scanner so we can hand the
+        //    same ScanRepository to the scanner for in-place edits) ──
         ChangeNotifierProvider(
           create: (_) => LibraryProvider(ScanRepository(supabase)),
+        ),
+
+        // ── Scanner ──
+        ChangeNotifierProvider(
+          create: (_) => ScannerProvider(
+            ScannerRepository(),
+            ScanRepository(supabase),
+          ),
         ),
 
         // ── Finder ──

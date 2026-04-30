@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/bouncy_tap.dart';
-import '../../../../core/widgets/drag_handle.dart';
-import '../../../../core/widgets/glass_container.dart';
+import '../theme/app_colors.dart';
+import 'bouncy_tap.dart';
+import 'drag_handle.dart';
+import 'glass_container.dart';
 
-/// Destructive-action confirmation bottom sheet.
-/// Drop-in replacement for the old AlertDialog — same [show] signature.
+/// Destructive-action confirmation bottom sheet. Returns true on confirm.
 class DeleteConfirmationDialog {
   DeleteConfirmationDialog._();
 
@@ -15,12 +14,17 @@ class DeleteConfirmationDialog {
     String title = 'Delete Scan?',
     String message =
         'This will permanently delete the scan and all its pages. This cannot be undone.',
+    String confirmLabel = 'Delete',
   }) async {
     final result = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _DeleteSheet(title: title, message: message),
+      builder: (_) => _DeleteSheet(
+        title: title,
+        message: message,
+        confirmLabel: confirmLabel,
+      ),
     );
     return result ?? false;
   }
@@ -29,8 +33,13 @@ class DeleteConfirmationDialog {
 class _DeleteSheet extends StatelessWidget {
   final String title;
   final String message;
+  final String confirmLabel;
 
-  const _DeleteSheet({required this.title, required this.message});
+  const _DeleteSheet({
+    required this.title,
+    required this.message,
+    required this.confirmLabel,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +114,7 @@ class _DeleteSheet extends StatelessWidget {
                           backgroundColor: AppColors.error,
                           foregroundColor: Colors.white,
                         ),
-                        child: const Text('Delete'),
+                        child: Text(confirmLabel),
                       ),
                     ),
                   ),

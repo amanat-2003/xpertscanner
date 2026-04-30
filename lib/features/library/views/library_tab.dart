@@ -1,27 +1,14 @@
-import 'dart:io';
 import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:gal/gal.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
-import '../../../core/constants/route_paths.dart';
-import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/file_utils.dart';
-import '../../../core/utils/permission_utils.dart';
-import '../../../core/utils/snackbar_utils.dart';
+import '../../../core/utils/scan_actions.dart';
 import '../models/scan_model.dart';
 import '../providers/library_provider.dart';
 import '../../shell/providers/navigation_provider.dart';
-import 'widgets/delete_confirmation_dialog.dart';
-import 'widgets/rename_dialog.dart';
-import 'widgets/save_to_gallery_dialog.dart';
 import 'widgets/scan_card.dart';
-import 'widgets/scan_more_bottom_sheet.dart';
 import 'widgets/shimmer_scan_card.dart';
 
 /// Library tab — date-grouped scan list with SliverAppBar, shimmer loader,
@@ -40,102 +27,6 @@ class _LibraryTabState extends State<LibraryTab> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<LibraryProvider>().loadScans();
     });
-  }
-
-  // ── Actions ──
-
-  Future<void> _sharePdf(ScanModel scan) async {
-    try {
-      if (scan.pdfFilename == null) {
-        SnackbarUtils.showError(context, 'No PDF found for this scan.');
-        return;
-      }
-      final appDoc = await FileUtils.appDocDir;
-      final pdfPath =
-          '${appDoc.path}/${scan.scanPath}/pdf/${scan.pdfFilename}';
-      final file = File(pdfPath);
-      if (!file.existsSync()) {
-        if (mounted) SnackbarUtils.showError(context, 'PDF file not found.');
-        return;
-      }
-      await Share.shareXFiles([XFile(pdfPath)]);
-    } catch (e) {
-      if (mounted) ErrorHandler.handle(context, e);
-    }
-  }
-
-  Future<void> _saveToGallery(ScanModel scan) async {
-    final indices = await SaveToGalleryDialog.show(context, scan.noOfPages);
-    if (indices == null || indices.isEmpty) return;
-    if (!mounted) return;
-
-    final hasPermission = await PermissionUtils.requestPhotos(context);
-    if (!hasPermission) return;
-
-    try {
-      final appDoc = await FileUtils.appDocDir;
-      final scanDir = '${appDoc.path}/${scan.scanPath}';
-
-      for (final i in indices) {
-        if (i < scan.pageNamesInOrder.length) {
-          final imagePath = '$scanDir/${scan.pageNamesInOrder[i]}';
-          await Gal.putImage(imagePath);
-        }
-      }
-
-      if (mounted) {
-        HapticFeedback.mediumImpact();
-        SnackbarUtils.showSuccess(
-          context,
-          '${indices.length} image(s) saved to gallery.',
-        );
-      }
-    } catch (e) {
-      if (mounted) ErrorHandler.handle(context, e);
-    }
-  }
-
-  Future<void> _deleteScan(ScanModel scan) async {
-    final confirmed = await DeleteConfirmationDialog.show(context);
-    if (!confirmed || !mounted) return;
-
-    try {
-      await context.read<LibraryProvider>().deleteScan(scan);
-      if (mounted) SnackbarUtils.showSuccess(context, 'Scan deleted.');
-    } catch (e) {
-      if (mounted) ErrorHandler.handle(context, e);
-    }
-  }
-
-  Future<void> _renameScan(ScanModel scan) async {
-    final newName = await RenameDialog.show(context, scan.scanName);
-    if (newName == null || newName == scan.scanName || !mounted) return;
-
-    try {
-      await context.read<LibraryProvider>().renameScan(scan.id, newName);
-      if (mounted) SnackbarUtils.showSuccess(context, 'Scan renamed.');
-    } catch (e) {
-      if (mounted) ErrorHandler.handle(context, e);
-    }
-  }
-
-  void _moveScan(ScanModel scan) => context.push(RoutePaths.moveScan, extra: scan);
-  void _editScan(ScanModel scan) => context.push(RoutePaths.editScan, extra: scan);
-
-  void _showMoreOptions(ScanModel scan) {
-    ScanMoreBottomSheet.show(
-      context,
-      onSharePdf: () => _sharePdf(scan),
-      onSaveToGallery: () => _saveToGallery(scan),
-      onEditScan: () => _editScan(scan),
-      onRename: () => _renameScan(scan),
-      onMove: () => _moveScan(scan),
-      onDelete: () => _deleteScan(scan),
-    );
-  }
-
-  void _openDetail(ScanModel scan) {
-    context.push(RoutePaths.scanDetail, extra: scan);
   }
 
   // ── Build helpers ──
@@ -295,11 +186,13 @@ class _LibraryTabState extends State<LibraryTab> {
                       return ScanCard(
                         scan: scan,
                         isExpanded: isFirst,
-                        onTap: () => _openDetail(scan),
-                        onSharePdf: () => _sharePdf(scan),
-                        onSaveToGallery: () => _saveToGallery(scan),
-                        onDelete: () => _deleteScan(scan),
-                        onMore: () => _showMoreOptions(scan),
+                        onTap: () => ScanActions.openDetail(context, scan),
+                        onSharePdf: () => ScanActions.sharePdf(context, scan),
+                        onSaveToGallery: () =>
+                            ScanActions.saveImagesToGallery(context, scan),
+                        onDelete: () => ScanActions.delete(context, scan),
+                        onMore: () =>
+                            ScanActions.showMoreSheet(context, scan),
                       );
                     },
                   ),
