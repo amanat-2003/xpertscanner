@@ -1,11 +1,10 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/utils/file_utils.dart';
 import '../../../../core/widgets/bouncy_tap.dart';
-import '../../models/scan_model.dart';
+import '../../../../core/widgets/scan_thumbnail.dart';
+import '../../../../core/models/scan_model.dart';
 
 /// Premium scan card with Hero transition, drop shadow, thumbnail strip,
 /// and bouncy micro-interactions.
@@ -110,10 +109,11 @@ class ScanCard extends StatelessWidget {
                         width: 32,
                         height: 32,
                         decoration: BoxDecoration(
-                          color: (isDark
-                                  ? AppColors.darkSurfaceVar
-                                  : AppColors.surfaceVariant)
-                              .withValues(alpha: 0.6),
+                          color:
+                              (isDark
+                                      ? AppColors.darkSurfaceVar
+                                      : AppColors.surfaceVariant)
+                                  .withValues(alpha: 0.6),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Icon(
@@ -158,7 +158,14 @@ class ScanCard extends StatelessWidget {
                   // ── Thumbnail strip (first 3 pages) ──
                   if (scan.pageNamesInOrder.isNotEmpty) ...[
                     const SizedBox(height: 14),
-                    _ThumbnailStrip(scan: scan),
+                    SizedBox(
+                      height: 80,
+                      child: ScanThumbnail(
+                        scanPath: scan.scanPath,
+                        pageNamesInOrder: scan.pageNamesInOrder,
+                        stacked: true,
+                      ),
+                    ),
                   ],
                 ],
 
@@ -204,54 +211,6 @@ class ScanCard extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// Horizontal strip of the first 3 page thumbnails for the expanded card.
-class _ThumbnailStrip extends StatelessWidget {
-  final ScanModel scan;
-  const _ThumbnailStrip({required this.scan});
-
-  @override
-  Widget build(BuildContext context) {
-    final pages = scan.pageNamesInOrder.take(3).toList();
-
-    return FutureBuilder<String>(
-      future: _baseDir(),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) return const SizedBox.shrink();
-        final base = snapshot.data!;
-        return SizedBox(
-          height: 80,
-          child: Row(
-            children: pages.asMap().entries.map((e) {
-              final path = '$base/${scan.scanPath}/${e.value}';
-              final file = File(path);
-              return Expanded(
-                child: Container(
-                  margin: EdgeInsets.only(right: e.key < pages.length - 1 ? 6 : 0),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    color: Theme.of(context).cardTheme.color,
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: file.existsSync()
-                      ? Image.file(file, fit: BoxFit.cover, cacheWidth: 200)
-                      : const Center(
-                          child: Icon(Icons.image_outlined, size: 24),
-                        ),
-                ),
-              );
-            }).toList(),
-          ),
-        );
-      },
-    );
-  }
-
-  Future<String> _baseDir() async {
-    final dir = await FileUtils.appDocDir;
-    return dir.path;
   }
 }
 

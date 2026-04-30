@@ -121,6 +121,40 @@ class AuthRepository {
     await _client.auth.signOut();
   }
 
+  // ── Profile mutation ──
+
+  /// Update the username on public.users for the current user.
+  Future<void> updateUsername(String username) async {
+    final authUser = currentAuthUser;
+    if (authUser == null) {
+      throw AuthApiException('Not signed in.');
+    }
+    await _client
+        .from(AppConstants.usersTable)
+        .update({
+          'username': username,
+          'updated_at': DateTime.now().toIso8601String(),
+        })
+        .eq('user_id', authUser.id);
+  }
+
+  /// Delete the current user's account.
+  ///
+  /// Calls a Supabase Edge Function (`delete_user`) that runs with the
+  /// service-role key and invokes `supabase.auth.admin.deleteUser(user.id)`.
+  /// The edge function MUST also cascade-delete public.users / scans /
+  /// folders rows belonging to the user.
+  ///
+  /// See `docs/setup_instructions.md` for the function source.
+  Future<void> deleteAccount() async {
+    final authUser = currentAuthUser;
+    if (authUser == null) {
+      throw AuthApiException('Not signed in.');
+    }
+    await _client.functions.invoke('delete_user');
+    await _client.auth.signOut();
+  }
+
   // ── User Profile ──
 
   /// Fetch the user profile row from public.users.

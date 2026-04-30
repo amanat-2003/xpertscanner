@@ -69,6 +69,7 @@ Here is the condensed, token-optimized version of your rules. It retains every s
 **2. Architecture & Structure**
 * **Feature-First:** Organize by feature (`lib/features/auth`, `scanner`, etc.), containing dedicated models, repositories, providers, views, and utils.
 * **Core Foundation:** Use `lib/core/` strictly for global config, constants, themes, and global utils.
+* **Cross-Feature Rule (Strict):** Any widget, screen, provider, model, repository, or service consumed by **two or more features** MUST live under `lib/core/<appropriate-subfolder>/` (e.g. `core/widgets/`, `core/widgets/scan_actions/`, `core/services/`, `core/models/`). It MUST NOT live inside `lib/features/<x>/`. When adding a shared piece, relocate it to `core/` first; never import across feature folders. Before creating any new shared piece, verify the appropriate `core/` subfolder exists or create one — do not duplicate.
 * **Root Separation:** Use `main.dart` *exclusively* for entry point and initializations (Supabase). Use `app.dart` for `MaterialApp` and Auth-Guard routing.
 * **Modularization:** Strictly separate logic into minimal, single-purpose files.
 

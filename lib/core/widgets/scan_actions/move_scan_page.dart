@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../core/error/error_handler.dart';
-import '../../../core/extensions/context_extensions.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/snackbar_utils.dart';
-import '../../library/models/scan_model.dart';
-import '../../library/providers/library_provider.dart';
-import '../providers/finder_provider.dart';
-import 'widgets/create_folder_dialog.dart';
+import '../../error/error_handler.dart';
+import '../../extensions/context_extensions.dart';
+import '../../models/scan_model.dart';
+import '../../theme/app_colors.dart';
+import '../../utils/snackbar_utils.dart';
+import '../../../features/finder/providers/finder_provider.dart';
+import '../../../features/finder/views/widgets/create_folder_dialog.dart';
+import '../../../features/library/providers/library_provider.dart';
 
 /// Page to move a scan to a different folder.
 /// Receives the [ScanModel] to move via GoRouter extra.

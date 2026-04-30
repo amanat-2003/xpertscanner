@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/bouncy_tap.dart';
-import '../../../../core/widgets/drag_handle.dart';
-import '../../../../core/widgets/glass_container.dart';
+import '../../theme/app_colors.dart';
+import '../bouncy_tap.dart';
+import '../drag_handle.dart';
+import '../glass_container.dart';
 
 /// Bottom sheet with all available actions for a scan.
 class ScanMoreBottomSheet extends StatelessWidget {
@@ -120,7 +120,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
     final labelColor = isDisabled
         ? (isDark ? AppColors.darkTextHint : AppColors.textHint)
         : (color ??
-            (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary));
+              (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary));
 
     return BouncyTap(
       onTap: isDisabled || onTap == null

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/bouncy_tap.dart';
-import '../../../../core/widgets/drag_handle.dart';
-import '../../../../core/widgets/glass_container.dart';
+import '../../theme/app_colors.dart';
+import '../bouncy_tap.dart';
+import '../drag_handle.dart';
+import '../glass_container.dart';
 
 /// Bottom sheet to rename a scan. Drop-in replacement for old AlertDialog.
 class RenameDialog {
@@ -69,10 +69,7 @@ class _RenameSheetState extends State<_RenameSheet> {
           children: [
             const DragHandle(),
             const SizedBox(height: 8),
-            Text(
-              'Rename Scan',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+            Text('Rename Scan', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 20),
             TextField(
               controller: _controller,

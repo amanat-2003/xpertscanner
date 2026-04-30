@@ -10,7 +10,7 @@ import '../../../core/widgets/bouncy_tap.dart';
 import '../../../core/widgets/glass_container.dart';
 import '../providers/onboarding_provider.dart';
 import 'widgets/feature_card.dart';
-import 'widgets/onboarding_indicator.dart';
+import '../../../core/widgets/page_indicator.dart';
 
 /// Onboarding page — edge-to-edge with Lottie background and staggered card entrances.
 class OnboardingPage extends StatefulWidget {
@@ -65,10 +65,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  (isDark ? AppColors.darkBackground : Colors.white)
-                      .withValues(alpha: 0.72),
-                  (isDark ? AppColors.darkBackground : Colors.white)
-                      .withValues(alpha: 0.96),
+                  (isDark ? AppColors.darkBackground : Colors.white).withValues(
+                    alpha: 0.72,
+                  ),
+                  (isDark ? AppColors.darkBackground : Colors.white).withValues(
+                    alpha: 0.96,
+                  ),
                 ],
               ),
             ),
@@ -115,8 +117,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
               }
 
               final free = provider.features.where((f) => f.isFree).toList();
-              final premium =
-                  provider.features.where((f) => !f.isFree).toList();
+              final premium = provider.features
+                  .where((f) => !f.isFree)
+                  .toList();
               const totalPages = 2;
 
               return Column(
@@ -163,7 +166,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   ),
 
                   // ── Page indicator ──
-                  OnboardingIndicator(
+                  PageIndicator(
                     count: totalPages,
                     currentIndex: provider.currentPage,
                   ),
@@ -171,12 +174,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
                   // ── CTA button ──
                   Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      24,
-                      0,
-                      24,
-                      bottomPadding + 24,
-                    ),
+                    padding: EdgeInsets.fromLTRB(24, 0, 24, bottomPadding + 24),
                     child: BouncyTap(
                       onTap: () {
                         HapticFeedback.lightImpact();

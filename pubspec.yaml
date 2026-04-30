@@ -38,9 +38,13 @@ dependencies:
   # Gallery & Sharing
   gal: ^2.3.0
   share_plus: ^10.1.4
+  url_launcher: ^6.3.1
 
   # UI
   smooth_page_indicator: ^1.2.0+3
+
+  # Image caching (Settings avatar, future use)
+  cached_network_image: ^3.4.1
 
   # Premium UI — typography, animations, shimmer, pull-to-refresh
   google_fonts: ^6.2.1

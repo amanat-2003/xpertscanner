@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/bouncy_tap.dart';
-import '../../../../core/widgets/drag_handle.dart';
-import '../../../../core/widgets/glass_container.dart';
+import '../../theme/app_colors.dart';
+import '../bouncy_tap.dart';
+import '../drag_handle.dart';
+import '../glass_container.dart';
 
 /// Destructive-action confirmation bottom sheet.
 /// Drop-in replacement for the old AlertDialog — same [show] signature.

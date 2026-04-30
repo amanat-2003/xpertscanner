@@ -222,7 +222,59 @@ platform :ios, '14.0'
 
 ---
 
-## 4. Environment Configuration
+## 4. Edge Function — `delete_user`
+
+The Settings → "Delete account" action calls a Supabase Edge Function that runs with the service-role key. Without it, account deletion will fail.
+
+### 4.1 Create the function
+
+```bash
+supabase functions new delete_user
+```
+
+### 4.2 Replace `supabase/functions/delete_user/index.ts` with:
+
+```ts
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+Deno.serve(async (req) => {
+  const authHeader = req.headers.get('Authorization')
+  if (!authHeader) return new Response('Unauthorized', { status: 401 })
+
+  const admin = createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  )
+  const userClient = createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_ANON_KEY')!,
+    { global: { headers: { Authorization: authHeader } } },
+  )
+
+  const { data: { user }, error } = await userClient.auth.getUser()
+  if (error || !user) return new Response('Unauthorized', { status: 401 })
+
+  // Cascade-delete app data (users / scans / folders rows are
+  // ON DELETE CASCADE wired to auth.users, so deleting the auth user
+  // is sufficient).
+  const { error: delErr } = await admin.auth.admin.deleteUser(user.id)
+  if (delErr) return new Response(delErr.message, { status: 500 })
+
+  return new Response(JSON.stringify({ ok: true }), {
+    headers: { 'content-type': 'application/json' },
+  })
+})
+```
+
+### 4.3 Deploy
+
+```bash
+supabase functions deploy delete_user --no-verify-jwt=false
+```
+
+---
+
+## 5. Environment Configuration
 
 Configuration values (Supabase URLs, Client IDs) are now placed directly in `lib/core/config/app_config.dart`. 
 

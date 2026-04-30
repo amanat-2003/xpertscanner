@@ -18,4 +18,8 @@ class RoutePaths {
 
   // ── Finder sub-routes ──
   static const String moveScan = '/move-scan';
+  static const String folderView = '/folder';
+
+  // ── Settings ──
+  static const String settings = '/settings';
 }

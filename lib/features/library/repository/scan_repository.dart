@@ -1,7 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/file_utils.dart';
-import '../models/scan_model.dart';
+import '../../../core/models/scan_model.dart';
 
 /// Handles CRUD operations for scans in Supabase and local file system.
 class ScanRepository {

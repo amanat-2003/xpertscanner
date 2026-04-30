@@ -12,6 +12,12 @@ class AppConstants {
   static const String fileSystemDir = 'file_system';
   static const String tempScannedImagesDir = 'temporary_scanned_images';
   static const String pdfSubDir = 'pdf';
+  static const String thumbnailsSubDir = 'thumbnails';
+
+  // ── Thumbnail generation ──
+  /// Maximum thumbnails generated per scan (1st page used by Finder &
+  /// non-featured Library cards; up to 3 used by Library featured card).
+  static const int thumbnailMaxCount = 3;
 
   // ── Scanner config ──
   static const int maxScanPages = 100;

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../models/scan_model.dart';
+import '../../../core/models/scan_model.dart';
 import '../repository/scan_repository.dart';
 
 /// Manages the list of user scans for the Library tab.
