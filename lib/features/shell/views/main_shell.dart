@@ -63,22 +63,16 @@ class MainShell extends StatelessWidget {
             child: AnimatedOpacity(
               opacity: nav.fabVisible ? 1.0 : 0.0,
               duration: const Duration(milliseconds: 300),
-              child: Hero(
-                tag: kScanFlowHeroTag,
-                child: FloatingActionButton(
-                  onPressed: () => _onScanPressed(context),
-                  child: const Icon(
-                    Icons.document_scanner_rounded,
-                    size: 28,
+              child:
+                  FloatingActionButton(
+                    heroTag: kScanFlowHeroTag,
+                    onPressed: () => _onScanPressed(context),
+                    child: const Icon(Icons.document_scanner_rounded, size: 28),
+                  ).animate().scale(
+                    begin: const Offset(0, 0),
+                    duration: 400.ms,
+                    curve: Curves.elasticOut,
                   ),
-                )
-                    .animate()
-                    .scale(
-                      begin: const Offset(0, 0),
-                      duration: 400.ms,
-                      curve: Curves.elasticOut,
-                    ),
-              ),
             ),
           ),
           floatingActionButtonLocation:
