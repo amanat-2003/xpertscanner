@@ -166,9 +166,26 @@ class SettingsPage extends StatelessWidget {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Help & FAQ'),
-        content: const Text(
-          'Need help with XpertScanner?\n\n'
-          'Report issues or send feedback to:\nasingh4@equilend.com',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Need help with XpertScanner?\n\nReport issues or send feedback to:'),
+            const SizedBox(height: 8),
+            GestureDetector(
+              onTap: () => ShareAppUtils.openExternalUrl(
+                'mailto:amanatsinghnain@gmail.com',
+              ),
+              child: const Text(
+                'amanatsinghnain@gmail.com',
+                style: TextStyle(
+                  color: AppColors.primary,
+                  decoration: TextDecoration.underline,
+                  decorationColor: AppColors.primary,
+                ),
+              ),
+            ),
+          ],
         ),
         actions: [
           TextButton(

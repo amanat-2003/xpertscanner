@@ -1,12 +1,26 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/file_utils.dart';
+import '../../../core/utils/pdf_generator.dart';
 import '../../../core/utils/scan_actions.dart';
+import '../../../core/utils/snackbar_utils.dart';
 import '../../../core/widgets/bouncy_tap.dart';
+import '../../../core/widgets/bouncy_tap_button.dart';
+import '../../../core/widgets/drag_handle.dart';
+import '../../../core/widgets/glass_container.dart';
 import '../../../core/widgets/page_indicator.dart';
+import '../../../core/widgets/pdf_quality_slider.dart';
+import '../../../core/widgets/rename_dialog.dart';
 import '../models/scan_model.dart';
+import '../providers/library_provider.dart';
 
 /// Full-screen scan viewer — the Hero animation destination from [ScanCard].
 class ScanDetailPage extends StatefulWidget {
@@ -20,12 +34,15 @@ class ScanDetailPage extends StatefulWidget {
 
 class _ScanDetailPageState extends State<ScanDetailPage> {
   late final PageController _pageController;
+  late ScanModel _currentScan;
   int _currentPage = 0;
   String? _scanDirPath;
+  bool _isSharingPdf = false;
 
   @override
   void initState() {
     super.initState();
+    _currentScan = widget.scan;
     _pageController = PageController();
     _resolvePath();
   }
@@ -40,18 +57,112 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
     final appDoc = await FileUtils.appDocDir;
     if (mounted) {
       setState(() {
-        _scanDirPath = '${appDoc.path}/${widget.scan.scanPath}';
+        _scanDirPath = '${appDoc.path}/${_currentScan.scanPath}';
       });
+    }
+  }
+
+  Future<void> _renameScan() async {
+    final newName = await RenameDialog.show(context, _currentScan.scanName);
+    if (newName == null || newName == _currentScan.scanName || !mounted) return;
+    try {
+      await context.read<LibraryProvider>().renameScan(_currentScan.id, newName);
+      if (mounted) {
+        setState(() => _currentScan = _currentScan.copyWith(scanName: newName));
+        SnackbarUtils.showSuccess(context, 'Scan renamed.');
+      }
+    } catch (e) {
+      if (mounted) ErrorHandler.handle(context, e);
+    }
+  }
+
+  // ── Share PDF with quality picker ──
+
+  static PdfQuality? _qualityFromFilename(String? filename) {
+    if (filename == null) return null;
+    if (filename.contains('_original')) return PdfQuality.max;
+    if (filename.contains('_compressed_min')) return PdfQuality.min;
+    if (filename.contains('_compressed_low')) return PdfQuality.low;
+    if (filename.contains('_compressed_high')) return PdfQuality.high;
+    return null;
+  }
+
+  Future<void> _showSharePdfSheet() async {
+    if (_scanDirPath == null) return;
+    final currentQuality = _qualityFromFilename(_currentScan.pdfFilename);
+    final quality = await showModalBottomSheet<PdfQuality>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _ShareQualitySheet(
+        initialQuality: currentQuality ?? PdfQuality.high,
+      ),
+    );
+    if (quality == null || !mounted) return;
+    await _doSharePdf(quality);
+  }
+
+  Future<void> _doSharePdf(PdfQuality quality) async {
+    // If the stored PDF already matches the chosen quality, share it directly.
+    final currentQuality = _qualityFromFilename(_currentScan.pdfFilename);
+    if (currentQuality == quality && _currentScan.pdfFilename != null) {
+      final pdfPath = '$_scanDirPath/pdf/${_currentScan.pdfFilename}';
+      if (File(pdfPath).existsSync()) {
+        HapticFeedback.lightImpact();
+        await Share.shareXFiles([XFile(pdfPath)]);
+        return;
+      }
+    }
+
+    // Regenerate at the chosen quality.
+    setState(() => _isSharingPdf = true);
+    try {
+      final scanDir = _scanDirPath!;
+      final imagePaths = _currentScan.pageNamesInOrder
+          .map((n) => '$scanDir/$n')
+          .toList();
+
+      final isolate = await PdfGenerator.generate(
+        imagePaths: imagePaths,
+        quality: quality,
+        outputDir: scanDir,
+      );
+      final result = await isolate.result;
+      if (!result.isSuccess) throw Exception(result.error);
+
+      final newPath = result.data!;
+      final newFilename = newPath.split('/').last;
+
+      // Delete the old PDF if it differs from the new one.
+      if (_currentScan.pdfFilename != null &&
+          _currentScan.pdfFilename != newFilename) {
+        final oldFile = File('$scanDir/pdf/${_currentScan.pdfFilename}');
+        if (oldFile.existsSync()) oldFile.deleteSync();
+      }
+
+      if (!mounted) return;
+
+      // Persist new filename and update local state.
+      final updated = _currentScan.copyWith(pdfFilename: newFilename);
+      await context.read<LibraryProvider>().updateScan(updated);
+      if (mounted) setState(() => _currentScan = updated);
+
+      if (!mounted) return;
+      HapticFeedback.lightImpact();
+      await Share.shareXFiles([XFile(newPath)]);
+    } catch (e) {
+      if (mounted) ErrorHandler.handle(context, e);
+    } finally {
+      if (mounted) setState(() => _isSharingPdf = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor =
-        isDark ? AppColors.darkBackground : AppColors.background;
+    final bgColor = isDark ? AppColors.darkBackground : AppColors.background;
     final accentColor = isDark ? AppColors.accentBlue : AppColors.primary;
-    final pageCount = widget.scan.pageNamesInOrder.length;
+    final pageCount = _currentScan.pageNamesInOrder.length;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -65,29 +176,19 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
             child: Icon(Icons.arrow_back_ios_new_rounded),
           ),
         ),
-        title: Text(
-          widget.scan.scanName,
-          style: context.textTheme.titleMedium,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        // Tapping the title triggers inline rename.
+        title: GestureDetector(
+          onTap: _renameScan,
+          child: Text(
+            _currentScan.scanName,
+            style: context.textTheme.titleMedium,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
         actions: [
           BouncyTap(
-            onTap: () => ScanActions.rename(context, widget.scan),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              child: Icon(Icons.drive_file_rename_outline),
-            ),
-          ),
-          BouncyTap(
-            onTap: () => ScanActions.edit(context, widget.scan),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              child: Icon(Icons.edit_outlined),
-            ),
-          ),
-          BouncyTap(
-            onTap: () => ScanActions.showMoreSheet(context, widget.scan),
+            onTap: () => ScanActions.showMoreSheet(context, _currentScan),
             child: const Padding(
               padding: EdgeInsets.only(left: 8, right: 12, top: 8, bottom: 8),
               child: Icon(Icons.more_vert_rounded),
@@ -105,37 +206,42 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                   // ── Page viewer ──
                   Expanded(
                     child: Hero(
-                      tag: 'scan-card-${widget.scan.id}',
-                      child: PageView.builder(
-                        controller: _pageController,
-                        itemCount: pageCount,
-                        onPageChanged: (i) =>
-                            setState(() => _currentPage = i),
-                        itemBuilder: (_, i) {
-                          final imagePath =
-                              '$_scanDirPath/${widget.scan.pageNamesInOrder[i]}';
-                          final file = File(imagePath);
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(16),
-                              child: file.existsSync()
-                                  ? Image.file(file, fit: BoxFit.contain)
-                                  : Center(
-                                      child: Icon(
-                                        Icons.broken_image_outlined,
-                                        size: 64,
-                                        color: isDark
-                                            ? AppColors.darkTextHint
-                                            : AppColors.textHint,
+                      tag: 'scan-card-${_currentScan.id}',
+                      // Material(transparency) prevents yellow text underlines
+                      // during the Hero flight animation.
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: PageView.builder(
+                          controller: _pageController,
+                          itemCount: pageCount,
+                          onPageChanged: (i) =>
+                              setState(() => _currentPage = i),
+                          itemBuilder: (_, i) {
+                            final imagePath =
+                                '$_scanDirPath/${_currentScan.pageNamesInOrder[i]}';
+                            final file = File(imagePath);
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: file.existsSync()
+                                    ? Image.file(file, fit: BoxFit.contain)
+                                    : Center(
+                                        child: Icon(
+                                          Icons.broken_image_outlined,
+                                          size: 64,
+                                          color: isDark
+                                              ? AppColors.darkTextHint
+                                              : AppColors.textHint,
+                                        ),
                                       ),
-                                    ),
-                            ),
-                          );
-                        },
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -156,31 +262,43 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                       children: [
                         Expanded(
                           child: BouncyTap(
-                            onTap: () =>
-                                ScanActions.sharePdf(context, widget.scan),
+                            onTap: (_isSharingPdf || _scanDirPath == null)
+                                ? null
+                                : _showSharePdfSheet,
                             child: Container(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 14),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
                               decoration: BoxDecoration(
                                 border: Border.all(color: accentColor),
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(Icons.share_outlined,
-                                      size: 18, color: accentColor),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'Share PDF',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: accentColor,
+                              child: _isSharingPdf
+                                  ? Center(
+                                      child: SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: accentColor,
+                                        ),
+                                      ),
+                                    )
+                                  : Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(Icons.share_outlined,
+                                            size: 18, color: accentColor),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          'Share PDF',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w600,
+                                            color: accentColor,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                ],
-                              ),
                             ),
                           ),
                         ),
@@ -189,18 +307,17 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                           child: BouncyTap(
                             onTap: () => ScanActions.saveImagesToGallery(
                               context,
-                              widget.scan,
+                              _currentScan,
                             ),
                             child: Container(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 14),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
                               decoration: BoxDecoration(
                                 color: accentColor,
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: Row(
+                              child: const Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
-                                children: const [
+                                children: [
                                   Icon(Icons.save_alt_outlined,
                                       size: 18, color: Colors.white),
                                   SizedBox(width: 8),
@@ -222,6 +339,75 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                   ),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+// ── Share PDF quality bottom sheet ──
+
+class _ShareQualitySheet extends StatefulWidget {
+  final PdfQuality initialQuality;
+  const _ShareQualitySheet({required this.initialQuality});
+
+  @override
+  State<_ShareQualitySheet> createState() => _ShareQualitySheetState();
+}
+
+class _ShareQualitySheetState extends State<_ShareQualitySheet> {
+  late PdfQuality _quality;
+
+  @override
+  void initState() {
+    super.initState();
+    _quality = widget.initialQuality;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassContainer(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            24,
+            0,
+            24,
+            MediaQuery.viewInsetsOf(context).bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const DragHandle(),
+              const SizedBox(height: 8),
+              Text(
+                'Share PDF',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 24),
+              PdfQualitySlider(
+                value: _quality,
+                onChanged: (q) => setState(() => _quality = q),
+              ),
+              const SizedBox(height: 20),
+              BouncyTapButton(
+                variant: ButtonVariant.primary,
+                onPressed: () => Navigator.of(context).pop(_quality),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.share_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Text('Share'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

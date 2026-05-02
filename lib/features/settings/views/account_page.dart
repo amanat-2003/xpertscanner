@@ -219,7 +219,9 @@ class _AccountPageState extends State<AccountPage> {
                     children: [
                       const Icon(Icons.delete_outline, size: 18),
                       const SizedBox(width: 8),
-                      const Text('Delete account'),
+                      Text(
+                        _saving ? 'Deleting your account…' : 'Delete account',
+                      ),
                     ],
                   ),
                 ),

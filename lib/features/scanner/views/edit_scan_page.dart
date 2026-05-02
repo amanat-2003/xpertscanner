@@ -61,6 +61,17 @@ class _EditScanPageState extends State<EditScanPage> {
     return shouldDiscard;
   }
 
+  /// Routes back correctly: pop for edits (return to detail), go to /library
+  /// for new scans so the navigator never gets stuck on the empty state.
+  void _navigateBack() {
+    final isEditing = context.read<ScannerProvider>().isEditingExisting;
+    if (isEditing) {
+      context.pop();
+    } else {
+      context.go('/library');
+    }
+  }
+
   void _toggleSelection(int index) {
     setState(() {
       if (_selectedIndices.contains(index)) {
@@ -192,7 +203,7 @@ class _EditScanPageState extends State<EditScanPage> {
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         final canPop = await _onWillPop();
-        if (canPop && context.mounted) context.pop();
+        if (canPop && context.mounted) _navigateBack();
       },
       child: Scaffold(
         appBar: AppBar(
@@ -207,7 +218,7 @@ class _EditScanPageState extends State<EditScanPage> {
             icon: const Icon(Icons.arrow_back),
             onPressed: () async {
               final canPop = await _onWillPop();
-              if (canPop && context.mounted) context.pop();
+              if (canPop && context.mounted) _navigateBack();
             },
           ),
           actions: [
