@@ -13,6 +13,7 @@ import '../../../core/utils/scan_actions.dart';
 import '../../../core/utils/snackbar_utils.dart';
 import '../../../core/widgets/scan_thumbnail.dart';
 import '../../../core/widgets/shimmer_box.dart';
+import '../../../core/widgets/user_avatar.dart';
 import '../../library/models/scan_model.dart';
 import '../../library/providers/library_provider.dart';
 import '../../shell/providers/navigation_provider.dart';
@@ -214,6 +215,13 @@ class _FinderTabState extends State<FinderTab> {
           icon: const Icon(Icons.refresh),
           onPressed: finder.loadFileSystem,
           tooltip: 'Refresh',
+        ),
+        Padding(
+          padding: const EdgeInsets.only(right: 12, left: 4),
+          child: UserAvatar(
+            radius: 16,
+            onTap: () => context.push(RoutePaths.settings),
+          ),
         ),
       ],
     );

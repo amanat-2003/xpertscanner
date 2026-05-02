@@ -11,6 +11,8 @@ import '../features/library/models/scan_model.dart';
 import '../features/library/views/scan_detail_page.dart';
 import '../features/onboarding/views/onboarding_page.dart';
 import '../features/scanner/views/edit_scan_page.dart';
+import '../features/settings/views/account_page.dart';
+import '../features/settings/views/settings_page.dart';
 import '../features/shell/views/main_shell.dart';
 
 /// GoRouter configuration with auth-guard redirect.
@@ -103,6 +105,16 @@ class AppRouter {
             final name = state.pathParameters['name']!;
             return FolderViewPage(folderName: name);
           },
+        ),
+
+        // ── Settings ──
+        GoRoute(
+          path: RoutePaths.settings,
+          builder: (_, __) => const SettingsPage(),
+        ),
+        GoRoute(
+          path: RoutePaths.account,
+          builder: (_, __) => const AccountPage(),
         ),
       ],
     );

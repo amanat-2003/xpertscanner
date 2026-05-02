@@ -138,6 +138,33 @@ class AuthRepository {
     return UserModel.fromJson(data);
   }
 
+  /// Update the user's display name in public.users.
+  Future<void> updateUsername(String newUsername) async {
+    final authUser = currentAuthUser;
+    if (authUser == null) return;
+
+    await _client
+        .from(AppConstants.usersTable)
+        .update({
+          'username': newUsername,
+          'updated_at': DateTime.now().toIso8601String(),
+        })
+        .eq('user_id', authUser.id);
+  }
+
+  /// Delete the current user's account via the `delete-user` edge function.
+  /// Requires the function to be deployed to Supabase with service-role key
+  /// access (see supabase/functions/delete-user/index.ts).
+  Future<void> deleteAccount() async {
+    final response = await _client.functions.invoke('delete-user');
+    if (response.status >= 400) {
+      final body = response.data;
+      throw Exception('Failed to delete account: $body');
+    }
+    // After server-side deletion, sign out locally to clear session.
+    await _client.auth.signOut();
+  }
+
   /// Upsert a row in public.users after sign-in/sign-up.
   Future<void> _upsertUserProfile(User authUser, String provider) async {
     await _client.from(AppConstants.usersTable).upsert({
