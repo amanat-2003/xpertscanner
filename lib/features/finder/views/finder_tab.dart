@@ -11,6 +11,10 @@ import '../../../core/error/error_handler.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/scan_actions.dart';
 import '../../../core/utils/snackbar_utils.dart';
+import '../../../core/widgets/bouncy_tap.dart';
+import '../../../core/widgets/drag_handle.dart';
+import '../../../core/widgets/glass_container.dart';
+import '../../../core/widgets/rename_dialog.dart';
 import '../../../core/widgets/scan_thumbnail.dart';
 import '../../../core/widgets/shimmer_box.dart';
 import '../../../core/widgets/user_avatar.dart';
@@ -86,6 +90,135 @@ class _FinderTabState extends State<FinderTab> {
         SnackbarUtils.showSuccess(
           context,
           'Moved "${scan.scanName}" into $folderName.',
+        );
+      }
+    } catch (e) {
+      if (mounted) ErrorHandler.handle(context, e);
+    }
+  }
+
+  // ── Folder management ──
+
+  void _showFolderManagement(String folderName) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        final isDark = Theme.of(sheetCtx).brightness == Brightness.dark;
+        final accentColor = isDark ? AppColors.accentBlue : AppColors.primary;
+
+        return GlassContainer(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const DragHandle(),
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+                  child: Text(
+                    folderName,
+                    style: Theme.of(sheetCtx).textTheme.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                ListTile(
+                  leading: Icon(Icons.edit_outlined, color: accentColor),
+                  title: const Text('Rename folder'),
+                  onTap: () async {
+                    Navigator.pop(sheetCtx);
+                    await _renameFolder(folderName);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: AppColors.error,
+                  ),
+                  title: const Text(
+                    'Delete folder',
+                    style: TextStyle(color: AppColors.error),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    _confirmDeleteFolder(folderName);
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _renameFolder(String oldName) async {
+    final newName = await RenameDialog.show(
+      context,
+      oldName,
+      title: 'Rename Folder',
+      hint: 'Enter new folder name',
+      confirmLabel: 'Rename',
+    );
+    if (newName == null || newName == oldName || !mounted) return;
+    try {
+      await context.read<FinderProvider>().renameFolder(oldName, newName);
+      if (mounted) SnackbarUtils.showSuccess(context, 'Folder renamed.');
+    } catch (e) {
+      if (mounted) ErrorHandler.handle(context, e);
+    }
+  }
+
+  void _confirmDeleteFolder(String folderName) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text('Delete "$folderName"?'),
+        content: const Text(
+          'What should happen to the scans inside this folder?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              await _deleteFolder(folderName, moveToRoot: false);
+            },
+            child: const Text(
+              'Delete scans',
+              style: TextStyle(color: AppColors.error),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              await _deleteFolder(folderName, moveToRoot: true);
+            },
+            child: const Text('Keep scans'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _deleteFolder(String name, {required bool moveToRoot}) async {
+    try {
+      await context
+          .read<FinderProvider>()
+          .deleteFolder(name, moveContentsToRoot: moveToRoot);
+      if (mounted) {
+        SnackbarUtils.showSuccess(
+          context,
+          moveToRoot
+              ? 'Folder deleted. Scans moved to root.'
+              : 'Folder and all scans deleted.',
         );
       }
     } catch (e) {
@@ -303,8 +436,8 @@ class _FinderTabState extends State<FinderTab> {
               final name = folders[index].path.split('/').last;
               return FolderTile(
                 folderName: name,
-                onTap: () =>
-                    context.push('${RoutePaths.folderView}/$name'),
+                onTap: () => context.push('${RoutePaths.folderView}/$name'),
+                onLongPress: () => _showFolderManagement(name),
                 onScanDropped: (scan) => _moveScanToFolder(scan, name),
               );
             }
@@ -353,18 +486,12 @@ class _FinderTabState extends State<FinderTab> {
           if (index < folders.length) {
             final name = folders[index].path.split('/').last;
             return Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 4,
-              ),
-              child: SizedBox(
-                height: 64,
-                child: FolderTile(
-                  folderName: name,
-                  onTap: () =>
-                      context.push('${RoutePaths.folderView}/$name'),
-                  onScanDropped: (scan) => _moveScanToFolder(scan, name),
-                ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: _FolderListDragTarget(
+                folderName: name,
+                onTap: () => context.push('${RoutePaths.folderView}/$name'),
+                onLongPress: () => _showFolderManagement(name),
+                onScanDropped: (scan) => _moveScanToFolder(scan, name),
               ),
             );
           }
@@ -394,6 +521,105 @@ class _FinderTabState extends State<FinderTab> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+// ── Horizontal folder row with DragTarget support (list view only) ──
+
+class _FolderListDragTarget extends StatelessWidget {
+  final String folderName;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final void Function(ScanModel scan) onScanDropped;
+
+  const _FolderListDragTarget({
+    required this.folderName,
+    required this.onTap,
+    required this.onScanDropped,
+    this.onLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DragTarget<ScanModel>(
+      onWillAcceptWithDetails: (details) =>
+          details.data.folderName != folderName,
+      onAcceptWithDetails: (details) => onScanDropped(details.data),
+      builder: (context, candidates, _) {
+        return _FolderListRow(
+          folderName: folderName,
+          highlight: candidates.isNotEmpty,
+          onTap: onTap,
+          onLongPress: onLongPress,
+        );
+      },
+    );
+  }
+}
+
+class _FolderListRow extends StatelessWidget {
+  final String folderName;
+  final bool highlight;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  const _FolderListRow({
+    required this.folderName,
+    required this.highlight,
+    required this.onTap,
+    this.onLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accentColor = isDark ? AppColors.accentBlue : AppColors.primary;
+    final borderColor = highlight
+        ? accentColor
+        : (isDark ? AppColors.darkDivider : AppColors.divider);
+
+    return BouncyTap(
+      onTap: onTap,
+      child: GestureDetector(
+        onLongPress: onLongPress,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: highlight
+                ? accentColor.withValues(alpha: 0.08)
+                : (isDark ? AppColors.darkCard : AppColors.surface),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: borderColor, width: highlight ? 2 : 1),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.folder_rounded, size: 32, color: accentColor),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  folderName,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: isDark ? AppColors.darkTextHint : AppColors.textHint,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
