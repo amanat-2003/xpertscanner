@@ -1,10 +1,13 @@
 import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
+import '../../../core/constants/route_paths.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/scan_actions.dart';
+import '../../../core/widgets/user_avatar.dart';
 import '../models/scan_model.dart';
 import '../providers/library_provider.dart';
 import '../../shell/providers/navigation_provider.dart';
@@ -233,6 +236,15 @@ class _LibraryTabState extends State<LibraryTab> {
           ),
         ),
       ),
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: 16),
+          child: UserAvatar(
+            radius: 16,
+            onTap: () => context.push(RoutePaths.settings),
+          ),
+        ),
+      ],
     );
   }
 }

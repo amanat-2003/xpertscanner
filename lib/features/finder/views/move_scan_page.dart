@@ -70,9 +70,11 @@ class _MoveScanPageState extends State<MoveScanPage> {
         title: const Text('Move Scan'),
         actions: [TextButton(onPressed: _move, child: const Text('Done'))],
       ),
-      body: Consumer<FinderProvider>(
-        builder: (_, finder, __) {
-          return ListView(
+      body: SafeArea(
+        top: false,
+        child: Consumer<FinderProvider>(
+          builder: (_, finder, __) {
+            return ListView(
             padding: const EdgeInsets.all(16),
             children: [
               Text(
@@ -114,6 +116,7 @@ class _MoveScanPageState extends State<MoveScanPage> {
             ],
           );
         },
+        ),
       ),
     );
   }

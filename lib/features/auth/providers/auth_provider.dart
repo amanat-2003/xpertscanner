@@ -90,6 +90,23 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Update the user's display name and refresh the local profile.
+  Future<void> updateUsername(String newUsername) async {
+    await _repo.updateUsername(newUsername);
+    if (_user != null) {
+      _user = _user!.copyWith(username: newUsername);
+      notifyListeners();
+    }
+  }
+
+  /// Delete the user's account (server-side) + sign out locally.
+  Future<void> deleteAccount() async {
+    await _repo.deleteAccount();
+    _isAuthenticated = false;
+    _user = null;
+    notifyListeners();
+  }
+
   /// Clear the error message (e.g., after the UI has read it).
   void clearError() {
     _errorMessage = null;
