@@ -71,6 +71,7 @@ Here is the condensed, token-optimized version of your rules. It retains every s
 * **Core Foundation:** Use `lib/core/` strictly for global config, constants, themes, and global utils.
 * **Root Separation:** Use `main.dart` *exclusively* for entry point and initializations (Supabase). Use `app.dart` for `MaterialApp` and Auth-Guard routing.
 * **Modularization:** Strictly separate logic into minimal, single-purpose files.
+* **Cross-Feature Placement:** Anything (widget, screen, provider, model, util, repository, dialog, helper) imported by **more than one feature** MUST live under `lib/core/` in the appropriate sub-folder (`widgets/`, `providers/`, `utils/`, `constants/`, `theme/`, etc.) — never inside any single `features/<x>/` directory. Before creating a file under `features/`, ask: "Will this be reused outside this feature?" If yes, place it in core from the start. When refactoring, search for any feature-folder file imported across feature boundaries and relocate it to core.
 
 **3. Performance & State**
 * **Separation of Concerns:** Completely isolate business logic and DB operations in Provider/Repository layers. The UI layer must remain blind to them.
@@ -78,7 +79,10 @@ Here is the condensed, token-optimized version of your rules. It retains every s
 * **Memory Management:** Aggressively use `const` constructors. Always override `dispose()` to clear controllers, streams, and timers to prevent memory leaks.
 
 **4. UI & Clean Code**
-* **Modern UI:** Keep the UI clean, modern, and beautiful. Use relative sizing (`Expanded`, `LayoutBuilder`) instead of hardcoded pixels.
+* **Modern UI & Layout:** Keep it edge-to-edge, clean, and beautiful. Use relative sizing (`Expanded`, `LayoutBuilder`) over hardcoded pixels. Apply glassmorphism (`BackdropFilter`), dynamic theming for accents, and oversized, bold typography.
+* **Premium Animations:** Replace static flows with fluid UX using Shimmer loaders, Hero animations between screens, parallax scrolling, interactive assets (Rive/Lottie), and bouncy tap micro-interactions (`Transform.scale`).
+* **Smart Components:** Use Draggable Bottom Sheets instead of full-screen pop-ups. Implement custom pull-to-refresh indicators, sticky headers (`SliverPersistentHeader`), contextual FABs (hide on scroll), and gesture-driven navigation (swipe-to-dismiss).
+* **Sensory Feedback:** Integrate tactile Haptic Feedback (`HapticFeedback.lightImpact()`) on toggles, successful actions, and button presses.
 * **Widget Extraction:** Extract UI components into `StatelessWidget` classes rather than helper methods.
 * **Pure Build Methods:** Keep `build()` functions strictly pure (return UI only; zero API calls or state mutations).
 * **Documentation & Linting:** Enable `flutter_lints`. Write minimal code with meaningful comments explaining the *why* (flow/logic), not just the *what*.

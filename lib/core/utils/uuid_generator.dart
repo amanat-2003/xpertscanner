@@ -1,8 +1,11 @@
 import 'package:uuid/uuid.dart';
 
-/// Single source of UUIDs so we can swap algorithms (v4/v7) in one place.
+/// Thin wrapper around the uuid package.
 class UuidGenerator {
   UuidGenerator._();
+
   static const _uuid = Uuid();
-  static String v4() => _uuid.v4();
+
+  /// Generate a new UUID v4 string.
+  static String generate() => _uuid.v4();
 }
