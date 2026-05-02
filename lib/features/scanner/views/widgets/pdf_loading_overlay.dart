@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/bouncy_tap.dart';
+import '../../../../core/widgets/bouncy_tap_button.dart';
 import '../../../../core/widgets/glass_container.dart';
 
 /// Full-screen loading overlay shown during PDF generation.
@@ -41,10 +41,10 @@ class PdfLoadingOverlay extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.document_scanner_rounded,
-                    size: 52,
-                    color: accentColor,
-                  )
+                        Icons.document_scanner_rounded,
+                        size: 52,
+                        color: accentColor,
+                      )
                       .animate(onPlay: (c) => c.repeat(reverse: true))
                       .scale(
                         begin: const Offset(0.85, 0.85),
@@ -70,16 +70,14 @@ class PdfLoadingOverlay extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  BouncyTap(
-                    onTap: () {
+                  BouncyTapButton(
+                    variant: ButtonVariant.ghost,
+                    onPressed: () {
                       HapticFeedback.lightImpact();
                       onCancel();
                       Navigator.pop(context);
                     },
-                    child: OutlinedButton(
-                      onPressed: null,
-                      child: const Text('Cancel'),
-                    ),
+                    child: const Text('Cancel'),
                   ),
                 ],
               ),

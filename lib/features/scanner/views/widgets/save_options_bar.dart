@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/pdf_generator.dart';
-import '../../../../core/widgets/bouncy_tap.dart';
+import '../../../../core/widgets/bouncy_tap_button.dart';
 import '../../../../core/widgets/pdf_quality_slider.dart';
 
 /// Bottom bar — quality slider on top, single primary Save button.
@@ -49,17 +49,22 @@ class _SaveOptionsBarState extends State<SaveOptionsBar> {
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
-              child: BouncyTap(
-                onTap: widget.isLoading
+              child: BouncyTapButton(
+                variant: ButtonVariant.primary,
+                onPressed: widget.isLoading
                     ? null
                     : () {
                         HapticFeedback.mediumImpact();
                         widget.onSave(_quality);
                       },
-                child: ElevatedButton.icon(
-                  onPressed: null,
-                  icon: const Icon(Icons.save_outlined, size: 18),
-                  label: const Text('Save PDF'),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: const [
+                    Icon(Icons.save_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Text('Save PDF'),
+                  ],
                 ),
               ),
             ),

@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/route_paths.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/widgets/bouncy_tap.dart';
+import '../../../core/widgets/bouncy_tap_button.dart';
 import '../../../core/widgets/glass_container.dart';
 import '../../../core/widgets/page_indicator.dart';
 import '../providers/onboarding_provider.dart';
@@ -65,10 +65,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  (isDark ? AppColors.darkBackground : Colors.white)
-                      .withValues(alpha: 0.72),
-                  (isDark ? AppColors.darkBackground : Colors.white)
-                      .withValues(alpha: 0.96),
+                  (isDark ? AppColors.darkBackground : Colors.white).withValues(
+                    alpha: 0.72,
+                  ),
+                  (isDark ? AppColors.darkBackground : Colors.white).withValues(
+                    alpha: 0.96,
+                  ),
                 ],
               ),
             ),
@@ -101,12 +103,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           style: context.textTheme.titleMedium,
                         ),
                         const SizedBox(height: 12),
-                        BouncyTap(
-                          onTap: provider.loadFeatures,
-                          child: ElevatedButton(
-                            onPressed: null,
-                            child: const Text('Retry'),
-                          ),
+                        BouncyTapButton(
+                          variant: ButtonVariant.primary,
+                          onPressed: provider.loadFeatures,
+                          child: const Text('Retry'),
                         ),
                       ],
                     ),
@@ -115,8 +115,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
               }
 
               final free = provider.features.where((f) => f.isFree).toList();
-              final premium =
-                  provider.features.where((f) => !f.isFree).toList();
+              final premium = provider.features
+                  .where((f) => !f.isFree)
+                  .toList();
               const totalPages = 2;
 
               return Column(
@@ -171,23 +172,16 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
                   // ── CTA button ──
                   Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      24,
-                      0,
-                      24,
-                      bottomPadding + 24,
-                    ),
-                    child: BouncyTap(
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        context.go(RoutePaths.signIn);
-                      },
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: null,
-                          child: const Text('Get Started'),
-                        ),
+                    padding: EdgeInsets.fromLTRB(24, 0, 24, bottomPadding + 24),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: BouncyTapButton(
+                        variant: ButtonVariant.primary,
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          context.go(RoutePaths.signIn);
+                        },
+                        child: const Text('Get Started'),
                       ),
                     ),
                   ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
-import 'bouncy_tap.dart';
+import 'bouncy_tap_button.dart';
 import 'drag_handle.dart';
 import 'glass_container.dart';
 
@@ -90,10 +90,7 @@ class _RenameSheetState extends State<_RenameSheet> {
           children: [
             const DragHandle(),
             const SizedBox(height: 8),
-            Text(
-              widget.title,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+            Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 20),
             TextField(
               controller: _controller,
@@ -111,22 +108,18 @@ class _RenameSheetState extends State<_RenameSheet> {
             Row(
               children: [
                 Expanded(
-                  child: BouncyTap(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: OutlinedButton(
-                      onPressed: null,
-                      child: const Text('Cancel'),
-                    ),
+                  child: BouncyTapButton(
+                    variant: ButtonVariant.ghost,
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Cancel'),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: BouncyTap(
-                    onTap: _submit,
-                    child: ElevatedButton(
-                      onPressed: null,
-                      child: Text(widget.confirmLabel),
-                    ),
+                  child: BouncyTapButton(
+                    variant: ButtonVariant.primary,
+                    onPressed: _submit,
+                    child: Text(widget.confirmLabel),
                   ),
                 ),
               ],
