@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/bouncy_tap.dart';
+import '../../../../core/widgets/bouncy_tap_button.dart';
 import '../../../../core/widgets/drag_handle.dart';
 import '../../../../core/widgets/glass_container.dart';
 
@@ -76,22 +76,18 @@ class _CreateFolderSheetState extends State<_CreateFolderSheet> {
             Row(
               children: [
                 Expanded(
-                  child: BouncyTap(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: OutlinedButton(
-                      onPressed: null,
-                      child: const Text('Cancel'),
-                    ),
+                  child: BouncyTapButton(
+                    variant: ButtonVariant.ghost,
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Cancel'),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: BouncyTap(
-                    onTap: _submit,
-                    child: ElevatedButton(
-                      onPressed: null,
-                      child: const Text('Create'),
-                    ),
+                  child: BouncyTapButton(
+                    variant: ButtonVariant.primary,
+                    onPressed: _submit,
+                    child: const Text('Create'),
                   ),
                 ),
               ],

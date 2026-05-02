@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
-import 'bouncy_tap.dart';
+import 'bouncy_tap_button.dart';
 import 'drag_handle.dart';
 import 'glass_container.dart';
 
@@ -120,12 +120,10 @@ class _SaveToGallerySheetState extends State<_SaveToGallerySheet> {
                 ),
                 child: SizedBox(
                   width: double.infinity,
-                  child: BouncyTap(
-                    onTap: _selected.isEmpty ? null : _submit,
-                    child: ElevatedButton(
-                      onPressed: null,
-                      child: Text('Save ${_selected.length} page(s)'),
-                    ),
+                  child: BouncyTapButton(
+                    variant: ButtonVariant.primary,
+                    onPressed: _selected.isEmpty ? null : _submit,
+                    child: Text('Save ${_selected.length} page(s)'),
                   ),
                 ),
               ),
