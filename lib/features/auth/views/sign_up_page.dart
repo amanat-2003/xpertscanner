@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -79,7 +80,7 @@ class _SignUpPageState extends State<SignUpPage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
-                        Icons.arrow_back,
+                        LucideIcons.arrowLeft,
                         color: isDark
                             ? AppColors.darkTextPrimary
                             : AppColors.textPrimary,
@@ -111,7 +112,7 @@ class _SignUpPageState extends State<SignUpPage> {
                       ],
                     ),
                     child: const Icon(
-                      Icons.document_scanner_rounded,
+                      LucideIcons.scanLine,
                       size: 36,
                       color: Colors.white,
                     ),
@@ -160,8 +161,8 @@ class _SignUpPageState extends State<SignUpPage> {
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscurePassword
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
+                          ? LucideIcons.eyeOff
+                          : LucideIcons.eye,
                       color: isDark
                           ? AppColors.darkTextHint
                           : AppColors.textHint,

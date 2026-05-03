@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -88,7 +89,7 @@ class ScanPageThumbnail extends StatelessWidget {
                   color: AppColors.primary,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.check, color: Colors.white, size: 16),
+                child: const Icon(LucideIcons.check, color: Colors.white, size: 16),
               ),
             )
           // ── Per-page bin icon (only outside selection mode) ──
@@ -105,7 +106,7 @@ class ScanPageThumbnail extends StatelessWidget {
                   child: const Padding(
                     padding: EdgeInsets.all(6),
                     child: Icon(
-                      Icons.delete_outline,
+                      LucideIcons.trash2,
                       size: 16,
                       color: Colors.white,
                     ),

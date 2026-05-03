@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -97,7 +98,7 @@ class _ScanThumbnailState extends State<ScanThumbnail> {
             if (file == null) {
               return Center(
                 child: Icon(
-                  Icons.image_outlined,
+                  LucideIcons.image,
                   size: 24,
                   color: isDark
                       ? AppColors.darkTextHint

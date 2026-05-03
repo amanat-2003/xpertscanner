@@ -51,8 +51,8 @@ class AppColors {
   static const Color accentGlow = Color(0x334B8EFF);
 
   // ── Glassmorphism tints ──
-  static const Color glassLight = Color(0x26FFFFFF);       // white/15%
+  static const Color glassLight = Color.fromARGB(231, 255, 255, 255);       // white/90% — readable in light mode
   static const Color glassDark = Color(0x1AFFFFFF);        // white/10%
-  static const Color glassBorderLight = Color(0x33FFFFFF);
+  static const Color glassBorderLight = Color(0x1A000000); // black/10% border for light mode
   static const Color glassBorderDark = Color(0x1AFFFFFF);
 }

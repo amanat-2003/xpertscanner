@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -97,7 +98,7 @@ class _AccountPageState extends State<AccountPage> {
       appBar: AppBar(
         title: const Text('Account'),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          icon: const Icon(LucideIcons.arrowLeft),
           onPressed: () => context.pop(),
         ),
       ),
@@ -169,7 +170,7 @@ class _AccountPageState extends State<AccountPage> {
                   enabled: !_saving,
                   decoration: const InputDecoration(
                     hintText: 'Enter your name',
-                    prefixIcon: Icon(Icons.person_outline_rounded),
+                    prefixIcon: Icon(LucideIcons.user),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -180,7 +181,7 @@ class _AccountPageState extends State<AccountPage> {
                     mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.check, size: 18),
+                      const Icon(LucideIcons.check, size: 18),
                       const SizedBox(width: 8),
                       Text(_saving ? 'Saving…' : 'Save name'),
                     ],
@@ -217,7 +218,7 @@ class _AccountPageState extends State<AccountPage> {
                     mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.delete_outline, size: 18),
+                      const Icon(LucideIcons.trash2, size: 18),
                       const SizedBox(width: 8),
                       Text(
                         _saving ? 'Deleting your account…' : 'Delete account',

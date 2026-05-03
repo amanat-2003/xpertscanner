@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/error/error_handler.dart';
@@ -55,6 +56,8 @@ class _MoveScanPageState extends State<MoveScanPage> {
         _selectedFolder,
       );
       if (mounted) {
+        // Refresh finder UI so it reflects the new location immediately.
+        context.read<FinderProvider>().loadFileSystem();
         SnackbarUtils.showSuccess(context, 'Scan moved.');
         Navigator.pop(context);
       }
@@ -88,7 +91,7 @@ class _MoveScanPageState extends State<MoveScanPage> {
               // ── Root option ──
               RadioListTile<String?>(
                 title: const Text('Root (No folder)'),
-                secondary: const Icon(Icons.home_outlined),
+                secondary: const Icon(LucideIcons.home),
                 value: null,
                 groupValue: _selectedFolder,
                 onChanged: (v) => setState(() => _selectedFolder = v),
@@ -98,7 +101,7 @@ class _MoveScanPageState extends State<MoveScanPage> {
               ...finder.folderNames.map(
                 (name) => RadioListTile<String?>(
                   title: Text(name),
-                  secondary: const Icon(Icons.folder_outlined),
+                  secondary: const Icon(LucideIcons.folder),
                   value: name,
                   groupValue: _selectedFolder,
                   onChanged: (v) => setState(() => _selectedFolder = v),
@@ -110,7 +113,7 @@ class _MoveScanPageState extends State<MoveScanPage> {
               // ── Create new folder ──
               OutlinedButton.icon(
                 onPressed: _createFolder,
-                icon: const Icon(Icons.create_new_folder_outlined),
+                icon: const Icon(LucideIcons.folderPlus),
                 label: const Text('Create New Folder'),
               ),
             ],

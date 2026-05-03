@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -61,7 +62,7 @@ class _SaveOptionsBarState extends State<SaveOptionsBar> {
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: const [
-                    Icon(Icons.save_outlined, size: 18),
+                    Icon(LucideIcons.save, size: 18),
                     SizedBox(width: 8),
                     Text('Save PDF'),
                   ],

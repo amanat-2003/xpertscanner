@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
 
 import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
@@ -149,7 +150,7 @@ class _FolderViewPageState extends State<FolderViewPage> {
                               child: Transform.rotate(
                                 angle: controller.value * 6.28,
                                 child: Icon(
-                                  Icons.refresh_rounded,
+                                  LucideIcons.refreshCw,
                                   color: accentColor,
                                 ),
                               ),
@@ -194,13 +195,13 @@ class _FolderViewPageState extends State<FolderViewPage> {
                       IconButton(
                         icon: Icon(
                           finder.viewMode == FinderViewMode.gallery
-                              ? Icons.view_list_rounded
-                              : Icons.grid_view_rounded,
+                              ? LucideIcons.list
+                              : LucideIcons.layoutGrid,
                         ),
                         onPressed: finder.toggleViewMode,
                       ),
                       PopupMenuButton<String>(
-                        icon: const Icon(Icons.more_vert_rounded),
+                        icon: const Icon(LucideIcons.moreVertical),
                         onSelected: (v) {
                           if (v == 'rename') _renameFolder();
                           if (v == 'delete') _deleteFolder();
@@ -231,7 +232,7 @@ class _FolderViewPageState extends State<FolderViewPage> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Icons.folder_open_outlined,
+                              LucideIcons.folderOpen,
                               size: 64,
                               color: isDark
                                   ? AppColors.darkTextHint

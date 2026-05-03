@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -90,7 +91,7 @@ class _ScanLoadingOverlayState extends State<ScanLoadingOverlay> {
                     child: const Padding(
                       padding: EdgeInsets.all(20),
                       child: Icon(
-                        Icons.document_scanner_rounded,
+                        LucideIcons.scanLine,
                         color: Colors.white,
                         size: 32,
                       ),

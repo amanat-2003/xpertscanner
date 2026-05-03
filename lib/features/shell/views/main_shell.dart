@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -67,7 +68,7 @@ class MainShell extends StatelessWidget {
                   FloatingActionButton(
                     heroTag: kScanFlowHeroTag,
                     onPressed: () => _onScanPressed(context),
-                    child: const Icon(Icons.document_scanner_rounded, size: 28),
+                    child: const Icon(LucideIcons.scanLine, size: 28),
                   ).animate().scale(
                     begin: const Offset(0, 0),
                     duration: 400.ms,

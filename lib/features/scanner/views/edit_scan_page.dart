@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -47,29 +48,36 @@ class _EditScanPageState extends State<EditScanPage> {
     super.dispose();
   }
 
-  /// Intercept back button — confirm discard for new scans only. For edits,
-  /// every change is already persisted, so back goes straight back.
-  Future<bool> _onWillPop() async {
+  /// Handles all back/discard navigation in one place.
+  /// Navigates BEFORE clearing scan data to avoid empty-state flash races.
+  Future<void> _handleBack() async {
     final scanner = context.read<ScannerProvider>();
-    if (scanner.isEditingExisting) return true;
-    if (scanner.pageCount == 0) return true;
+
+    if (scanner.isEditingExisting) {
+      context.pop();
+      return;
+    }
+
+    if (scanner.pageCount == 0) {
+      // Nothing to discard — pop back to wherever the user came from.
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/library');
+      }
+      return;
+    }
 
     final shouldDiscard = await DiscardConfirmationDialog.show(context);
-    if (shouldDiscard) {
-      await scanner.discardScan();
-    }
-    return shouldDiscard;
-  }
+    if (!shouldDiscard || !mounted) return;
 
-  /// Routes back correctly: pop for edits (return to detail), go to /library
-  /// for new scans so the navigator never gets stuck on the empty state.
-  void _navigateBack() {
-    final isEditing = context.read<ScannerProvider>().isEditingExisting;
-    if (isEditing) {
+    // Navigate first, then clean up in the background.
+    if (context.canPop()) {
       context.pop();
     } else {
       context.go('/library');
     }
+    scanner.discardScan();
   }
 
   void _toggleSelection(int index) {
@@ -200,10 +208,9 @@ class _EditScanPageState extends State<EditScanPage> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (didPop, _) async {
+      onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        final canPop = await _onWillPop();
-        if (canPop && context.mounted) _navigateBack();
+        _handleBack();
       },
       child: Scaffold(
         appBar: AppBar(
@@ -215,21 +222,18 @@ class _EditScanPageState extends State<EditScanPage> {
                       : 'New Scan'),
           ),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () async {
-              final canPop = await _onWillPop();
-              if (canPop && context.mounted) _navigateBack();
-            },
+            icon: const Icon(LucideIcons.arrowLeft),
+            onPressed: _handleBack,
           ),
           actions: [
             if (_isSelectionMode)
               IconButton(
-                icon: const Icon(Icons.delete_outline, color: AppColors.error),
+                icon: const Icon(LucideIcons.trash2, color: AppColors.error),
                 onPressed: _deleteSelected,
               ),
             if (_isSelectionMode)
               IconButton(
-                icon: const Icon(Icons.close),
+                icon: const Icon(LucideIcons.x),
                 onPressed: () {
                   setState(() {
                     _selectedIndices.clear();
@@ -263,7 +267,7 @@ class _EditScanPageState extends State<EditScanPage> {
                       controller: _nameController,
                       decoration: const InputDecoration(
                         labelText: 'Scan Name',
-                        prefixIcon: Icon(Icons.edit_outlined),
+                        prefixIcon: Icon(LucideIcons.pencil),
                       ),
                     ),
                   ),
@@ -286,7 +290,7 @@ class _EditScanPageState extends State<EditScanPage> {
                         child: Row(
                           children: [
                             const Icon(
-                              Icons.folder_outlined,
+                              LucideIcons.folder,
                               color: AppColors.textSecondary,
                             ),
                             const SizedBox(width: 12),
@@ -299,7 +303,7 @@ class _EditScanPageState extends State<EditScanPage> {
                               ),
                             ),
                             const Icon(
-                              Icons.chevron_right,
+                              LucideIcons.chevronRight,
                               color: AppColors.textHint,
                             ),
                           ],
@@ -325,7 +329,7 @@ class _EditScanPageState extends State<EditScanPage> {
                               ? null
                               : () => scanner.addPages(),
                           icon: const Icon(
-                            Icons.add_a_photo_outlined,
+                            LucideIcons.camera,
                             size: 18,
                           ),
                           label: const Text('Add Pages'),

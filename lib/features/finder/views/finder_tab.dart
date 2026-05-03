@@ -1,7 +1,9 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
 
 import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
@@ -126,7 +128,7 @@ class _FinderTabState extends State<FinderTab> {
                   ),
                 ),
                 ListTile(
-                  leading: Icon(Icons.edit_outlined, color: accentColor),
+                  leading: Icon(LucideIcons.pencil, color: accentColor),
                   title: const Text('Rename folder'),
                   onTap: () async {
                     Navigator.pop(sheetCtx);
@@ -135,7 +137,7 @@ class _FinderTabState extends State<FinderTab> {
                 ),
                 ListTile(
                   leading: const Icon(
-                    Icons.delete_outline_rounded,
+                    LucideIcons.trash2,
                     color: AppColors.error,
                   ),
                   title: const Text(
@@ -269,7 +271,7 @@ class _FinderTabState extends State<FinderTab> {
                             child: Transform.rotate(
                               angle: controller.value * 3.14159 * 2,
                               child: Icon(
-                                Icons.refresh_rounded,
+                                LucideIcons.refreshCw,
                                 color: accentColor,
                                 size: 24,
                               ),
@@ -331,8 +333,8 @@ class _FinderTabState extends State<FinderTab> {
         IconButton(
           icon: Icon(
             finder.viewMode == FinderViewMode.gallery
-                ? Icons.view_list_rounded
-                : Icons.grid_view_rounded,
+                ? LucideIcons.list
+                : LucideIcons.layoutGrid,
           ),
           onPressed: finder.toggleViewMode,
           tooltip: finder.viewMode == FinderViewMode.gallery
@@ -340,12 +342,12 @@ class _FinderTabState extends State<FinderTab> {
               : 'Gallery view',
         ),
         IconButton(
-          icon: const Icon(Icons.create_new_folder_outlined),
+          icon: const Icon(LucideIcons.folderPlus),
           onPressed: _createFolder,
           tooltip: 'New Folder',
         ),
         IconButton(
-          icon: const Icon(Icons.refresh),
+          icon: const Icon(LucideIcons.refreshCw),
           onPressed: finder.loadFileSystem,
           tooltip: 'Refresh',
         ),
@@ -388,7 +390,7 @@ class _FinderTabState extends State<FinderTab> {
               width: MediaQuery.of(context).size.width * 0.5,
               repeat: true,
               errorBuilder: (context, error, stackTrace) => Icon(
-                Icons.folder_open_outlined,
+                LucideIcons.folderOpen,
                 size: 80,
                 color: isDark ? AppColors.darkTextHint : AppColors.textHint,
               ),
@@ -437,7 +439,10 @@ class _FinderTabState extends State<FinderTab> {
               return FolderTile(
                 folderName: name,
                 onTap: () => context.push('${RoutePaths.folderView}/$name'),
-                onLongPress: () => _showFolderManagement(name),
+                onLongPress: () {
+                  HapticFeedback.mediumImpact();
+                  _showFolderManagement(name);
+                },
                 onScanDropped: (scan) => _moveScanToFolder(scan, name),
               );
             }
@@ -463,7 +468,10 @@ class _FinderTabState extends State<FinderTab> {
               child: ScanTileGallery(
                 scan: scan,
                 onTap: () => ScanActions.openDetail(context, scan),
-                onLongPress: () => ScanActions.showMoreSheet(context, scan),
+                onLongPress: () {
+                  HapticFeedback.mediumImpact();
+                  ScanActions.showMoreSheet(context, scan);
+                },
               ),
             );
           },
@@ -490,7 +498,10 @@ class _FinderTabState extends State<FinderTab> {
               child: _FolderListDragTarget(
                 folderName: name,
                 onTap: () => context.push('${RoutePaths.folderView}/$name'),
-                onLongPress: () => _showFolderManagement(name),
+                onLongPress: () {
+                  HapticFeedback.mediumImpact();
+                  _showFolderManagement(name);
+                },
                 onScanDropped: (scan) => _moveScanToFolder(scan, name),
               ),
             );
@@ -516,7 +527,10 @@ class _FinderTabState extends State<FinderTab> {
             child: ScanTileList(
               scan: scan,
               onTap: () => ScanActions.openDetail(context, scan),
-              onLongPress: () => ScanActions.showMoreSheet(context, scan),
+              onLongPress: () {
+                HapticFeedback.mediumImpact();
+                ScanActions.showMoreSheet(context, scan);
+              },
               onMore: () => ScanActions.showMoreSheet(context, scan),
             ),
           );
@@ -596,7 +610,7 @@ class _FolderListRow extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.folder_rounded, size: 32, color: accentColor),
+              Icon(LucideIcons.folder, size: 32, color: accentColor),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -613,7 +627,7 @@ class _FolderListRow extends StatelessWidget {
                 ),
               ),
               Icon(
-                Icons.chevron_right_rounded,
+                LucideIcons.chevronRight,
                 size: 18,
                 color: isDark ? AppColors.darkTextHint : AppColors.textHint,
               ),

@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -110,20 +111,20 @@ class FeatureCard extends StatelessWidget {
 
   static IconData _iconForKey(String key) {
     return switch (key) {
-      'scan' => Icons.document_scanner_outlined,
-      'ocr' => Icons.text_fields_rounded,
-      'pdf' => Icons.picture_as_pdf_outlined,
-      'organize' => Icons.folder_outlined,
-      'signature' => Icons.draw_outlined,
-      'password' => Icons.lock_outline,
-      'watermark' => Icons.branding_watermark_outlined,
-      'cloud_sync' => Icons.cloud_sync_outlined,
-      'ai_summarize' => Icons.auto_awesome_outlined,
-      'ai_translate' => Icons.translate_outlined,
-      'ai_ask_doc' => Icons.chat_outlined,
-      'ai_rewrite' => Icons.edit_note_outlined,
-      'unlimited_scans' => Icons.all_inclusive_rounded,
-      _ => Icons.star_outline,
+      'scan' => LucideIcons.scan,
+      'ocr' => LucideIcons.type,
+      'pdf' => LucideIcons.fileText,
+      'organize' => LucideIcons.folder,
+      'signature' => LucideIcons.penTool,
+      'password' => LucideIcons.lock,
+      'watermark' => LucideIcons.stamp,
+      'cloud_sync' => LucideIcons.cloudCog,
+      'ai_summarize' => LucideIcons.sparkles,
+      'ai_translate' => LucideIcons.languages,
+      'ai_ask_doc' => LucideIcons.messageSquare,
+      'ai_rewrite' => LucideIcons.fileEdit,
+      'unlimited_scans' => LucideIcons.infinity,
+      _ => LucideIcons.star,
     };
   }
 }
