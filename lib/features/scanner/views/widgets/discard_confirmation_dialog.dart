@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -50,7 +51,7 @@ class _DiscardSheet extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.delete_sweep_outlined,
+                  LucideIcons.eraser,
                   color: AppColors.warning,
                   size: 28,
                 ),

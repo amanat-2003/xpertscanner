@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
@@ -68,7 +69,7 @@ class _DeleteSheet extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.delete_outline_rounded,
+                  LucideIcons.trash2,
                   color: AppColors.error,
                   size: 28,
                 ),

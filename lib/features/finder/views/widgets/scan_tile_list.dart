@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -76,7 +77,7 @@ class ScanTileList extends StatelessWidget {
                   onTap: onMore,
                   child: const Padding(
                     padding: EdgeInsets.all(6),
-                    child: Icon(Icons.more_vert_rounded, size: 20),
+                    child: Icon(LucideIcons.moreVertical, size: 20),
                   ),
                 ),
             ],

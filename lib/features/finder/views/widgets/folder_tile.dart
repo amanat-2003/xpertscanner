@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/bouncy_tap.dart';
@@ -78,7 +79,7 @@ class _Tile extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.folder_rounded, size: 44, color: accentColor),
+              Icon(LucideIcons.folder, size: 44, color: accentColor),
               const SizedBox(height: 8),
               Text(
                 folderName,

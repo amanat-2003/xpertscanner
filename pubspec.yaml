@@ -48,6 +48,9 @@ dependencies:
   # External URLs (rate-app, dev links)
   url_launcher: ^6.3.1
 
+  # Icons
+  lucide_icons: ^0.257.0
+
   # UI
   smooth_page_indicator: ^1.2.0+3
 

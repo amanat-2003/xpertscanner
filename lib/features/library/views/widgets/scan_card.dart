@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -115,7 +116,7 @@ class ScanCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Icon(
-                            Icons.more_horiz_rounded,
+                            LucideIcons.moreHorizontal,
                             size: 18,
                             color: isDark
                                 ? AppColors.darkTextSecondary
@@ -131,7 +132,7 @@ class ScanCard extends StatelessWidget {
                     Row(
                       children: [
                         Icon(
-                          Icons.folder_outlined,
+                          LucideIcons.folder,
                           size: 14,
                           color: isDark
                               ? AppColors.darkTextHint
@@ -159,7 +160,7 @@ class ScanCard extends StatelessWidget {
                     runSpacing: 8,
                     children: [
                       _ActionChip(
-                        icon: Icons.share_outlined,
+                        icon: LucideIcons.share2,
                         label: 'Share PDF',
                         color: accentColor,
                         onTap: () {
@@ -168,7 +169,7 @@ class ScanCard extends StatelessWidget {
                         },
                       ),
                       _ActionChip(
-                        icon: Icons.save_alt_outlined,
+                        icon: LucideIcons.download,
                         label: 'Save Images',
                         color: accentColor,
                         onTap: () {
@@ -177,7 +178,7 @@ class ScanCard extends StatelessWidget {
                         },
                       ),
                       _ActionChip(
-                        icon: Icons.delete_outline_rounded,
+                        icon: LucideIcons.trash2,
                         label: 'Delete',
                         color: AppColors.error,
                         onTap: () {

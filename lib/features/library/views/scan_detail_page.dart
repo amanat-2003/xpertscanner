@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -173,7 +174,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
           onTap: () => Navigator.of(context).pop(),
           child: const Padding(
             padding: EdgeInsets.all(8),
-            child: Icon(Icons.arrow_back_ios_new_rounded),
+            child: Icon(LucideIcons.arrowLeft),
           ),
         ),
         // Tapping the title triggers inline rename.
@@ -191,7 +192,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
             onTap: () => ScanActions.showMoreSheet(context, _currentScan),
             child: const Padding(
               padding: EdgeInsets.only(left: 8, right: 12, top: 8, bottom: 8),
-              child: Icon(Icons.more_vert_rounded),
+              child: Icon(LucideIcons.moreVertical),
             ),
           ),
         ],
@@ -231,7 +232,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                                     ? Image.file(file, fit: BoxFit.contain)
                                     : Center(
                                         child: Icon(
-                                          Icons.broken_image_outlined,
+                                          LucideIcons.imageOff,
                                           size: 64,
                                           color: isDark
                                               ? AppColors.darkTextHint
@@ -282,19 +283,36 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                                         ),
                                       ),
                                     )
-                                  : Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
+                                  : Column(
+                                      mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(Icons.share_outlined,
-                                            size: 18, color: accentColor),
-                                        const SizedBox(width: 8),
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Icon(LucideIcons.share2,
+                                                size: 18, color: accentColor),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              'Share PDF',
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                                color: accentColor,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
                                         Text(
-                                          'Share PDF',
+                                          _qualityFromFilename(_currentScan.pdfFilename)
+                                                  ?.label ??
+                                              'Default · High',
                                           style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600,
-                                            color: accentColor,
+                                            fontSize: 11,
+                                            color: accentColor.withValues(
+                                              alpha: 0.65,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -318,7 +336,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                               child: const Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(Icons.save_alt_outlined,
+                                  Icon(LucideIcons.download,
                                       size: 18, color: Colors.white),
                                   SizedBox(width: 8),
                                   Text(
@@ -399,7 +417,7 @@ class _ShareQualitySheetState extends State<_ShareQualitySheet> {
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.share_outlined, size: 18),
+                    Icon(LucideIcons.share2, size: 18),
                     SizedBox(width: 8),
                     Text('Share'),
                   ],

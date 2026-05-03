@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -107,7 +108,7 @@ class _SignInPageState extends State<SignInPage> {
                       ],
                     ),
                     child: const Icon(
-                      Icons.document_scanner_rounded,
+                      LucideIcons.scanLine,
                       size: 36,
                       color: Colors.white,
                     ),
@@ -204,8 +205,8 @@ class _SignInPageState extends State<SignInPage> {
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscurePassword
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
+                          ? LucideIcons.eyeOff
+                          : LucideIcons.eye,
                       color: isDark
                           ? AppColors.darkTextHint
                           : AppColors.textHint,

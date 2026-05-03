@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/bouncy_tap_button.dart';
@@ -108,7 +109,7 @@ class _FolderPickerDialogState extends State<FolderPickerDialog> {
                     else
                       ListTile(
                         leading: Icon(
-                          Icons.create_new_folder_outlined,
+                          LucideIcons.folderPlus,
                           color: accentColor,
                         ),
                         title: Text(
@@ -173,7 +174,7 @@ class _FolderOption extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       leading: Icon(
-        selected ? Icons.radio_button_checked : Icons.radio_button_off,
+        selected ? LucideIcons.circleDot : LucideIcons.circle,
         color: selected ? accentColor : null,
         size: 22,
       ),

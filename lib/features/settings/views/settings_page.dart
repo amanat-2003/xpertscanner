@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -25,7 +26,7 @@ class SettingsPage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Settings'),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          icon: const Icon(LucideIcons.arrowLeft),
           onPressed: () => context.pop(),
         ),
       ),
@@ -39,14 +40,14 @@ class SettingsPage extends StatelessWidget {
             const SettingsSectionHeader(title: 'Account'),
             Consumer<AuthProvider>(
               builder: (_, auth, _) => SettingsTile(
-                icon: Icons.person_outline_rounded,
+                icon: LucideIcons.user,
                 title: auth.user?.username ?? 'Your account',
                 subtitle: auth.user?.email,
                 onTap: () => context.push(RoutePaths.account),
               ),
             ),
             SettingsTile(
-              icon: Icons.workspace_premium_outlined,
+              icon: LucideIcons.gem,
               title: 'Subscription',
               subtitle: 'Coming soon',
               onTap: () => SnackbarUtils.showInfo(
@@ -59,8 +60,8 @@ class SettingsPage extends StatelessWidget {
             Consumer<ThemeProvider>(
               builder: (_, theme, _) => SettingsTile(
                 icon: theme.themeMode == ThemeMode.dark
-                    ? Icons.dark_mode_outlined
-                    : Icons.light_mode_outlined,
+                    ? LucideIcons.moon
+                    : LucideIcons.sun,
                 title: 'Theme',
                 subtitle: theme.themeMode == ThemeMode.dark
                     ? 'Dark mode'
@@ -75,12 +76,12 @@ class SettingsPage extends StatelessWidget {
 
             const SettingsSectionHeader(title: 'About'),
             SettingsTile(
-              icon: Icons.help_outline_rounded,
+              icon: LucideIcons.helpCircle,
               title: 'Help & FAQ',
               onTap: () => _showHelpDialog(context),
             ),
             SettingsTile(
-              icon: Icons.star_outline_rounded,
+              icon: LucideIcons.star,
               title: 'Rate this app',
               subtitle: 'Open in Play Store',
               onTap: () async {
@@ -94,14 +95,14 @@ class SettingsPage extends StatelessWidget {
               },
             ),
             SettingsTile(
-              icon: Icons.share_outlined,
+              icon: LucideIcons.share2,
               title: 'Share this app',
               onTap: ShareAppUtils.shareThisApp,
             ),
 
             const SettingsSectionHeader(title: 'Session'),
             SettingsTile(
-              icon: Icons.logout_rounded,
+              icon: LucideIcons.logOut,
               title: 'Sign out',
               iconColor: AppColors.error,
               titleColor: AppColors.error,

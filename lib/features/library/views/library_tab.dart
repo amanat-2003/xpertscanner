@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -86,7 +87,7 @@ class _LibraryTabState extends State<LibraryTab> {
                         width: MediaQuery.of(context).size.width * 0.5,
                         repeat: true,
                         errorBuilder: (context, error, stackTrace) => Icon(
-                          Icons.document_scanner_outlined,
+                          LucideIcons.scan,
                           size: 80,
                           color: isDark
                               ? AppColors.darkTextHint
