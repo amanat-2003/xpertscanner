@@ -68,10 +68,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 end: Alignment.bottomCenter,
                 colors: [
                   (isDark ? AppColors.darkBackground : Colors.white).withValues(
-                    alpha: 0.72,
+                    alpha: 0.32,
                   ),
                   (isDark ? AppColors.darkBackground : Colors.white).withValues(
-                    alpha: 0.96,
+                    alpha: 0.66,
                   ),
                 ],
               ),
@@ -180,7 +180,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       child: BouncyTapButton(
                         variant: ButtonVariant.primary,
                         onPressed: () {
-                          HapticFeedback.lightImpact();
                           context.go(RoutePaths.signIn);
                         },
                         child: const Text('Get Started'),

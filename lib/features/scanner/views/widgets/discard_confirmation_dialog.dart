@@ -87,7 +87,6 @@ class _DiscardSheet extends StatelessWidget {
                     child: BouncyTapButton(
                       variant: ButtonVariant.danger,
                       onPressed: () {
-                        HapticFeedback.heavyImpact();
                         Navigator.of(context).pop(true);
                       },
                       child: const Text('Discard'),
