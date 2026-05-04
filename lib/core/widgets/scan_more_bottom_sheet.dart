@@ -122,13 +122,12 @@ class ScanMoreBottomSheet extends StatelessWidget {
     final labelColor = isDisabled
         ? (isDark ? AppColors.darkTextHint : AppColors.textHint)
         : (color ??
-            (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary));
+              (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary));
 
     return BouncyTap(
       onTap: isDisabled || onTap == null
           ? null
           : () {
-              HapticFeedback.selectionClick();
               Navigator.pop(context);
               onTap.call();
             },

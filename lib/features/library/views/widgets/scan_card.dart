@@ -109,10 +109,11 @@ class ScanCard extends StatelessWidget {
                           width: 32,
                           height: 32,
                           decoration: BoxDecoration(
-                            color: (isDark
-                                    ? AppColors.darkSurfaceVar
-                                    : AppColors.surfaceVariant)
-                                .withValues(alpha: 0.6),
+                            color:
+                                (isDark
+                                        ? AppColors.darkSurfaceVar
+                                        : AppColors.surfaceVariant)
+                                    .withValues(alpha: 0.6),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Icon(
@@ -164,7 +165,6 @@ class ScanCard extends StatelessWidget {
                         label: 'Share PDF',
                         color: accentColor,
                         onTap: () {
-                          HapticFeedback.selectionClick();
                           onSharePdf();
                         },
                       ),
@@ -173,7 +173,6 @@ class ScanCard extends StatelessWidget {
                         label: 'Save Images',
                         color: accentColor,
                         onTap: () {
-                          HapticFeedback.selectionClick();
                           onSaveToGallery();
                         },
                       ),
@@ -182,7 +181,6 @@ class ScanCard extends StatelessWidget {
                         label: 'Delete',
                         color: AppColors.error,
                         onTap: () {
-                          HapticFeedback.mediumImpact();
                           onDelete();
                         },
                       ),
