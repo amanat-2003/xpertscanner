@@ -1,6 +1,4 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 import '../core/constants/route_paths.dart';
 import '../core/logger/app_logger.dart';
 import '../features/auth/providers/auth_provider.dart';
@@ -22,7 +20,7 @@ class AppRouter {
 
   static GoRouter router(AuthProvider authProvider) {
     return GoRouter(
-      initialLocation: RoutePaths.library,
+      initialLocation: RoutePaths.onboarding,
       debugLogDiagnostics: false,
 
       // ── Auth redirect guard ──
@@ -38,7 +36,6 @@ class AppRouter {
         logger.logYellow('isAuthenticated: $isAuthenticated');
 
         // Not authenticated → send to onboarding.
-        // if (!isAuthenticated) {
         if (!isAuthenticated && !isAuthRoute) {
           logger.logOrange('Redirecting to onboarding...');
           return RoutePaths.onboarding;
@@ -50,6 +47,7 @@ class AppRouter {
           return RoutePaths.library;
         }
 
+        logger.logRed('route redirect returning null');
         return null; // No redirect needed.
       },
 
