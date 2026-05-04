@@ -28,7 +28,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
     super.initState();
     _pageController = PageController();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<OnboardingProvider>().loadFeatures();
+      if (mounted) {
+        context.read<OnboardingProvider>().loadFeatures();
+      }
     });
   }
 
