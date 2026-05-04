@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/providers/theme_provider.dart';
@@ -27,9 +28,7 @@ class App extends StatelessWidget {
     return MultiProvider(
       providers: [
         // ── Theme (must be first so all children can read it) ──
-        ChangeNotifierProvider(
-          create: (_) => ThemeProvider()..load(),
-        ),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()..load()),
 
         // ── Auth ──
         ChangeNotifierProvider(
@@ -49,10 +48,8 @@ class App extends StatelessWidget {
 
         // ── Scanner ──
         ChangeNotifierProvider(
-          create: (_) => ScannerProvider(
-            ScannerRepository(),
-            ScanRepository(supabase),
-          ),
+          create: (_) =>
+              ScannerProvider(ScannerRepository(), ScanRepository(supabase)),
         ),
 
         // ── Finder ──
@@ -63,20 +60,43 @@ class App extends StatelessWidget {
         // ── Navigation ──
         ChangeNotifierProvider(create: (_) => NavigationProvider()),
       ],
-      child: Consumer<ThemeProvider>(
-        builder: (context, theme, _) {
-          final router = AppRouter.router(context);
+      child: const RouterApp(),
+    );
+  }
+}
 
-          return MaterialApp.router(
-            title: 'XpertScanner',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.light,
-            darkTheme: AppTheme.dark,
-            themeMode: theme.themeMode,
-            routerConfig: router,
-          );
-        },
-      ),
+class RouterApp extends StatefulWidget {
+  const RouterApp({super.key});
+
+  @override
+  State<RouterApp> createState() => _RouterAppState();
+}
+
+class _RouterAppState extends State<RouterApp> {
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    // We defer GoRouter creation until we have access to context with providers.
+    // However, since we need to read AuthProvider in initState, we can just use
+    // read<AuthProvider>() which is safe in initState (as long as it doesn't listen).
+    _router = AppRouter.router(context.read<AuthProvider>());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ThemeProvider>(
+      builder: (context, theme, _) {
+        return MaterialApp.router(
+          title: 'XpertScanner',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: theme.themeMode,
+          routerConfig: _router,
+        );
+      },
     );
   }
 }

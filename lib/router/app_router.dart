@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../core/constants/route_paths.dart';
+import '../core/logger/app_logger.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/auth/views/sign_in_page.dart';
 import '../features/auth/views/sign_up_page.dart';
@@ -19,9 +20,7 @@ import '../features/shell/views/main_shell.dart';
 class AppRouter {
   AppRouter._();
 
-  static GoRouter router(BuildContext context) {
-    final authProvider = context.read<AuthProvider>();
-
+  static GoRouter router(AuthProvider authProvider) {
     return GoRouter(
       initialLocation: RoutePaths.library,
       debugLogDiagnostics: false,
@@ -34,13 +33,20 @@ class AppRouter {
             state.matchedLocation == RoutePaths.signUp ||
             state.matchedLocation == RoutePaths.onboarding;
 
+        // Custom standard print with color
+        logger.logBlue('Navigating to: ${state.matchedLocation}');
+        logger.logYellow('isAuthenticated: $isAuthenticated');
+
         // Not authenticated → send to onboarding.
+        // if (!isAuthenticated) {
         if (!isAuthenticated && !isAuthRoute) {
+          logger.logOrange('Redirecting to onboarding...');
           return RoutePaths.onboarding;
         }
 
         // Authenticated but on auth route → send to library.
         if (isAuthenticated && isAuthRoute) {
+          logger.logGreen('Authenticated, redirecting to library...');
           return RoutePaths.library;
         }
 
