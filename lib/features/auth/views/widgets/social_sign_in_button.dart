@@ -28,13 +28,11 @@ class SocialSignInButton extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         backgroundColor: backgroundColor,
         side: const BorderSide(color: AppColors.divider),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       child: SizedBox(
         width: double.infinity,
-        height: 52,
+        height: 32,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -44,7 +42,7 @@ class SocialSignInButton extends StatelessWidget {
                     height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Icon(icon, color: foregroundColor),
+                : Icon(icon, color: foregroundColor, size: 30),
             const SizedBox(width: 12),
             Text(
               label,

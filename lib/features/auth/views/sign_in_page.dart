@@ -204,9 +204,7 @@ class _SignInPageState extends State<SignInPage> {
                   obscureText: _obscurePassword,
                   suffixIcon: IconButton(
                     icon: Icon(
-                      _obscurePassword
-                          ? LucideIcons.eyeOff
-                          : LucideIcons.eye,
+                      _obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye,
                       color: isDark
                           ? AppColors.darkTextHint
                           : AppColors.textHint,
