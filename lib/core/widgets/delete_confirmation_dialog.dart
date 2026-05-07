@@ -1,6 +1,5 @@
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import 'bouncy_tap_button.dart';
 import 'drag_handle.dart';

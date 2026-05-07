@@ -67,6 +67,8 @@ dependencies:
   # Misc
   intl: ^0.19.0
   collection: ^1.19.1
+  device_info_plus: ^12.4.0
+  image_picker: ^1.2.2
 
 dev_dependencies:
   flutter_test:

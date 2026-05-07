@@ -36,6 +36,10 @@ class ErrorHandler {
       return 'Server error. Please try again later.';
     }
 
+    if (error is Exception) {
+      return error.toString().replaceAll('Exception: ', '');
+    }
+
     return error is String ? error : 'Something went wrong. Please try again.';
   }
 }

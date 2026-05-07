@@ -58,30 +58,30 @@ class AppRouter {
         // ── Onboarding ──
         GoRoute(
           path: RoutePaths.onboarding,
-          builder: (_, __) => const OnboardingPage(),
+          builder: (_, _) => const OnboardingPage(),
         ),
 
         // ── Auth ──
         GoRoute(
           path: RoutePaths.signIn,
-          builder: (_, __) => const SignInPage(),
+          builder: (_, _) => const SignInPage(),
         ),
         GoRoute(
           path: RoutePaths.signUp,
-          builder: (_, __) => const SignUpPage(),
+          builder: (_, _) => const SignUpPage(),
         ),
 
         // ── Main shell (Library + Finder tabs) ──
         GoRoute(
           path: RoutePaths.library,
-          builder: (_, __) => const MainShell(),
+          builder: (_, _) => const MainShell(),
         ),
-        GoRoute(path: RoutePaths.finder, builder: (_, __) => const MainShell()),
+        GoRoute(path: RoutePaths.finder, builder: (_, _) => const MainShell()),
 
         // ── Edit scan ──
         GoRoute(
           path: RoutePaths.editScan,
-          builder: (_, __) => const EditScanPage(),
+          builder: (_, _) => const EditScanPage(),
         ),
 
         // ── Scan detail (Hero destination) ──
@@ -114,11 +114,11 @@ class AppRouter {
         // ── Settings ──
         GoRoute(
           path: RoutePaths.settings,
-          builder: (_, __) => const SettingsPage(),
+          builder: (_, _) => const SettingsPage(),
         ),
         GoRoute(
           path: RoutePaths.account,
-          builder: (_, __) => const AccountPage(),
+          builder: (_, _) => const AccountPage(),
         ),
       ],
     );

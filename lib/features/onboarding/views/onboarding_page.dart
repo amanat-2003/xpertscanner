@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
@@ -57,7 +56,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             'assets/lottie/onboarding_bg.json',
             fit: BoxFit.cover,
             repeat: true,
-            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),
 
           // ── Gradient overlay ──

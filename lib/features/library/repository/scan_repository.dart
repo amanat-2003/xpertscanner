@@ -82,8 +82,8 @@ class ScanRepository {
     }
 
     // Move PDF sub-directory if it exists.
-    final oldPdfDir = '${oldFullPath}/${AppConstants.pdfSubDir}';
-    final newPdfDir = '${newFullPath}/${AppConstants.pdfSubDir}';
+    final oldPdfDir = '$oldFullPath/${AppConstants.pdfSubDir}';
+    final newPdfDir = '$newFullPath/${AppConstants.pdfSubDir}';
     final pdfFiles = await FileUtils.listImages(oldPdfDir);
     if (pdfFiles.isNotEmpty) {
       await FileUtils.ensureDir(newPdfDir);
