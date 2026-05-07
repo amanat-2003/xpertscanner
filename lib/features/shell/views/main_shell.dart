@@ -23,7 +23,7 @@ class MainShell extends StatelessWidget {
   static const _tabs = [LibraryTab(), FinderTab()];
 
   Future<void> _onScanPressed(BuildContext context) async {
-    HapticFeedback.mediumImpact();
+    HapticFeedback.heavyImpact();
 
     final granted = await PermissionUtils.requestCamera(context);
     if (!granted || !context.mounted) return;
@@ -33,9 +33,9 @@ class MainShell extends StatelessWidget {
         PageRouteBuilder(
           opaque: false,
           barrierDismissible: false,
-          transitionDuration: const Duration(milliseconds: 250),
-          reverseTransitionDuration: const Duration(milliseconds: 200),
-          pageBuilder: (_, __, ___) => const ScanLoadingOverlay(),
+          transitionDuration: const Duration(milliseconds: 500),
+          reverseTransitionDuration: const Duration(milliseconds: 500),
+          pageBuilder: (_, _, _) => const ScanLoadingOverlay(),
         ),
       );
     } catch (e) {
@@ -58,11 +58,11 @@ class MainShell extends StatelessWidget {
           ),
 
           floatingActionButton: AnimatedSlide(
-            offset: nav.fabVisible ? Offset.zero : const Offset(0, 2),
+            offset: nav.fabVisible ? Offset.zero : const Offset(0, 1),
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeInOut,
             child: AnimatedOpacity(
-              opacity: nav.fabVisible ? 1.0 : 0.0,
+              opacity: nav.fabVisible ? 1.0 : 0.6,
               duration: const Duration(milliseconds: 300),
               child:
                   FloatingActionButton(
@@ -71,8 +71,8 @@ class MainShell extends StatelessWidget {
                     child: const Icon(LucideIcons.scanLine, size: 28),
                   ).animate().scale(
                     begin: const Offset(0, 0),
-                    duration: 400.ms,
-                    curve: Curves.elasticOut,
+                    duration: 2000.ms,
+                    curve: Curves.elasticInOut,
                   ),
             ),
           ),

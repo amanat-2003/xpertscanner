@@ -41,12 +41,12 @@ class UserAvatar extends StatelessWidget {
               width: radius * 2,
               height: radius * 2,
               fit: BoxFit.cover,
-              placeholder: (_, __) => _initialsAvatar(
+              placeholder: (_, _) => _initialsAvatar(
                 initials: _initialsFor(user),
                 background: accent,
                 radius: radius,
               ),
-              errorWidget: (_, __, ___) => _initialsAvatar(
+              errorWidget: (_, _, _) => _initialsAvatar(
                 initials: _initialsFor(user),
                 background: accent,
                 radius: radius,

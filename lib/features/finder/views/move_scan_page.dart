@@ -76,7 +76,7 @@ class _MoveScanPageState extends State<MoveScanPage> {
       body: SafeArea(
         top: false,
         child: Consumer<FinderProvider>(
-          builder: (_, finder, __) {
+          builder: (_, finder, _) {
             return ListView(
             padding: const EdgeInsets.all(16),
             children: [

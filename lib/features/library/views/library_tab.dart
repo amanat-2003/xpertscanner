@@ -62,7 +62,7 @@ class _LibraryTabState extends State<LibraryTab> {
                 padding: const EdgeInsets.only(top: 8, bottom: 100),
                 sliver: SliverList.builder(
                   itemCount: 4,
-                  itemBuilder: (_, __) => const ShimmerScanCard(),
+                  itemBuilder: (_, _) => const ShimmerScanCard(),
                 ),
               ),
             ],

@@ -88,7 +88,7 @@ class SettingsTile extends StatelessWidget {
                 ],
               ),
             ),
-            if (trailing != null) trailing!,
+            ?trailing,
             if (trailing == null && onTap != null)
               Icon(
                 LucideIcons.chevronRight,

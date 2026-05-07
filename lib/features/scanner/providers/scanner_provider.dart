@@ -64,12 +64,14 @@ class ScannerProvider extends ChangeNotifier {
     try {
       final paths = await _repo.scanDocuments();
       _imagePaths = paths;
-      // Default scan name based on timestamp.
       _scanName =
           'Scan ${DateTime.now().day}-${DateTime.now().month}-${DateTime.now().year} '
           '${DateTime.now().hour}:${DateTime.now().minute.toString().padLeft(2, '0')}';
     } catch (e) {
       _error = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      rethrow;
     }
 
     _isLoading = false;
@@ -104,6 +106,9 @@ class ScannerProvider extends ChangeNotifier {
       _imagePaths.addAll(newPaths);
     } catch (e) {
       _error = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      rethrow;
     }
 
     _isLoading = false;
@@ -140,9 +145,7 @@ class ScannerProvider extends ChangeNotifier {
   Future<void> _persistPageOrderIfEditing() async {
     final scan = _editingScan;
     if (scan == null) return;
-    final pageNames = _imagePaths
-        .map((p) => p.split('/').last)
-        .toList();
+    final pageNames = _imagePaths.map((p) => p.split('/').last).toList();
     final updated = scan.copyWith(
       pageNamesInOrder: pageNames,
       noOfPages: pageNames.length,
@@ -191,9 +194,7 @@ class ScannerProvider extends ChangeNotifier {
       final isEdit = _editingScan != null;
 
       // Resolve destination: existing UUID dir for edits, new UUID for new scans.
-      final scanId = isEdit
-          ? _editingScan!.id
-          : UuidGenerator.generate();
+      final scanId = isEdit ? _editingScan!.id : UuidGenerator.generate();
       final destPath = _targetFolder != null
           ? '${fsDir.path}/$_targetFolder/$scanId'
           : '${fsDir.path}/$scanId';
@@ -265,8 +266,7 @@ class ScannerProvider extends ChangeNotifier {
         final old = File(
           '$destPath/${AppConstants.pdfSubDir}/${_editingScan!.pdfFilename}',
         );
-        if (old.existsSync() &&
-            old.path != result.data) {
+        if (old.existsSync() && old.path != result.data) {
           await old.delete();
         }
       }
