@@ -41,7 +41,7 @@ class _ScanLoadingOverlayState extends State<ScanLoadingOverlay> {
     // Wait for the Hero opening transition (250ms) to complete before launching the native scanner intent.
     // Launching a new Activity while Flutter is actively animating a route can cause state or surface
     // issues, leading to ML Kit's GmsDocumentScanningDelegateActivity crashing on return.
-    await Future.delayed(const Duration(milliseconds: 300));
+    await Future.delayed(const Duration(milliseconds: 500));
 
     // Wait until widget is fully mounted after delay
     if (!mounted) return;
