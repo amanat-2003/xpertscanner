@@ -28,7 +28,7 @@ class FinderProvider extends ChangeNotifier {
   List<String> get folderNames => _folderNames;
 
   // ── View mode (persisted) ──
-  FinderViewMode _viewMode = FinderViewMode.gallery;
+  FinderViewMode _viewMode = FinderViewMode.list;
   FinderViewMode get viewMode => _viewMode;
 
   bool _isLoading = false;
@@ -40,8 +40,8 @@ class FinderProvider extends ChangeNotifier {
   Future<void> _loadViewMode() async {
     final prefs = await SharedPreferences.getInstance();
     final stored = prefs.getString(_viewModeKey);
-    if (stored == FinderViewMode.list.name) {
-      _viewMode = FinderViewMode.list;
+    if (stored == FinderViewMode.gallery.name) {
+      _viewMode = FinderViewMode.gallery;
       notifyListeners();
     }
   }

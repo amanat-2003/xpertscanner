@@ -64,9 +64,10 @@ class ScannerProvider extends ChangeNotifier {
     try {
       final paths = await _repo.scanDocuments();
       _imagePaths = paths;
+      final now = DateTime.now();
       _scanName =
-          'Scan ${DateTime.now().day}-${DateTime.now().month}-${DateTime.now().year} '
-          '${DateTime.now().hour}:${DateTime.now().minute.toString().padLeft(2, '0')}';
+          'Scan ${now.day}-${now.month}-${now.year} '
+          '${now.hour}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}';
     } catch (e) {
       _error = e.toString();
       _isLoading = false;

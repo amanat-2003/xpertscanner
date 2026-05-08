@@ -55,6 +55,7 @@ class _EditScanPageState extends State<EditScanPage> {
 
     if (scanner.isEditingExisting) {
       context.pop();
+      scanner.discardScan();
       return;
     }
 
@@ -65,6 +66,7 @@ class _EditScanPageState extends State<EditScanPage> {
       } else {
         context.go('/library');
       }
+      scanner.discardScan();
       return;
     }
 
@@ -129,15 +131,16 @@ class _EditScanPageState extends State<EditScanPage> {
 
     if (!mounted) return;
 
-    final folderNames = finder.folderNames;
     final result = await showModalBottomSheet<String?>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => FolderPickerDialog(existingFolders: folderNames),
+      builder: (_) => const FolderPickerDialog(),
     );
 
-    if (result != null && !folderNames.contains(result)) {
+    // If result is chosen, we ensure it's actually in our system,
+    // though the dialog creates it now. Just as a safety fallback.
+    if (result != null && !finder.folderNames.contains(result)) {
       await finder.createFolder(result);
     }
 
@@ -328,10 +331,7 @@ class _EditScanPageState extends State<EditScanPage> {
                           onPressed: scanner.isLoading
                               ? null
                               : () => scanner.addPages(),
-                          icon: const Icon(
-                            LucideIcons.camera,
-                            size: 18,
-                          ),
+                          icon: const Icon(LucideIcons.camera, size: 18),
                           label: const Text('Add Pages'),
                         ),
                       ],

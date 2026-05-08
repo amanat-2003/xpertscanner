@@ -34,7 +34,7 @@ class MainShell extends StatelessWidget {
           opaque: false,
           barrierDismissible: false,
           transitionDuration: const Duration(milliseconds: 500),
-          reverseTransitionDuration: const Duration(milliseconds: 500),
+          reverseTransitionDuration: const Duration(milliseconds: 700),
           pageBuilder: (_, _, _) => const ScanLoadingOverlay(),
         ),
       );
