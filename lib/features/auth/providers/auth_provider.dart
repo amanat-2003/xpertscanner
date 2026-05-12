@@ -88,6 +88,8 @@ class AuthProvider extends ChangeNotifier {
     await _repo.signOut();
     _isAuthenticated = false;
     _user = null;
+    _errorMessage = null;
+    _isLoading = false;
     notifyListeners();
   }
 
