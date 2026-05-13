@@ -22,6 +22,14 @@ class FileUtils {
     return dir;
   }
 
+  /// Absolute on-disk directory for a scan's images, pdf, and thumbnails.
+  /// Layout is flat — every scan lives at `file_system/{scanId}/`, regardless
+  /// of which folder (if any) it belongs to in Supabase.
+  static Future<String> scanDirPath(String scanId) async {
+    final fs = await fileSystemDir;
+    return '${fs.path}/$scanId';
+  }
+
   /// Returns `applicationDocumentsDirectory/temporary_scanned_images/`.
   static Future<Directory> get tempScannedImagesDir async {
     final root = await appDocDir;

@@ -131,20 +131,14 @@ class _EditScanPageState extends State<EditScanPage> {
 
     if (!mounted) return;
 
-    final result = await showModalBottomSheet<String?>(
+    final folderId = await showModalBottomSheet<String?>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => const FolderPickerDialog(),
     );
 
-    // If result is chosen, we ensure it's actually in our system,
-    // though the dialog creates it now. Just as a safety fallback.
-    if (result != null && !finder.folderNames.contains(result)) {
-      await finder.createFolder(result);
-    }
-
-    if (mounted) context.read<ScannerProvider>().setTargetFolder(result);
+    if (mounted) context.read<ScannerProvider>().setTargetFolderId(folderId);
   }
 
   Future<void> _saveScan(PdfQuality quality) async {
@@ -158,17 +152,20 @@ class _EditScanPageState extends State<EditScanPage> {
     }
     scanner.setScanName(name);
 
-    // Duplicate-name guard — skip when editing if the name is unchanged.
-    if (!(scanner.isEditingExisting && scanner.editingScan!.scanName == name)) {
-      if (library.scanNameExists(name) &&
-          (!scanner.isEditingExisting ||
-              scanner.editingScan!.scanName != name)) {
-        SnackbarUtils.showError(
-          context,
-          'A scan with this name already exists. Please choose a different name.',
-        );
-        return;
-      }
+    // Duplicate-name guard — scoped to the *target* folder (per-folder
+    // uniqueness). Skip when editing and neither the name nor the folder
+    // changed (the row already owns this name in this folder).
+    final targetFolderId = scanner.targetFolderId;
+    final unchanged = scanner.isEditingExisting &&
+        scanner.editingScan!.scanName == name &&
+        scanner.editingScan!.folderId == targetFolderId;
+    if (!unchanged &&
+        library.scanNameExists(name, folderId: targetFolderId)) {
+      SnackbarUtils.showError(
+        context,
+        'A scan with this name already exists in this folder.',
+      );
+      return;
     }
 
     PdfLoadingOverlay.show(context, onCancel: scanner.cancelPdfGeneration);
@@ -299,7 +296,10 @@ class _EditScanPageState extends State<EditScanPage> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
-                                scanner.targetFolder ?? 'Root (No folder)',
+                                context
+                                        .watch<FinderProvider>()
+                                        .folderNameFor(scanner.targetFolderId) ??
+                                    'Root (No folder)',
                                 style: const TextStyle(
                                   color: AppColors.textPrimary,
                                 ),

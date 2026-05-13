@@ -1,10 +1,12 @@
 /// Represents a row in the scans Supabase table.
+///
+/// Files for a scan live on disk at `<appDoc>/file_system/<id>/` (flat layout
+/// — folders are pure DB metadata, not directories on disk).
 class ScanModel {
   final String id;
   final String scanName;
-  final String scanPath;
   final String userId;
-  final String? folderName;
+  final String? folderId;
   final int noOfPages;
   final List<String> pageNamesInOrder;
   final String? pdfFilename;
@@ -14,9 +16,8 @@ class ScanModel {
   const ScanModel({
     required this.id,
     required this.scanName,
-    required this.scanPath,
     required this.userId,
-    this.folderName,
+    this.folderId,
     required this.noOfPages,
     required this.pageNamesInOrder,
     this.pdfFilename,
@@ -28,9 +29,8 @@ class ScanModel {
     return ScanModel(
       id: json['id'] as String,
       scanName: json['scan_name'] as String,
-      scanPath: json['scan_path'] as String,
       userId: json['user_id'] as String,
-      folderName: json['folder_name'] as String?,
+      folderId: json['folder_id'] as String?,
       noOfPages: json['no_of_pages'] as int,
       pageNamesInOrder: (json['page_names_in_order'] as List).cast<String>(),
       pdfFilename: json['pdf_filename'] as String?,
@@ -43,19 +43,20 @@ class ScanModel {
     return {
       'id': id,
       'scan_name': scanName,
-      'scan_path': scanPath,
       'user_id': userId,
-      'folder_name': folderName,
+      'folder_id': folderId,
       'no_of_pages': noOfPages,
       'page_names_in_order': pageNamesInOrder,
       'pdf_filename': pdfFilename,
     };
   }
 
+  /// Surface-level copy. folderId is intentionally omitted — the only call
+  /// site that changes folder construct a new ScanModel directly, so we
+  /// avoid the sentinel-object dance needed to distinguish "set to null"
+  /// from "leave unchanged" for a nullable field.
   ScanModel copyWith({
     String? scanName,
-    String? scanPath,
-    String? folderName,
     int? noOfPages,
     List<String>? pageNamesInOrder,
     String? pdfFilename,
@@ -63,9 +64,8 @@ class ScanModel {
     return ScanModel(
       id: id,
       scanName: scanName ?? this.scanName,
-      scanPath: scanPath ?? this.scanPath,
       userId: userId,
-      folderName: folderName ?? this.folderName,
+      folderId: folderId,
       noOfPages: noOfPages ?? this.noOfPages,
       pageNamesInOrder: pageNamesInOrder ?? this.pageNamesInOrder,
       pdfFilename: pdfFilename ?? this.pdfFilename,

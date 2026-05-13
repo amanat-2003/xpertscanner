@@ -102,12 +102,12 @@ class AppRouter {
           },
         ),
 
-        // ── Folder view (path-param: folder name) ──
+        // ── Folder view (path-param: folder id; rename-stable URL) ──
         GoRoute(
-          path: '${RoutePaths.folderView}/:name',
+          path: '${RoutePaths.folderView}/:id',
           builder: (_, state) {
-            final name = state.pathParameters['name']!;
-            return FolderViewPage(folderName: name);
+            final id = state.pathParameters['id']!;
+            return FolderViewPage(folderId: id);
           },
         ),
 

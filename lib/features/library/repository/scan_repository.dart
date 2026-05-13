@@ -3,7 +3,9 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/file_utils.dart';
 import '../models/scan_model.dart';
 
-/// Handles CRUD operations for scans in Supabase and local file system.
+/// CRUD for scans in Supabase + the matching on-disk directory.
+/// On-disk layout is flat: every scan's images/pdf/thumbnails live at
+/// `file_system/{scan.id}/`, regardless of folder.
 class ScanRepository {
   final SupabaseClient _client;
 
@@ -11,7 +13,6 @@ class ScanRepository {
 
   String? get _currentUserId => _client.auth.currentUser?.id;
 
-  /// Fetch all scans for the current user, ordered by most recent.
   Future<List<ScanModel>> fetchScans() async {
     if (_currentUserId == null) return [];
 
@@ -29,9 +30,8 @@ class ScanRepository {
     final row = {
       'id': metadata['scan_id'],
       'scan_name': metadata['scan_name'],
-      'scan_path': metadata['scan_path'],
       'user_id': _currentUserId,
-      'folder_name': metadata['folder_name'],
+      'folder_id': metadata['folder_id'],
       'no_of_pages': metadata['no_of_pages'],
       'page_names_in_order': metadata['page_names_in_order'],
       'pdf_filename': metadata['pdf_filename'],
@@ -46,7 +46,6 @@ class ScanRepository {
     return ScanModel.fromJson(data);
   }
 
-  /// Update scan name in Supabase.
   Future<void> renameScan(String scanId, String newName) async {
     await _client
         .from(AppConstants.scansTable)
@@ -57,53 +56,31 @@ class ScanRepository {
         .eq('id', scanId);
   }
 
-  /// Move scan to a different folder.
-  /// Updates both Supabase record and local file system.
-  Future<void> moveScan(ScanModel scan, String? newFolderName) async {
-    final appDoc = await FileUtils.appDocDir;
-    final scanUuid = scan.scanPath.split('/').last;
-
-    // Build new path.
-    final newPath = newFolderName != null
-        ? '${AppConstants.fileSystemDir}/$newFolderName/$scanUuid'
-        : '${AppConstants.fileSystemDir}/$scanUuid';
-
-    final oldFullPath = '${appDoc.path}/${scan.scanPath}';
-    final newFullPath = '${appDoc.path}/$newPath';
-
-    // Move entire scan directory (images + any sub-directories) on disk.
-    await FileUtils.moveDirectoryRecursively(oldFullPath, newFullPath);
-
-    // Update Supabase.
+  /// Move a scan to a different folder. Pure DB update — disk layout is
+  /// flat, so the scan's directory never moves.
+  Future<void> moveScan(String scanId, String? newFolderId) async {
     await _client
         .from(AppConstants.scansTable)
         .update({
-          'scan_path': newPath,
-          'folder_name': newFolderName,
+          'folder_id': newFolderId,
           'updated_at': DateTime.now().toIso8601String(),
         })
-        .eq('id', scan.id);
+        .eq('id', scanId);
   }
 
-  /// Delete a scan: remove local folder and Supabase row.
+  /// Delete a scan: remove its on-disk dir and its Supabase row.
   Future<void> deleteScan(ScanModel scan) async {
-    // Delete from file system.
-    final appDoc = await FileUtils.appDocDir;
-    final fullPath = '${appDoc.path}/${scan.scanPath}';
-    await FileUtils.deleteDirectory(fullPath);
-
-    // Delete from Supabase.
+    await FileUtils.deleteDirectory(await FileUtils.scanDirPath(scan.id));
     await _client.from(AppConstants.scansTable).delete().eq('id', scan.id);
   }
 
-  /// Update scan metadata after editing (page order, page count, etc.).
+  /// Update scan metadata after editing (page order, page count, folder, etc).
   Future<void> updateScan(ScanModel scan) async {
     await _client
         .from(AppConstants.scansTable)
         .update({
           'scan_name': scan.scanName,
-          'scan_path': scan.scanPath,
-          'folder_name': scan.folderName,
+          'folder_id': scan.folderId,
           'no_of_pages': scan.noOfPages,
           'page_names_in_order': scan.pageNamesInOrder,
           'pdf_filename': scan.pdfFilename,

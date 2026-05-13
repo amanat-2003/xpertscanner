@@ -9,7 +9,7 @@ import '../../../finder/providers/finder_provider.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 
 /// Bottom sheet to pick a target folder or create a new one.
-/// Returns the selected folder name, or null for root.
+/// Returns the selected folder id, or null for root.
 class FolderPickerDialog extends StatefulWidget {
   const FolderPickerDialog({super.key});
 
@@ -18,7 +18,7 @@ class FolderPickerDialog extends StatefulWidget {
 }
 
 class _FolderPickerDialogState extends State<FolderPickerDialog> {
-  String? _selected;
+  String? _selectedId;
   bool _isCreatingNew = false;
   bool _isSubmitting = false;
   final _newFolderController = TextEditingController();
@@ -35,14 +35,12 @@ class _FolderPickerDialogState extends State<FolderPickerDialog> {
 
     setState(() => _isSubmitting = true);
     try {
-      final finder = context.read<FinderProvider>();
-      await finder.createFolder(name);
-      await finder.loadFolders(); // Refresh local State
+      final folder = await context.read<FinderProvider>().createFolder(name);
 
       if (mounted) {
         setState(() {
           _isCreatingNew = false;
-          _selected = name;
+          _selectedId = folder.id;
           _newFolderController.clear();
         });
       }
@@ -56,7 +54,7 @@ class _FolderPickerDialogState extends State<FolderPickerDialog> {
   }
 
   void _submit() {
-    Navigator.of(context).pop(_selected);
+    Navigator.of(context).pop(_selectedId);
   }
 
   @override
@@ -64,7 +62,7 @@ class _FolderPickerDialogState extends State<FolderPickerDialog> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentBlue : AppColors.primary;
     final finder = context.watch<FinderProvider>();
-    final folderNames = finder.folderNames;
+    final folders = finder.folders;
 
     return GlassContainer(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
@@ -95,21 +93,21 @@ class _FolderPickerDialogState extends State<FolderPickerDialog> {
                     // Root option
                     _FolderOption(
                       title: 'Root (No folder)',
-                      selected: _selected == null && !_isCreatingNew,
+                      selected: _selectedId == null && !_isCreatingNew,
                       accentColor: accentColor,
                       onTap: () => setState(() {
-                        _selected = null;
+                        _selectedId = null;
                         _isCreatingNew = false;
                       }),
                     ),
                     // Existing folders
-                    ...folderNames.map(
+                    ...folders.map(
                       (folder) => _FolderOption(
-                        title: folder,
-                        selected: _selected == folder,
+                        title: folder.folderName,
+                        selected: _selectedId == folder.id,
                         accentColor: accentColor,
                         onTap: () => setState(() {
-                          _selected = folder;
+                          _selectedId = folder.id;
                           _isCreatingNew = false;
                         }),
                       ),

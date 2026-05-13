@@ -1,9 +1,11 @@
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/bouncy_tap.dart';
 import '../../../../core/widgets/scan_thumbnail.dart';
+import '../../../finder/providers/finder_provider.dart';
 import '../../models/scan_model.dart';
 
 /// Premium scan card with Hero transition, drop shadow, and bouncy micro-interactions.
@@ -32,6 +34,8 @@ class ScanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentBlue : AppColors.primary;
+    final folderName =
+        context.watch<FinderProvider>().folderNameFor(scan.folderId);
 
     return Hero(
       tag: 'scan-card-${scan.id}',
@@ -127,7 +131,7 @@ class ScanCard extends StatelessWidget {
                     ],
                   ),
 
-                  if (isExpanded && scan.folderName != null) ...[
+                  if (isExpanded && folderName != null) ...[
                     const SizedBox(height: 10),
                     Row(
                       children: [
@@ -140,7 +144,7 @@ class ScanCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 5),
                         Text(
-                          scan.folderName!,
+                          folderName,
                           style: TextStyle(
                             fontSize: 12,
                             color: isDark

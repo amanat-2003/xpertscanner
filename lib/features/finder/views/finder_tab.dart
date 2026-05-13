@@ -1,5 +1,4 @@
 import 'package:lucide_icons/lucide_icons.dart';
-import 'dart:io';
 
 import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +22,7 @@ import '../../../core/widgets/user_avatar.dart';
 import '../../library/models/scan_model.dart';
 import '../../library/providers/library_provider.dart';
 import '../../shell/providers/navigation_provider.dart';
+import '../models/folder_model.dart';
 import '../providers/finder_provider.dart';
 import 'widgets/create_folder_dialog.dart';
 import 'widgets/folder_tile.dart';
@@ -36,11 +36,10 @@ const _kGridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
   childAspectRatio: 0.78,
 );
 
-/// Finder tab — browse applicationDocumentsDirectory/file_system/.
+/// Finder tab — browses folders + root scans, both sourced from Supabase.
 ///
 /// Supports gallery + list view modes (persisted), folder click-through,
-/// scan→folder drag-and-drop, real scan names (looked up via [LibraryProvider]),
-/// scan tap → detail page, scan long-press → unified action sheet.
+/// scan→folder drag-and-drop, scan tap → detail, scan long-press → action sheet.
 class FinderTab extends StatefulWidget {
   const FinderTab({super.key});
 
@@ -53,8 +52,7 @@ class _FinderTabState extends State<FinderTab> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<FinderProvider>().loadFileSystem();
-      // Library scans drive scanName lookup — make sure they're loaded.
+      context.read<FinderProvider>().loadFolders();
       context.read<LibraryProvider>().loadScans();
     });
   }
@@ -71,27 +69,13 @@ class _FinderTabState extends State<FinderTab> {
     }
   }
 
-  /// Look up a [ScanModel] by the on-disk directory of a scan tile.
-  ScanModel? _scanForDir(Directory dir, List<ScanModel> scans) {
-    final uuid = dir.path.split('/').last;
-    for (final s in scans) {
-      if (s.id == uuid) return s;
-      // Fallback: match by scan_path tail in case ids drift.
-      if (s.scanPath.endsWith('/$uuid')) return s;
-    }
-    return null;
-  }
-
-  Future<void> _moveScanToFolder(ScanModel scan, String folderName) async {
+  Future<void> _moveScanToFolder(ScanModel scan, FolderModel folder) async {
     try {
-      await context.read<LibraryProvider>().moveScan(scan, folderName);
-      if (mounted) {
-        await context.read<FinderProvider>().loadFileSystem();
-      }
+      await context.read<LibraryProvider>().moveScan(scan, folder.id);
       if (mounted) {
         SnackbarUtils.showSuccess(
           context,
-          'Moved "${scan.scanName}" into $folderName.',
+          'Moved "${scan.scanName}" into ${folder.folderName}.',
         );
       }
     } catch (e) {
@@ -101,7 +85,7 @@ class _FinderTabState extends State<FinderTab> {
 
   // ── Folder management ──
 
-  void _showFolderManagement(String folderName) {
+  void _showFolderManagement(FolderModel folder) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -121,7 +105,7 @@ class _FinderTabState extends State<FinderTab> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
                   child: Text(
-                    folderName,
+                    folder.folderName,
                     style: Theme.of(sheetCtx).textTheme.titleMedium,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -132,7 +116,7 @@ class _FinderTabState extends State<FinderTab> {
                   title: const Text('Rename folder'),
                   onTap: () async {
                     Navigator.pop(sheetCtx);
-                    await _renameFolder(folderName);
+                    await _renameFolder(folder);
                   },
                 ),
                 ListTile(
@@ -146,7 +130,7 @@ class _FinderTabState extends State<FinderTab> {
                   ),
                   onTap: () {
                     Navigator.pop(sheetCtx);
-                    _confirmDeleteFolder(folderName);
+                    _confirmDeleteFolder(folder);
                   },
                 ),
                 const SizedBox(height: 8),
@@ -158,28 +142,28 @@ class _FinderTabState extends State<FinderTab> {
     );
   }
 
-  Future<void> _renameFolder(String oldName) async {
+  Future<void> _renameFolder(FolderModel folder) async {
     final newName = await RenameDialog.show(
       context,
-      oldName,
+      folder.folderName,
       title: 'Rename Folder',
       hint: 'Enter new folder name',
       confirmLabel: 'Rename',
     );
-    if (newName == null || newName == oldName || !mounted) return;
+    if (newName == null || newName == folder.folderName || !mounted) return;
     try {
-      await context.read<FinderProvider>().renameFolder(oldName, newName);
+      await context.read<FinderProvider>().renameFolder(folder.id, newName);
       if (mounted) SnackbarUtils.showSuccess(context, 'Folder renamed.');
     } catch (e) {
       if (mounted) ErrorHandler.handle(context, e);
     }
   }
 
-  void _confirmDeleteFolder(String folderName) {
+  void _confirmDeleteFolder(FolderModel folder) {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text('Delete "$folderName"?'),
+        title: Text('Delete "${folder.folderName}"?'),
         content: const Text(
           'What should happen to the scans inside this folder?',
         ),
@@ -191,7 +175,7 @@ class _FinderTabState extends State<FinderTab> {
           TextButton(
             onPressed: () async {
               Navigator.pop(context);
-              await _deleteFolder(folderName, moveToRoot: false);
+              await _deleteFolder(folder, moveToRoot: false);
             },
             child: const Text(
               'Delete scans',
@@ -201,7 +185,7 @@ class _FinderTabState extends State<FinderTab> {
           TextButton(
             onPressed: () async {
               Navigator.pop(context);
-              await _deleteFolder(folderName, moveToRoot: true);
+              await _deleteFolder(folder, moveToRoot: true);
             },
             child: const Text('Keep scans'),
           ),
@@ -210,11 +194,21 @@ class _FinderTabState extends State<FinderTab> {
     );
   }
 
-  Future<void> _deleteFolder(String name, {required bool moveToRoot}) async {
+  Future<void> _deleteFolder(
+    FolderModel folder, {
+    required bool moveToRoot,
+  }) async {
     try {
       await context
           .read<FinderProvider>()
-          .deleteFolder(name, moveContentsToRoot: moveToRoot);
+          .deleteFolder(folder.id, moveContentsToRoot: moveToRoot);
+      // The FK is ON DELETE SET NULL — when keeping scans, Postgres
+      // re-parents them to root behind our back, so the in-memory library
+      // list needs a reload. When deleting scans, the rows are gone, so
+      // also reload to drop them from the cached list.
+      if (mounted) {
+        await context.read<LibraryProvider>().loadScans();
+      }
       if (mounted) {
         SnackbarUtils.showSuccess(
           context,
@@ -235,8 +229,12 @@ class _FinderTabState extends State<FinderTab> {
 
     return Consumer2<FinderProvider, LibraryProvider>(
       builder: (context, finder, library, child) {
-        final isEmpty = finder.folders.isEmpty && finder.scanDirs.isEmpty;
-        final isShimmer = finder.isLoading && isEmpty;
+        final rootScans =
+            library.scans.where((s) => s.folderId == null).toList();
+        final folders = finder.folders;
+        final isEmpty = folders.isEmpty && rootScans.isEmpty;
+        final isShimmer =
+            (finder.isLoading || library.isLoading) && isEmpty;
 
         return NotificationListener<ScrollNotification>(
           onNotification: (n) {
@@ -246,7 +244,7 @@ class _FinderTabState extends State<FinderTab> {
           child: CustomRefreshIndicator(
             onRefresh: () async {
               await Future.wait([
-                finder.loadFileSystem(),
+                finder.loadFolders(),
                 library.loadScans(),
               ]);
             },
@@ -293,7 +291,7 @@ class _FinderTabState extends State<FinderTab> {
                 else if (isEmpty)
                   _buildEmptySliver(context, isDark)
                 else
-                  _buildContentSliver(finder, library),
+                  _buildContentSliver(finder, folders, rootScans),
               ],
             ),
           ),
@@ -348,7 +346,7 @@ class _FinderTabState extends State<FinderTab> {
         ),
         IconButton(
           icon: const Icon(LucideIcons.refreshCw),
-          onPressed: finder.loadFileSystem,
+          onPressed: finder.loadFolders,
           tooltip: 'Refresh',
         ),
         Padding(
@@ -419,36 +417,38 @@ class _FinderTabState extends State<FinderTab> {
     );
   }
 
-  Widget _buildContentSliver(FinderProvider finder, LibraryProvider library) {
+  Widget _buildContentSliver(
+    FinderProvider finder,
+    List<FolderModel> folders,
+    List<ScanModel> rootScans,
+  ) {
     return finder.viewMode == FinderViewMode.gallery
-        ? _buildGallerySliver(finder, library.scans)
-        : _buildListSliver(finder, library.scans);
+        ? _buildGallerySliver(folders, rootScans)
+        : _buildListSliver(folders, rootScans);
   }
 
-  Widget _buildGallerySliver(FinderProvider finder, List<ScanModel> scans) {
-    final folders = finder.folders;
-    final scanDirs = finder.scanDirs;
-
+  Widget _buildGallerySliver(
+    List<FolderModel> folders,
+    List<ScanModel> rootScans,
+  ) {
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 100),
       sliver: SliverGrid(
         delegate: SliverChildBuilderDelegate(
           (_, index) {
             if (index < folders.length) {
-              final name = folders[index].path.split('/').last;
+              final folder = folders[index];
               return FolderTile(
-                folderName: name,
-                onTap: () => context.push('${RoutePaths.folderView}/$name'),
+                folder: folder,
+                onTap: () => context.push('${RoutePaths.folderView}/${folder.id}'),
                 onLongPress: () {
                   HapticFeedback.mediumImpact();
-                  _showFolderManagement(name);
+                  _showFolderManagement(folder);
                 },
-                onScanDropped: (scan) => _moveScanToFolder(scan, name),
+                onScanDropped: (scan) => _moveScanToFolder(scan, folder),
               );
             }
-            final dir = scanDirs[index - folders.length];
-            final scan = _scanForDir(dir, scans);
-            if (scan == null) return const SizedBox.shrink();
+            final scan = rootScans[index - folders.length];
 
             return LongPressDraggable<ScanModel>(
               data: scan,
@@ -475,41 +475,39 @@ class _FinderTabState extends State<FinderTab> {
               ),
             );
           },
-          childCount: folders.length + scanDirs.length,
+          childCount: folders.length + rootScans.length,
         ),
         gridDelegate: _kGridDelegate,
       ),
     );
   }
 
-  Widget _buildListSliver(FinderProvider finder, List<ScanModel> scans) {
-    final folders = finder.folders;
-    final scanDirs = finder.scanDirs;
-
+  Widget _buildListSliver(
+    List<FolderModel> folders,
+    List<ScanModel> rootScans,
+  ) {
     return SliverPadding(
       padding: const EdgeInsets.only(top: 8, bottom: 100),
       sliver: SliverList.builder(
-        itemCount: folders.length + scanDirs.length,
+        itemCount: folders.length + rootScans.length,
         itemBuilder: (_, index) {
           if (index < folders.length) {
-            final name = folders[index].path.split('/').last;
+            final folder = folders[index];
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               child: _FolderListDragTarget(
-                folderName: name,
-                onTap: () => context.push('${RoutePaths.folderView}/$name'),
+                folder: folder,
+                onTap: () => context.push('${RoutePaths.folderView}/${folder.id}'),
                 onLongPress: () {
                   HapticFeedback.mediumImpact();
-                  _showFolderManagement(name);
+                  _showFolderManagement(folder);
                 },
-                onScanDropped: (scan) => _moveScanToFolder(scan, name),
+                onScanDropped: (scan) => _moveScanToFolder(scan, folder),
               ),
             );
           }
 
-          final dir = scanDirs[index - folders.length];
-          final scan = _scanForDir(dir, scans);
-          if (scan == null) return const SizedBox.shrink();
+          final scan = rootScans[index - folders.length];
 
           return LongPressDraggable<ScanModel>(
             data: scan,
@@ -543,13 +541,13 @@ class _FinderTabState extends State<FinderTab> {
 // ── Horizontal folder row with DragTarget support (list view only) ──
 
 class _FolderListDragTarget extends StatelessWidget {
-  final String folderName;
+  final FolderModel folder;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
   final void Function(ScanModel scan) onScanDropped;
 
   const _FolderListDragTarget({
-    required this.folderName,
+    required this.folder,
     required this.onTap,
     required this.onScanDropped,
     this.onLongPress,
@@ -559,11 +557,11 @@ class _FolderListDragTarget extends StatelessWidget {
   Widget build(BuildContext context) {
     return DragTarget<ScanModel>(
       onWillAcceptWithDetails: (details) =>
-          details.data.folderName != folderName,
+          details.data.folderId != folder.id,
       onAcceptWithDetails: (details) => onScanDropped(details.data),
       builder: (context, candidates, _) {
         return _FolderListRow(
-          folderName: folderName,
+          folderName: folder.folderName,
           highlight: candidates.isNotEmpty,
           onTap: onTap,
           onLongPress: onLongPress,

@@ -22,12 +22,12 @@ class MoveScanPage extends StatefulWidget {
 }
 
 class _MoveScanPageState extends State<MoveScanPage> {
-  String? _selectedFolder;
+  String? _selectedFolderId;
 
   @override
   void initState() {
     super.initState();
-    _selectedFolder = widget.scan.folderName;
+    _selectedFolderId = widget.scan.folderId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<FinderProvider>().loadFolders();
     });
@@ -44,8 +44,7 @@ class _MoveScanPageState extends State<MoveScanPage> {
   }
 
   Future<void> _move() async {
-    // No change needed.
-    if (_selectedFolder == widget.scan.folderName) {
+    if (_selectedFolderId == widget.scan.folderId) {
       Navigator.pop(context);
       return;
     }
@@ -53,11 +52,9 @@ class _MoveScanPageState extends State<MoveScanPage> {
     try {
       await context.read<LibraryProvider>().moveScan(
         widget.scan,
-        _selectedFolder,
+        _selectedFolderId,
       );
       if (mounted) {
-        // Refresh finder UI so it reflects the new location immediately.
-        context.read<FinderProvider>().loadFileSystem();
         SnackbarUtils.showSuccess(context, 'Scan moved.');
         Navigator.pop(context);
       }
@@ -93,18 +90,18 @@ class _MoveScanPageState extends State<MoveScanPage> {
                 title: const Text('Root (No folder)'),
                 secondary: const Icon(LucideIcons.home),
                 value: null,
-                groupValue: _selectedFolder,
-                onChanged: (v) => setState(() => _selectedFolder = v),
+                groupValue: _selectedFolderId,
+                onChanged: (v) => setState(() => _selectedFolderId = v),
               ),
 
               // ── Existing folders ──
-              ...finder.folderNames.map(
-                (name) => RadioListTile<String?>(
-                  title: Text(name),
+              ...finder.folders.map(
+                (folder) => RadioListTile<String?>(
+                  title: Text(folder.folderName),
                   secondary: const Icon(LucideIcons.folder),
-                  value: name,
-                  groupValue: _selectedFolder,
-                  onChanged: (v) => setState(() => _selectedFolder = v),
+                  value: folder.id,
+                  groupValue: _selectedFolderId,
+                  onChanged: (v) => setState(() => _selectedFolderId = v),
                 ),
               ),
 

@@ -55,8 +55,7 @@ class _ScanThumbnailState extends State<ScanThumbnail> {
   }
 
   Future<File?> _resolve() async {
-    final base = (await FileUtils.appDocDir).path;
-    final scanDir = '$base/${widget.scan.scanPath}';
+    final scanDir = await FileUtils.scanDirPath(widget.scan.id);
     final indexStr = widget.pageIndex.toString().padLeft(3, '0');
 
     // Preferred: pre-generated thumbnail.
