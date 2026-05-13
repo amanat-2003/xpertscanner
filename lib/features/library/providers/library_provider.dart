@@ -92,7 +92,7 @@ class LibraryProvider extends ChangeNotifier {
     }
   }
 
-  /// Scans grouped by date label: "Today", "Yesterday", or "MMM d".
+  /// Scans grouped by date label (newest-relative, then calendar).
   /// Pure computed property — no side effects.
   Map<String, List<ScanModel>> get groupedScans {
     final now = DateTime.now();
@@ -106,13 +106,21 @@ class LibraryProvider extends ChangeNotifier {
         scan.createdAt.month,
         scan.createdAt.day,
       );
+      final diffDays = today.difference(day).inDays;
+
       final String label;
       if (day == today) {
         label = 'Today';
       } else if (day == yesterday) {
         label = 'Yesterday';
-      } else {
+      } else if (diffDays >= 2 && diffDays <= 6) {
+        label = DateFormat('EEEE').format(scan.createdAt);
+      } else if (diffDays >= 7 && diffDays <= 13) {
+        label = 'Last week';
+      } else if (scan.createdAt.year == today.year) {
         label = DateFormat('MMMM d').format(scan.createdAt);
+      } else {
+        label = DateFormat('MMMM d, y').format(scan.createdAt);
       }
       result.putIfAbsent(label, () => []).add(scan);
     }
