@@ -55,11 +55,9 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
   }
 
   Future<void> _resolvePath() async {
-    final appDoc = await FileUtils.appDocDir;
+    final dir = await FileUtils.scanDirPath(_currentScan.id);
     if (mounted) {
-      setState(() {
-        _scanDirPath = '${appDoc.path}/${_currentScan.scanPath}';
-      });
+      setState(() => _scanDirPath = dir);
     }
   }
 
@@ -67,7 +65,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
     final newName = await RenameDialog.show(context, _currentScan.scanName);
     if (newName == null || newName == _currentScan.scanName || !mounted) return;
     try {
-      await context.read<LibraryProvider>().renameScan(_currentScan.id, newName);
+      await context.read<LibraryProvider>().renameScan(_currentScan, newName);
       if (mounted) {
         setState(() => _currentScan = _currentScan.copyWith(scanName: newName));
         SnackbarUtils.showSuccess(context, 'Scan renamed.');

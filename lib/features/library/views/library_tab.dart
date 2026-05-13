@@ -11,6 +11,7 @@ import '../../../core/utils/scan_actions.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../models/scan_model.dart';
 import '../providers/library_provider.dart';
+import '../../finder/providers/finder_provider.dart';
 import '../../shell/providers/navigation_provider.dart';
 import 'widgets/scan_card.dart';
 import 'widgets/shimmer_scan_card.dart';
@@ -30,6 +31,8 @@ class _LibraryTabState extends State<LibraryTab> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<LibraryProvider>().loadScans();
+      // Folders feed the per-card folder label lookup.
+      context.read<FinderProvider>().loadFolders();
     });
   }
 

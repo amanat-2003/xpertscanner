@@ -1,12 +1,12 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/file_utils.dart';
 import '../../../core/utils/isolate_helper.dart';
 import '../../../core/utils/pdf_generator.dart';
 import '../../../core/utils/thumbnail_generator.dart';
 import '../../../core/utils/uuid_generator.dart';
-import '../../../core/constants/app_constants.dart';
 import '../../library/models/scan_model.dart';
 import '../../library/repository/scan_repository.dart';
 import '../repository/scanner_repository.dart';
@@ -32,13 +32,14 @@ class ScannerProvider extends ChangeNotifier {
   String _scanName = '';
   String get scanName => _scanName;
 
-  /// Folder name inside file_system/ (null = root).
-  String? _targetFolder;
-  String? get targetFolder => _targetFolder;
+  /// Target folder id (null = root). Resolved to a name in the UI via
+  /// FinderProvider.folderNameFor.
+  String? _targetFolderId;
+  String? get targetFolderId => _targetFolderId;
 
   // ── Edit-existing-scan state ──
   /// When non-null, [saveScan] updates the existing scan in place instead of
-  /// creating a new one. Phase 5 implements the in-place save branch.
+  /// creating a new one.
   ScanModel? _editingScan;
   ScanModel? get editingScan => _editingScan;
   bool get isEditingExisting => _editingScan != null;
@@ -83,13 +84,12 @@ class ScannerProvider extends ChangeNotifier {
   /// rename, change folder, and re-save (in-place). Operates on the scan's
   /// final on-disk paths so per-page deletes are immediately persisted.
   Future<void> loadExistingScan(ScanModel scan) async {
-    final appDoc = await FileUtils.appDocDir;
-    final scanDir = '${appDoc.path}/${scan.scanPath}';
+    final scanDir = await FileUtils.scanDirPath(scan.id);
     _imagePaths = scan.pageNamesInOrder
         .map((name) => '$scanDir/$name')
         .toList();
     _scanName = scan.scanName;
-    _targetFolder = scan.folderName;
+    _targetFolderId = scan.folderId;
     _editingScan = scan;
     _error = null;
     _isLoading = false;
@@ -164,8 +164,8 @@ class ScannerProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setTargetFolder(String? folder) {
-    _targetFolder = folder;
+  void setTargetFolderId(String? folderId) {
+    _targetFolderId = folderId;
     notifyListeners();
   }
 
@@ -180,8 +180,7 @@ class ScannerProvider extends ChangeNotifier {
   /// edit ([_editingScan] non-null).
   ///
   /// New scan → returns a metadata map for [LibraryProvider.insertScan].
-  /// Edit    → returns the updated [ScanModel] (callers update the library
-  /// in place via [LibraryProvider.updateScan]) wrapped in `{'updatedScan': ...}`.
+  /// Edit    → returns the updated [ScanModel] wrapped in `{'updatedScan': ...}`.
   /// Returns null if cancelled or failed.
   Future<Map<String, dynamic>?> saveScan(PdfQuality quality) async {
     if (_imagePaths.isEmpty) return null;
@@ -191,23 +190,21 @@ class ScannerProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final fsDir = await FileUtils.fileSystemDir;
       final isEdit = _editingScan != null;
 
-      // Resolve destination: existing UUID dir for edits, new UUID for new scans.
+      // Resolve scan id and destination dir. With the flat layout, the
+      // dir is always file_system/<scanId>/ — folder changes don't move
+      // anything on disk.
       final scanId = isEdit ? _editingScan!.id : UuidGenerator.generate();
-      final destPath = _targetFolder != null
-          ? '${fsDir.path}/$_targetFolder/$scanId'
-          : '${fsDir.path}/$scanId';
+      final destPath = await FileUtils.scanDirPath(scanId);
 
       await FileUtils.ensureDir(destPath);
 
       // ── Stage images at destPath ──
       final pageNames = <String>[];
       if (isEdit) {
-        // Already on disk at scanPath — assume _imagePaths point to the same
-        // dir as destPath (they should, since loadExistingScan resolves there
-        // and folder/name didn't change here). Just collect filenames.
+        // Pages already on disk at destPath (loadExistingScan resolved
+        // there). Just collect filenames.
         for (final p in _imagePaths) {
           pageNames.add(p.split('/').last);
         }
@@ -286,22 +283,23 @@ class ScannerProvider extends ChangeNotifier {
 
       if (!isEdit) await FileUtils.clearTempScannedImages();
 
-      // Build relative path for Supabase storage.
-      final relativePath = _targetFolder != null
-          ? '${AppConstants.fileSystemDir}/$_targetFolder/$scanId'
-          : '${AppConstants.fileSystemDir}/$scanId';
-
       final pdfFilename = result.data!.split('/').last;
 
       if (isEdit) {
         // ── In-place update path: persist via ScanRepository, return model ──
-        final updated = _editingScan!.copyWith(
+        // Built directly (not via copyWith) because folderId can legitimately
+        // change to null here, which copyWith can't express without a sentinel.
+        final original = _editingScan!;
+        final updated = ScanModel(
+          id: original.id,
           scanName: _scanName,
-          scanPath: relativePath,
-          folderName: _targetFolder,
+          userId: original.userId,
+          folderId: _targetFolderId,
           noOfPages: pageNames.length,
           pageNamesInOrder: pageNames,
           pdfFilename: pdfFilename,
+          createdAt: original.createdAt,
+          updatedAt: DateTime.now(),
         );
         await _scanRepo.updateScan(updated);
 
@@ -314,8 +312,7 @@ class ScannerProvider extends ChangeNotifier {
       final metadata = {
         'scan_id': scanId,
         'scan_name': _scanName,
-        'scan_path': relativePath,
-        'folder_name': _targetFolder,
+        'folder_id': _targetFolderId,
         'no_of_pages': pageNames.length,
         'page_names_in_order': pageNames,
         'pdf_filename': pdfFilename,
@@ -367,7 +364,7 @@ class ScannerProvider extends ChangeNotifier {
   void _resetState() {
     _imagePaths = [];
     _scanName = '';
-    _targetFolder = null;
+    _targetFolderId = null;
     _editingScan = null;
     _isLoading = false;
     _error = null;

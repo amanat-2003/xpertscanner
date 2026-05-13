@@ -1,5 +1,4 @@
 import 'package:lucide_icons/lucide_icons.dart';
-import 'dart:io';
 
 import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
 import 'package:flutter/material.dart';
@@ -27,83 +26,55 @@ const _kGridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
 
 /// Page that lists every scan inside a single custom folder. Mirrors the
 /// Finder tab's gallery/list toggle and reuses the same scan tile widgets.
-class FolderViewPage extends StatefulWidget {
-  final String folderName;
+///
+/// Routed via `/folder/{folderId}` — id-based so the URL survives renames.
+class FolderViewPage extends StatelessWidget {
+  final String folderId;
 
-  const FolderViewPage({super.key, required this.folderName});
+  const FolderViewPage({super.key, required this.folderId});
 
-  @override
-  State<FolderViewPage> createState() => _FolderViewPageState();
-}
-
-class _FolderViewPageState extends State<FolderViewPage> {
-  List<Directory> _scanDirs = [];
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _refresh();
-  }
-
-  Future<void> _refresh() async {
-    setState(() => _loading = true);
-    final dirs = await context
-        .read<FinderProvider>()
-        .listFolderScans(widget.folderName);
-    if (!mounted) return;
-    setState(() {
-      _scanDirs = dirs;
-      _loading = false;
-    });
-  }
-
-  Future<void> _renameFolder() async {
+  Future<void> _renameFolder(BuildContext context, String currentName) async {
     final newName = await RenameDialog.show(
       context,
-      widget.folderName,
+      currentName,
       title: 'Rename Folder',
       hint: 'Enter folder name',
     );
-    if (newName == null || newName == widget.folderName || !mounted) return;
+    if (newName == null || newName == currentName || !context.mounted) return;
 
     try {
-      await context
-          .read<FinderProvider>()
-          .renameFolder(widget.folderName, newName);
-      if (mounted) {
-        // Replace this route with the renamed folder so the URL stays accurate.
-        context.pushReplacement('/folder/$newName');
-      }
+      await context.read<FinderProvider>().renameFolder(folderId, newName);
+      // No pushReplacement: the URL is /folder/<folderId> which never changes
+      // on rename, and the AppBar text rebuilds from FinderProvider.folders.
     } catch (e) {
-      if (mounted) ErrorHandler.handle(context, e);
+      if (context.mounted) ErrorHandler.handle(context, e);
     }
   }
 
-  Future<void> _deleteFolder() async {
+  Future<void> _deleteFolder(BuildContext context, int scanCount) async {
     final confirmed = await DeleteConfirmationDialog.show(
       context,
       title: 'Delete Folder?',
-      message: _scanDirs.isEmpty
+      message: scanCount == 0
           ? 'Delete this empty folder? This cannot be undone.'
-          : 'This folder contains ${_scanDirs.length} scan(s). They will be moved to the root before the folder is deleted.',
+          : 'This folder contains $scanCount scan(s). They will be moved to the root before the folder is deleted.',
     );
-    if (!confirmed || !mounted) return;
+    if (!confirmed || !context.mounted) return;
 
     try {
       await context.read<FinderProvider>().deleteFolder(
-            widget.folderName,
-            moveContentsToRoot: _scanDirs.isNotEmpty,
+            folderId,
+            moveContentsToRoot: scanCount > 0,
           );
-      if (mounted) {
+      if (context.mounted) {
         await context.read<LibraryProvider>().loadScans();
-        if (mounted) {
+        if (context.mounted) {
           SnackbarUtils.showSuccess(context, 'Folder deleted.');
           context.pop();
         }
       }
     } catch (e) {
-      if (mounted) ErrorHandler.handle(context, e);
+      if (context.mounted) ErrorHandler.handle(context, e);
     }
   }
 
@@ -115,8 +86,9 @@ class _FolderViewPageState extends State<FolderViewPage> {
     return Scaffold(
       body: Consumer2<FinderProvider, LibraryProvider>(
         builder: (context, finder, library, _) {
+          final folderName = finder.folderNameFor(folderId);
           final scansInFolder = library.scans
-              .where((s) => s.folderName == widget.folderName)
+              .where((s) => s.folderId == folderId)
               .toList();
 
           return SafeArea(
@@ -124,10 +96,9 @@ class _FolderViewPageState extends State<FolderViewPage> {
             child: CustomRefreshIndicator(
               onRefresh: () async {
                 await Future.wait([
-                  finder.loadFileSystem(),
+                  finder.loadFolders(),
                   library.loadScans(),
                 ]);
-                await _refresh();
               },
               builder: (ctx, scrollable, controller) {
                 return AnimatedBuilder(
@@ -174,7 +145,7 @@ class _FolderViewPageState extends State<FolderViewPage> {
                     flexibleSpace: FlexibleSpaceBar(
                       titlePadding: const EdgeInsets.fromLTRB(56, 0, 0, 16),
                       title: Text(
-                        widget.folderName,
+                        folderName ?? '',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -203,8 +174,12 @@ class _FolderViewPageState extends State<FolderViewPage> {
                       PopupMenuButton<String>(
                         icon: const Icon(LucideIcons.moreVertical),
                         onSelected: (v) {
-                          if (v == 'rename') _renameFolder();
-                          if (v == 'delete') _deleteFolder();
+                          if (v == 'rename' && folderName != null) {
+                            _renameFolder(context, folderName);
+                          }
+                          if (v == 'delete') {
+                            _deleteFolder(context, scansInFolder.length);
+                          }
                         },
                         itemBuilder: (_) => const [
                           PopupMenuItem(
@@ -219,7 +194,7 @@ class _FolderViewPageState extends State<FolderViewPage> {
                       ),
                     ],
                   ),
-                  if (_loading || library.isLoading)
+                  if (library.isLoading)
                     const SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(child: CircularProgressIndicator()),
@@ -249,8 +224,8 @@ class _FolderViewPageState extends State<FolderViewPage> {
                     )
                   else
                     finder.viewMode == FinderViewMode.gallery
-                        ? _buildGallerySliver(scansInFolder, library)
-                        : _buildListSliver(scansInFolder),
+                        ? _buildGallerySliver(context, scansInFolder)
+                        : _buildListSliver(context, scansInFolder),
                 ],
               ),
             ),
@@ -261,8 +236,8 @@ class _FolderViewPageState extends State<FolderViewPage> {
   }
 
   Widget _buildGallerySliver(
+    BuildContext context,
     List<ScanModel> scansInFolder,
-    LibraryProvider library,
   ) {
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
@@ -283,7 +258,10 @@ class _FolderViewPageState extends State<FolderViewPage> {
     );
   }
 
-  Widget _buildListSliver(List<ScanModel> scansInFolder) {
+  Widget _buildListSliver(
+    BuildContext context,
+    List<ScanModel> scansInFolder,
+  ) {
     return SliverPadding(
       padding: const EdgeInsets.only(top: 8, bottom: 24),
       sliver: SliverList.builder(

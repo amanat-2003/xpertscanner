@@ -37,9 +37,13 @@ class LibraryProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Check if a scan with the given name already exists.
-  bool scanNameExists(String name) {
-    return _scans.any((s) => s.scanName.toLowerCase() == name.toLowerCase());
+  /// Check if a scan with the given name exists in [folderId]'s scope
+  /// (root when null). Mirrors the partial-unique-index pair on the DB.
+  bool scanNameExists(String name, {String? folderId}) {
+    final lower = name.toLowerCase();
+    return _scans.any(
+      (s) => s.folderId == folderId && s.scanName.toLowerCase() == lower,
+    );
   }
 
   /// Insert a scan record and refresh the list.
@@ -55,24 +59,51 @@ class LibraryProvider extends ChangeNotifier {
     }
   }
 
-  /// Rename a scan.
-  Future<void> renameScan(String scanId, String newName) async {
-    // Check for duplicate name.
-    if (scanNameExists(newName)) throw Exception('Name already exists.');
+  /// Rename a scan. Takes the full model so we can scope the duplicate
+  /// check to the scan's folder (per-folder uniqueness).
+  Future<void> renameScan(ScanModel scan, String newName) async {
+    if (scanNameExists(newName, folderId: scan.folderId)) {
+      throw Exception('A scan with that name exists in this folder.');
+    }
 
-    await _repo.renameScan(scanId, newName);
+    await _repo.renameScan(scan.id, newName);
 
-    final index = _scans.indexWhere((s) => s.id == scanId);
+    final index = _scans.indexWhere((s) => s.id == scan.id);
     if (index != -1) {
       _scans[index] = _scans[index].copyWith(scanName: newName);
       notifyListeners();
     }
   }
 
-  /// Move a scan to a different folder.
-  Future<void> moveScan(ScanModel scan, String? newFolder) async {
-    await _repo.moveScan(scan, newFolder);
-    await loadScans(); // Reload to get updated paths.
+  /// Move a scan to a different folder (null = root). Pre-checks for a
+  /// name collision in the destination folder so the user gets a friendly
+  /// error instead of a Postgres unique-violation.
+  Future<void> moveScan( ScanModel scan, String? newFolderId) async {
+    if (newFolderId == scan.folderId) return;
+
+    if (scanNameExists(scan.scanName, folderId: newFolderId)) {
+      throw Exception(
+        'A scan named "${scan.scanName}" already exists in the destination.',
+      );
+    }
+
+    await _repo.moveScan(scan.id, newFolderId);
+
+    final index = _scans.indexWhere((s) => s.id == scan.id);
+    if (index != -1) {
+      _scans[index] = ScanModel(
+        id: scan.id,
+        scanName: scan.scanName,
+        userId: scan.userId,
+        folderId: newFolderId,
+        noOfPages: scan.noOfPages,
+        pageNamesInOrder: scan.pageNamesInOrder,
+        pdfFilename: scan.pdfFilename,
+        createdAt: scan.createdAt,
+        updatedAt: DateTime.now(),
+      );
+      notifyListeners();
+    }
   }
 
   /// Delete a scan (files + Supabase row).
