@@ -60,7 +60,7 @@ class ScanRepository {
   /// Move scan to a different folder.
   /// Updates both Supabase record and local file system.
   Future<void> moveScan(ScanModel scan, String? newFolderName) async {
-    final fsDir = await FileUtils.fileSystemDir;
+    final appDoc = await FileUtils.appDocDir;
     final scanUuid = scan.scanPath.split('/').last;
 
     // Build new path.
@@ -68,33 +68,11 @@ class ScanRepository {
         ? '${AppConstants.fileSystemDir}/$newFolderName/$scanUuid'
         : '${AppConstants.fileSystemDir}/$scanUuid';
 
-    final oldFullPath = '${fsDir.parent.path}/${scan.scanPath}';
-    final newFullPath = newFolderName != null
-        ? '${fsDir.path}/$newFolderName/$scanUuid'
-        : '${fsDir.path}/$scanUuid';
+    final oldFullPath = '${appDoc.path}/${scan.scanPath}';
+    final newFullPath = '${appDoc.path}/$newPath';
 
-    // Move directory on disk.
-    await FileUtils.ensureDir(newFullPath);
-    final oldImages = await FileUtils.listImages(oldFullPath);
-    for (final img in oldImages) {
-      final name = img.uri.pathSegments.last;
-      await FileUtils.moveFile(img.path, '$newFullPath/$name');
-    }
-
-    // Move PDF sub-directory if it exists.
-    final oldPdfDir = '$oldFullPath/${AppConstants.pdfSubDir}';
-    final newPdfDir = '$newFullPath/${AppConstants.pdfSubDir}';
-    final pdfFiles = await FileUtils.listImages(oldPdfDir);
-    if (pdfFiles.isNotEmpty) {
-      await FileUtils.ensureDir(newPdfDir);
-      for (final f in pdfFiles) {
-        final name = f.uri.pathSegments.last;
-        await FileUtils.moveFile(f.path, '$newPdfDir/$name');
-      }
-    }
-
-    // Remove old directory.
-    await FileUtils.deleteDirectory(oldFullPath);
+    // Move entire scan directory (images + any sub-directories) on disk.
+    await FileUtils.moveDirectoryRecursively(oldFullPath, newFullPath);
 
     // Update Supabase.
     await _client
@@ -110,8 +88,8 @@ class ScanRepository {
   /// Delete a scan: remove local folder and Supabase row.
   Future<void> deleteScan(ScanModel scan) async {
     // Delete from file system.
-    final fsDir = await FileUtils.fileSystemDir;
-    final fullPath = '${fsDir.parent.path}/${scan.scanPath}';
+    final appDoc = await FileUtils.appDocDir;
+    final fullPath = '${appDoc.path}/${scan.scanPath}';
     await FileUtils.deleteDirectory(fullPath);
 
     // Delete from Supabase.
