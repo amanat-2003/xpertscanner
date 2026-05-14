@@ -58,6 +58,10 @@ class AuthRepository {
     final googleSignIn = GoogleSignIn(
       serverClientId: AppConfig.googleWebClientId,
     );
+
+    // Clear any previously cached account to force the account picker dialog
+    await googleSignIn.signOut();
+
     final googleUser = await googleSignIn.signIn();
     if (googleUser == null) {
       throw AuthApiException('Google sign-in was cancelled.');
@@ -118,6 +122,12 @@ class AuthRepository {
   // ── Sign Out ──
 
   Future<void> signOut() async {
+    // Clear Google cached account so the next sign-in prompts for an account
+    final googleSignIn = GoogleSignIn(
+      serverClientId: AppConfig.googleWebClientId,
+    );
+    await googleSignIn.signOut();
+
     await _client.auth.signOut();
   }
 
@@ -162,6 +172,10 @@ class AuthRepository {
       throw Exception('Failed to delete account: $body');
     }
     // After server-side deletion, sign out locally to clear session.
+    final googleSignIn = GoogleSignIn(
+      serverClientId: AppConfig.googleWebClientId,
+    );
+    await googleSignIn.signOut();
     await _client.auth.signOut();
   }
 

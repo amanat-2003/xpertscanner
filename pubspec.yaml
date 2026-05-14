@@ -48,6 +48,9 @@ dependencies:
   # External URLs (rate-app, dev links)
   url_launcher: ^6.3.1
 
+  # Icons
+  lucide_icons: ^0.257.0
+
   # UI
   smooth_page_indicator: ^1.2.0+3
 
@@ -64,6 +67,8 @@ dependencies:
   # Misc
   intl: ^0.19.0
   collection: ^1.19.1
+  device_info_plus: ^12.4.0
+  image_picker: ^1.2.2
 
 dev_dependencies:
   flutter_test:

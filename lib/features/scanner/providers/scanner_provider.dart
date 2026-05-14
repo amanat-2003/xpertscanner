@@ -1,12 +1,12 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/file_utils.dart';
 import '../../../core/utils/isolate_helper.dart';
 import '../../../core/utils/pdf_generator.dart';
 import '../../../core/utils/thumbnail_generator.dart';
 import '../../../core/utils/uuid_generator.dart';
-import '../../../core/constants/app_constants.dart';
 import '../../library/models/scan_model.dart';
 import '../../library/repository/scan_repository.dart';
 import '../repository/scanner_repository.dart';
@@ -15,8 +15,9 @@ import '../repository/scanner_repository.dart';
 /// scanned image paths, scan name, target folder, and save operations.
 ///
 /// Holds two repositories — [ScannerRepository] for the native scanner
-/// integration, and [ScanRepository] for in-place updates of an existing
-/// scan when the user edits one from the library.
+/// integration, and [ScanRepository] for incremental DB sync while editing an
+/// existing scan (e.g. page deletes). Full save for edits persists via
+/// [LibraryProvider.updateScan] after [saveScan] returns.
 class ScannerProvider extends ChangeNotifier {
   final ScannerRepository _repo;
   final ScanRepository _scanRepo;
@@ -32,13 +33,14 @@ class ScannerProvider extends ChangeNotifier {
   String _scanName = '';
   String get scanName => _scanName;
 
-  /// Folder name inside file_system/ (null = root).
-  String? _targetFolder;
-  String? get targetFolder => _targetFolder;
+  /// Target folder id (null = root). Resolved to a name in the UI via
+  /// FinderProvider.folderNameFor.
+  String? _targetFolderId;
+  String? get targetFolderId => _targetFolderId;
 
   // ── Edit-existing-scan state ──
-  /// When non-null, [saveScan] updates the existing scan in place instead of
-  /// creating a new one. Phase 5 implements the in-place save branch.
+  /// When non-null, [saveScan] runs the edit flow (same scan id and on-disk
+  /// dir) rather than creating a new scan; the caller persists the row.
   ScanModel? _editingScan;
   ScanModel? get editingScan => _editingScan;
   bool get isEditingExisting => _editingScan != null;
@@ -64,12 +66,15 @@ class ScannerProvider extends ChangeNotifier {
     try {
       final paths = await _repo.scanDocuments();
       _imagePaths = paths;
-      // Default scan name based on timestamp.
+      final now = DateTime.now();
       _scanName =
-          'Scan ${DateTime.now().day}-${DateTime.now().month}-${DateTime.now().year} '
-          '${DateTime.now().hour}:${DateTime.now().minute.toString().padLeft(2, '0')}';
+          'Scan ${now.day}-${now.month}-${now.year} '
+          '${now.hour}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}';
     } catch (e) {
       _error = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      rethrow;
     }
 
     _isLoading = false;
@@ -80,13 +85,12 @@ class ScannerProvider extends ChangeNotifier {
   /// rename, change folder, and re-save (in-place). Operates on the scan's
   /// final on-disk paths so per-page deletes are immediately persisted.
   Future<void> loadExistingScan(ScanModel scan) async {
-    final appDoc = await FileUtils.appDocDir;
-    final scanDir = '${appDoc.path}/${scan.scanPath}';
+    final scanDir = await FileUtils.scanDirPath(scan.id);
     _imagePaths = scan.pageNamesInOrder
         .map((name) => '$scanDir/$name')
         .toList();
     _scanName = scan.scanName;
-    _targetFolder = scan.folderName;
+    _targetFolderId = scan.folderId;
     _editingScan = scan;
     _error = null;
     _isLoading = false;
@@ -104,6 +108,9 @@ class ScannerProvider extends ChangeNotifier {
       _imagePaths.addAll(newPaths);
     } catch (e) {
       _error = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      rethrow;
     }
 
     _isLoading = false;
@@ -117,7 +124,7 @@ class ScannerProvider extends ChangeNotifier {
     final path = _imagePaths.removeAt(index);
     final file = File(path);
     if (file.existsSync()) await file.delete();
-    await _persistPageOrderIfEditing();
+    await _updateScanInDBifEditingScanMode();
     notifyListeners();
   }
 
@@ -131,18 +138,16 @@ class ScannerProvider extends ChangeNotifier {
         if (file.existsSync()) await file.delete();
       }
     }
-    await _persistPageOrderIfEditing();
+    await _updateScanInDBifEditingScanMode();
     notifyListeners();
   }
 
   /// When in edit mode, push the new pageNamesInOrder + count to Supabase
   /// immediately so a per-page delete is durable even if the user backs out.
-  Future<void> _persistPageOrderIfEditing() async {
+  Future<void> _updateScanInDBifEditingScanMode() async {
     final scan = _editingScan;
     if (scan == null) return;
-    final pageNames = _imagePaths
-        .map((p) => p.split('/').last)
-        .toList();
+    final pageNames = _imagePaths.map((p) => p.split('/').last).toList();
     final updated = scan.copyWith(
       pageNamesInOrder: pageNames,
       noOfPages: pageNames.length,
@@ -160,8 +165,8 @@ class ScannerProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setTargetFolder(String? folder) {
-    _targetFolder = folder;
+  void setTargetFolderId(String? folderId) {
+    _targetFolderId = folderId;
     notifyListeners();
   }
 
@@ -169,15 +174,14 @@ class ScannerProvider extends ChangeNotifier {
   Future<void> discardScan() async {
     await FileUtils.clearTempScannedImages();
     _resetState();
-    notifyListeners();
   }
 
   /// Save the scan. Branches on whether this is a new scan or an in-place
   /// edit ([_editingScan] non-null).
   ///
   /// New scan → returns a metadata map for [LibraryProvider.insertScan].
-  /// Edit    → returns the updated [ScanModel] (callers update the library
-  /// in place via [LibraryProvider.updateScan]) wrapped in `{'updatedScan': ...}`.
+  /// Edit    → returns `{'updatedScan': ScanModel}` for the caller to pass to
+  /// [LibraryProvider.updateScan] (single DB write — not done here).
   /// Returns null if cancelled or failed.
   Future<Map<String, dynamic>?> saveScan(PdfQuality quality) async {
     if (_imagePaths.isEmpty) return null;
@@ -187,70 +191,20 @@ class ScannerProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final fsDir = await FileUtils.fileSystemDir;
       final isEdit = _editingScan != null;
-
-      // Resolve destination: existing UUID dir for edits, new UUID for new scans.
-      final scanId = isEdit
-          ? _editingScan!.id
-          : UuidGenerator.generate();
-      final destPath = _targetFolder != null
-          ? '${fsDir.path}/$_targetFolder/$scanId'
-          : '${fsDir.path}/$scanId';
-
-      await FileUtils.ensureDir(destPath);
-
-      // ── Stage images at destPath ──
-      final pageNames = <String>[];
-      if (isEdit) {
-        // Already on disk at scanPath — assume _imagePaths point to the same
-        // dir as destPath (they should, since loadExistingScan resolves there
-        // and folder/name didn't change here). Just collect filenames.
-        for (final p in _imagePaths) {
-          pageNames.add(p.split('/').last);
-        }
-      } else {
-        for (int i = 0; i < _imagePaths.length; i++) {
-          final source = File(_imagePaths[i]);
-          final fileName = source.uri.pathSegments.last;
-          await FileUtils.moveFile(source.path, '$destPath/$fileName');
-          pageNames.add(fileName);
-        }
-      }
-
-      final finalImagePaths = pageNames
-          .map((name) => '$destPath/$name')
-          .toList();
-
-      // ── Pre-compress images for non-Max quality levels ──
-      // flutter_image_compress requires platform channels (no isolate).
-      List<String> pdfInputPaths = finalImagePaths;
-      if (quality.isCompressed) {
-        pdfInputPaths = await _compressImages(
-          finalImagePaths,
-          destPath,
-          quality,
-        );
-      }
-
-      // ── Generate PDF in cancellable isolate ──
-      _pdfIsolate = await PdfGenerator.generate(
-        imagePaths: pdfInputPaths,
-        quality: quality,
-        outputDir: destPath,
+      final workspace = await _prepareSaveWorkspace(isEdit);
+      final pdfInputPaths = await _resolvePdfInputPaths(
+        workspace.finalImagePaths,
+        workspace.destPath,
+        quality,
       );
 
-      final result = await _pdfIsolate!.result;
-
-      // Clean up compressed temp files if we created them.
-      if (quality.isCompressed) {
-        for (final p in pdfInputPaths) {
-          if (p.contains('_compressed_tmp')) {
-            final f = File(p);
-            if (f.existsSync()) await f.delete();
-          }
-        }
-      }
+      final result = await _runSavePdfIsolate(
+        pdfInputPaths,
+        quality,
+        workspace.destPath,
+      );
+      await _deleteCompressedTempFiles(pdfInputPaths, quality);
 
       if (!result.isSuccess) {
         _error = result.error;
@@ -259,76 +213,182 @@ class ScannerProvider extends ChangeNotifier {
         return null;
       }
 
-      // When editing, delete the previous PDF so the directory only contains
-      // the latest output (we don't want stale _original/_compressed files).
-      if (isEdit && _editingScan!.pdfFilename != null) {
-        final old = File(
-          '$destPath/${AppConstants.pdfSubDir}/${_editingScan!.pdfFilename}',
-        );
-        if (old.existsSync() &&
-            old.path != result.data) {
-          await old.delete();
-        }
-      }
-
-      // ── Regenerate thumbnails (delete old first) ──
-      ThumbnailGenerator.clearExisting(destPath);
-      try {
-        final thumbIsolate = await ThumbnailGenerator.generate(
-          sourceImagePaths: finalImagePaths,
-          outputDir: destPath,
-        );
-        await thumbIsolate.result;
-      } catch (_) {
-        // Non-fatal — ScanThumbnail widget falls back to full-size images.
-      }
+      final newPdfPath = result.data!;
+      await _deleteStalePdfIfEdit(
+        isEdit: isEdit,
+        destPath: workspace.destPath,
+        newPdfPath: newPdfPath,
+      );
+      await _regenerateThumbnails(
+        workspace.destPath,
+        workspace.finalImagePaths,
+      );
 
       if (!isEdit) await FileUtils.clearTempScannedImages();
 
-      // Build relative path for Supabase storage.
-      final relativePath = _targetFolder != null
-          ? '${AppConstants.fileSystemDir}/$_targetFolder/$scanId'
-          : '${AppConstants.fileSystemDir}/$scanId';
-
-      final pdfFilename = result.data!.split('/').last;
+      final pdfFilename = newPdfPath.split('/').last;
 
       if (isEdit) {
-        // ── In-place update path: persist via ScanRepository, return model ──
-        final updated = _editingScan!.copyWith(
-          scanName: _scanName,
-          scanPath: relativePath,
-          folderName: _targetFolder,
-          noOfPages: pageNames.length,
-          pageNamesInOrder: pageNames,
-          pdfFilename: pdfFilename,
-        );
-        await _scanRepo.updateScan(updated);
-
-        _resetState();
-        notifyListeners();
-        return {'updatedScan': updated};
+        return _completeEditSave(workspace.pageNames, pdfFilename);
       }
-
-      // ── New scan path: return raw metadata for library insertion ──
-      final metadata = {
-        'scan_id': scanId,
-        'scan_name': _scanName,
-        'scan_path': relativePath,
-        'folder_name': _targetFolder,
-        'no_of_pages': pageNames.length,
-        'page_names_in_order': pageNames,
-        'pdf_filename': pdfFilename,
-      };
-
-      _resetState();
-      notifyListeners();
-      return metadata;
+      return _completeNewSave(
+        workspace.scanId,
+        workspace.pageNames,
+        pdfFilename,
+      );
     } catch (e) {
       _error = e.toString();
       _isLoading = false;
       notifyListeners();
       return null;
     }
+  }
+
+  /// Resolve scan id, ensure `file_system/<scanId>/`, move or collect page
+  /// images, and build full paths for thumbnail / PDF source images.
+  Future<
+    ({
+      String scanId,
+      String destPath,
+      List<String> pageNames,
+      List<String> finalImagePaths,
+    })
+  >
+  _prepareSaveWorkspace(bool isEdit) async {
+    final scanId = isEdit ? _editingScan!.id : UuidGenerator.generate();
+    final destPath = await FileUtils.scanDirPath(scanId);
+    await FileUtils.ensureDir(destPath);
+
+    final pageNames = <String>[];
+    if (isEdit) {
+      for (final p in _imagePaths) {
+        pageNames.add(p.split('/').last);
+      }
+    } else {
+      for (int i = 0; i < _imagePaths.length; i++) {
+        final source = File(_imagePaths[i]);
+        final fileName = source.uri.pathSegments.last;
+        await FileUtils.moveFile(source.path, '$destPath/$fileName');
+        pageNames.add(fileName);
+      }
+    }
+
+    final finalImagePaths = pageNames.map((name) => '$destPath/$name').toList();
+
+    return (
+      scanId: scanId,
+      destPath: destPath,
+      pageNames: pageNames,
+      finalImagePaths: finalImagePaths,
+    );
+  }
+
+  /// flutter_image_compress requires platform channels (no isolate).
+  Future<List<String>> _resolvePdfInputPaths(
+    List<String> finalImagePaths,
+    String destPath,
+    PdfQuality quality,
+  ) async {
+    if (!quality.isCompressed) return finalImagePaths;
+    return _compressImages(finalImagePaths, destPath, quality);
+  }
+
+  Future<void> _deleteCompressedTempFiles(
+    List<String> pdfInputPaths,
+    PdfQuality quality,
+  ) async {
+    if (!quality.isCompressed) return;
+    for (final p in pdfInputPaths) {
+      if (p.contains('_compressed_tmp')) {
+        final f = File(p);
+        if (f.existsSync()) await f.delete();
+      }
+    }
+  }
+
+  Future<IsolateResult<String>> _runSavePdfIsolate(
+    List<String> pdfInputPaths,
+    PdfQuality quality,
+    String destPath,
+  ) async {
+    _pdfIsolate = await PdfGenerator.generate(
+      imagePaths: pdfInputPaths,
+      quality: quality,
+      outputDir: destPath,
+    );
+    return _pdfIsolate!.result;
+  }
+
+  /// Remove previous PDF when editing so the scan dir has no stale outputs.
+  Future<void> _deleteStalePdfIfEdit({
+    required bool isEdit,
+    required String destPath,
+    required String newPdfPath,
+  }) async {
+    if (!isEdit) return;
+    final previousName = _editingScan!.pdfFilename;
+    if (previousName == null) return;
+    final old = File('$destPath/${AppConstants.pdfSubDir}/$previousName');
+    if (old.existsSync() && old.path != newPdfPath) {
+      await old.delete();
+    }
+  }
+
+  Future<void> _regenerateThumbnails(
+    String destPath,
+    List<String> finalImagePaths,
+  ) async {
+    ThumbnailGenerator.clearExisting(destPath);
+    try {
+      final thumbIsolate = await ThumbnailGenerator.generate(
+        sourceImagePaths: finalImagePaths,
+        outputDir: destPath,
+      );
+      await thumbIsolate.result;
+    } catch (_) {
+      // Non-fatal — ScanThumbnail widget falls back to full-size images.
+    }
+  }
+
+  /// Built directly (not via copyWith) because folderId can legitimately
+  /// change to null here, which copyWith can't express without a sentinel.
+  /// Does not call [ScanRepository.updateScan]; [LibraryProvider.updateScan]
+  /// performs the persist after disk/PDF work completes.
+  Map<String, dynamic> _completeEditSave(
+    List<String> pageNames,
+    String pdfFilename,
+  ) {
+    final original = _editingScan!;
+    final updated = ScanModel(
+      id: original.id,
+      scanName: _scanName,
+      userId: original.userId,
+      folderId: _targetFolderId,
+      noOfPages: pageNames.length,
+      pageNamesInOrder: pageNames,
+      pdfFilename: pdfFilename,
+      createdAt: original.createdAt,
+      updatedAt: DateTime.now(),
+    );
+    _clearSaveProgressState();
+    return {'updatedScan': updated};
+  }
+
+  Future<Map<String, dynamic>> _completeNewSave(
+    String scanId,
+    List<String> pageNames,
+    String pdfFilename,
+  ) async {
+    final metadata = {
+      'scan_id': scanId,
+      'scan_name': _scanName,
+      'folder_id': _targetFolderId,
+      'no_of_pages': pageNames.length,
+      'page_names_in_order': pageNames,
+      'pdf_filename': pdfFilename,
+    };
+    _clearSaveProgressState();
+    return metadata;
   }
 
   /// Cancel an in-progress PDF generation.
@@ -366,11 +426,18 @@ class ScannerProvider extends ChangeNotifier {
   void _resetState() {
     _imagePaths = [];
     _scanName = '';
-    _targetFolder = null;
+    _targetFolderId = null;
     _editingScan = null;
+    _clearSaveProgressState();
+  }
+
+  /// After [saveScan] succeeds: clears loading, error, and PDF isolate handle
+  /// only. Does not clear image paths, scan name, folder, or [_editingScan].
+  void _clearSaveProgressState() {
     _isLoading = false;
     _error = null;
     _pdfIsolate = null;
+    notifyListeners();
   }
 
   @override

@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/theme/app_colors.dart';
@@ -87,10 +88,10 @@ class SettingsTile extends StatelessWidget {
                 ],
               ),
             ),
-            if (trailing != null) trailing!,
+            ?trailing,
             if (trailing == null && onTap != null)
               Icon(
-                Icons.chevron_right_rounded,
+                LucideIcons.chevronRight,
                 size: 20,
                 color: isDark ? AppColors.darkTextHint : AppColors.textHint,
               ),

@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -54,8 +55,7 @@ class _ScanThumbnailState extends State<ScanThumbnail> {
   }
 
   Future<File?> _resolve() async {
-    final base = (await FileUtils.appDocDir).path;
-    final scanDir = '$base/${widget.scan.scanPath}';
+    final scanDir = await FileUtils.scanDirPath(widget.scan.id);
     final indexStr = widget.pageIndex.toString().padLeft(3, '0');
 
     // Preferred: pre-generated thumbnail.
@@ -97,7 +97,7 @@ class _ScanThumbnailState extends State<ScanThumbnail> {
             if (file == null) {
               return Center(
                 child: Icon(
-                  Icons.image_outlined,
+                  LucideIcons.image,
                   size: 24,
                   color: isDark
                       ? AppColors.darkTextHint

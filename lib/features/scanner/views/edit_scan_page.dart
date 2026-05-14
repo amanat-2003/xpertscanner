@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -47,18 +48,38 @@ class _EditScanPageState extends State<EditScanPage> {
     super.dispose();
   }
 
-  /// Intercept back button — confirm discard for new scans only. For edits,
-  /// every change is already persisted, so back goes straight back.
-  Future<bool> _onWillPop() async {
+  /// Handles all back/discard navigation in one place.
+  /// Navigates BEFORE clearing scan data to avoid empty-state flash races.
+  Future<void> _handleBack() async {
     final scanner = context.read<ScannerProvider>();
-    if (scanner.isEditingExisting) return true;
-    if (scanner.pageCount == 0) return true;
+
+    if (scanner.isEditingExisting) {
+      context.pop();
+      scanner.discardScan();
+      return;
+    }
+
+    if (scanner.pageCount == 0) {
+      // Nothing to discard — pop back to wherever the user came from.
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/library');
+      }
+      scanner.discardScan();
+      return;
+    }
 
     final shouldDiscard = await DiscardConfirmationDialog.show(context);
-    if (shouldDiscard) {
-      await scanner.discardScan();
+    if (!shouldDiscard || !mounted) return;
+
+    // Navigate first, then clean up in the background.
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/library');
     }
-    return shouldDiscard;
+    scanner.discardScan();
   }
 
   void _toggleSelection(int index) {
@@ -110,19 +131,14 @@ class _EditScanPageState extends State<EditScanPage> {
 
     if (!mounted) return;
 
-    final folderNames = finder.folderNames;
-    final result = await showModalBottomSheet<String?>(
+    final folderId = await showModalBottomSheet<String?>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => FolderPickerDialog(existingFolders: folderNames),
+      builder: (_) => const FolderPickerDialog(),
     );
 
-    if (result != null && !folderNames.contains(result)) {
-      await finder.createFolder(result);
-    }
-
-    if (mounted) context.read<ScannerProvider>().setTargetFolder(result);
+    if (mounted) context.read<ScannerProvider>().setTargetFolderId(folderId);
   }
 
   Future<void> _saveScan(PdfQuality quality) async {
@@ -136,17 +152,20 @@ class _EditScanPageState extends State<EditScanPage> {
     }
     scanner.setScanName(name);
 
-    // Duplicate-name guard — skip when editing if the name is unchanged.
-    if (!(scanner.isEditingExisting && scanner.editingScan!.scanName == name)) {
-      if (library.scanNameExists(name) &&
-          (!scanner.isEditingExisting ||
-              scanner.editingScan!.scanName != name)) {
-        SnackbarUtils.showError(
-          context,
-          'A scan with this name already exists. Please choose a different name.',
-        );
-        return;
-      }
+    // Duplicate-name guard — scoped to the *target* folder (per-folder
+    // uniqueness). Skip when editing and neither the name nor the folder
+    // changed (the row already owns this name in this folder).
+    final targetFolderId = scanner.targetFolderId;
+    final unchanged = scanner.isEditingExisting &&
+        scanner.editingScan!.scanName == name &&
+        scanner.editingScan!.folderId == targetFolderId;
+    if (!unchanged &&
+        library.scanNameExists(name, folderId: targetFolderId)) {
+      SnackbarUtils.showError(
+        context,
+        'A scan with this name already exists in this folder.',
+      );
+      return;
     }
 
     PdfLoadingOverlay.show(context, onCancel: scanner.cancelPdfGeneration);
@@ -189,10 +208,9 @@ class _EditScanPageState extends State<EditScanPage> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (didPop, _) async {
+      onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        final canPop = await _onWillPop();
-        if (canPop && context.mounted) context.pop();
+        _handleBack();
       },
       child: Scaffold(
         appBar: AppBar(
@@ -204,21 +222,18 @@ class _EditScanPageState extends State<EditScanPage> {
                       : 'New Scan'),
           ),
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () async {
-              final canPop = await _onWillPop();
-              if (canPop && context.mounted) context.pop();
-            },
+            icon: const Icon(LucideIcons.arrowLeft),
+            onPressed: _handleBack,
           ),
           actions: [
             if (_isSelectionMode)
               IconButton(
-                icon: const Icon(Icons.delete_outline, color: AppColors.error),
+                icon: const Icon(LucideIcons.trash2, color: AppColors.error),
                 onPressed: _deleteSelected,
               ),
             if (_isSelectionMode)
               IconButton(
-                icon: const Icon(Icons.close),
+                icon: const Icon(LucideIcons.x),
                 onPressed: () {
                   setState(() {
                     _selectedIndices.clear();
@@ -252,7 +267,7 @@ class _EditScanPageState extends State<EditScanPage> {
                       controller: _nameController,
                       decoration: const InputDecoration(
                         labelText: 'Scan Name',
-                        prefixIcon: Icon(Icons.edit_outlined),
+                        prefixIcon: Icon(LucideIcons.pencil),
                       ),
                     ),
                   ),
@@ -275,20 +290,23 @@ class _EditScanPageState extends State<EditScanPage> {
                         child: Row(
                           children: [
                             const Icon(
-                              Icons.folder_outlined,
+                              LucideIcons.folder,
                               color: AppColors.textSecondary,
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
-                                scanner.targetFolder ?? 'Root (No folder)',
+                                context
+                                        .watch<FinderProvider>()
+                                        .folderNameFor(scanner.targetFolderId) ??
+                                    'Root (No folder)',
                                 style: const TextStyle(
                                   color: AppColors.textPrimary,
                                 ),
                               ),
                             ),
                             const Icon(
-                              Icons.chevron_right,
+                              LucideIcons.chevronRight,
                               color: AppColors.textHint,
                             ),
                           ],
@@ -313,10 +331,7 @@ class _EditScanPageState extends State<EditScanPage> {
                           onPressed: scanner.isLoading
                               ? null
                               : () => scanner.addPages(),
-                          icon: const Icon(
-                            Icons.add_a_photo_outlined,
-                            size: 18,
-                          ),
+                          icon: const Icon(LucideIcons.camera, size: 18),
                           label: const Text('Add Pages'),
                         ),
                       ],

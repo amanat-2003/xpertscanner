@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -37,6 +38,14 @@ class _ScanLoadingOverlayState extends State<ScanLoadingOverlay> {
   }
 
   Future<void> _runScanner() async {
+    // Wait for the Hero opening transition (250ms) to complete before launching the native scanner intent.
+    // Launching a new Activity while Flutter is actively animating a route can cause state or surface
+    // issues, leading to ML Kit's GmsDocumentScanningDelegateActivity crashing on return.
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    // Wait until widget is fully mounted after delay
+    if (!mounted) return;
+
     final scanner = context.read<ScannerProvider>();
 
     try {
@@ -82,7 +91,7 @@ class _ScanLoadingOverlayState extends State<ScanLoadingOverlay> {
                     child: const Padding(
                       padding: EdgeInsets.all(20),
                       child: Icon(
-                        Icons.document_scanner_rounded,
+                        LucideIcons.scanLine,
                         color: Colors.white,
                         size: 32,
                       ),
@@ -102,8 +111,8 @@ class _ScanLoadingOverlayState extends State<ScanLoadingOverlay> {
                 Text(
                   'Preparing your scan…',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.95),
-                      ),
+                    color: Colors.white.withValues(alpha: 0.95),
+                  ),
                 ),
               ],
             ),

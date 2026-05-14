@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +9,7 @@ import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/bouncy_tap.dart';
+import '../../../core/widgets/bouncy_tap_button.dart';
 import '../providers/auth_provider.dart';
 import 'widgets/auth_text_field.dart';
 import 'widgets/social_sign_in_button.dart';
@@ -51,7 +53,10 @@ class _SignInPageState extends State<SignInPage> {
     final auth = context.read<AuthProvider>();
     final success = await auth.signInWithGoogle();
     if (!success && mounted) {
-      ErrorHandler.handle(context, auth.errorMessage ?? 'Google sign-in failed');
+      ErrorHandler.handle(
+        context,
+        auth.errorMessage ?? 'Google sign-in failed',
+      );
       auth.clearError();
     }
   }
@@ -103,7 +108,7 @@ class _SignInPageState extends State<SignInPage> {
                       ],
                     ),
                     child: const Icon(
-                      Icons.document_scanner_rounded,
+                      LucideIcons.scanLine,
                       size: 36,
                       color: Colors.white,
                     ),
@@ -199,10 +204,10 @@ class _SignInPageState extends State<SignInPage> {
                   obscureText: _obscurePassword,
                   suffixIcon: IconButton(
                     icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      color: isDark ? AppColors.darkTextHint : AppColors.textHint,
+                      _obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye,
+                      color: isDark
+                          ? AppColors.darkTextHint
+                          : AppColors.textHint,
                     ),
                     onPressed: () =>
                         setState(() => _obscurePassword = !_obscurePassword),
@@ -222,21 +227,19 @@ class _SignInPageState extends State<SignInPage> {
                 // ── Sign In button ──
                 Consumer<AuthProvider>(
                   builder: (_, auth, _) {
-                    return BouncyTap(
-                      onTap: auth.isLoading ? null : _signInWithEmail,
-                      child: ElevatedButton(
-                        onPressed: null,
-                        child: auth.isLoading
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text('Sign In'),
-                      ),
+                    return BouncyTapButton(
+                      variant: ButtonVariant.primary,
+                      onPressed: auth.isLoading ? null : _signInWithEmail,
+                      child: auth.isLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Sign In'),
                     );
                   },
                 ),

@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 import '../core/constants/route_paths.dart';
+import '../core/logger/app_logger.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/auth/views/sign_in_page.dart';
 import '../features/auth/views/sign_up_page.dart';
@@ -19,11 +18,9 @@ import '../features/shell/views/main_shell.dart';
 class AppRouter {
   AppRouter._();
 
-  static GoRouter router(BuildContext context) {
-    final authProvider = context.read<AuthProvider>();
-
+  static GoRouter router(AuthProvider authProvider) {
     return GoRouter(
-      initialLocation: RoutePaths.library,
+      initialLocation: RoutePaths.onboarding,
       debugLogDiagnostics: false,
 
       // ── Auth redirect guard ──
@@ -34,16 +31,23 @@ class AppRouter {
             state.matchedLocation == RoutePaths.signUp ||
             state.matchedLocation == RoutePaths.onboarding;
 
+        // Custom standard print with color
+        logger.logBlue('Navigating to: ${state.matchedLocation}');
+        logger.logYellow('isAuthenticated: $isAuthenticated');
+
         // Not authenticated → send to onboarding.
         if (!isAuthenticated && !isAuthRoute) {
+          logger.logOrange('Redirecting to onboarding...');
           return RoutePaths.onboarding;
         }
 
         // Authenticated but on auth route → send to library.
         if (isAuthenticated && isAuthRoute) {
+          logger.logGreen('Authenticated, redirecting to library...');
           return RoutePaths.library;
         }
 
+        logger.logRed('route redirect returning null');
         return null; // No redirect needed.
       },
 
@@ -54,30 +58,30 @@ class AppRouter {
         // ── Onboarding ──
         GoRoute(
           path: RoutePaths.onboarding,
-          builder: (_, __) => const OnboardingPage(),
+          builder: (_, _) => const OnboardingPage(),
         ),
 
         // ── Auth ──
         GoRoute(
           path: RoutePaths.signIn,
-          builder: (_, __) => const SignInPage(),
+          builder: (_, _) => const SignInPage(),
         ),
         GoRoute(
           path: RoutePaths.signUp,
-          builder: (_, __) => const SignUpPage(),
+          builder: (_, _) => const SignUpPage(),
         ),
 
         // ── Main shell (Library + Finder tabs) ──
         GoRoute(
           path: RoutePaths.library,
-          builder: (_, __) => const MainShell(),
+          builder: (_, _) => const MainShell(),
         ),
-        GoRoute(path: RoutePaths.finder, builder: (_, __) => const MainShell()),
+        GoRoute(path: RoutePaths.finder, builder: (_, _) => const MainShell()),
 
         // ── Edit scan ──
         GoRoute(
           path: RoutePaths.editScan,
-          builder: (_, __) => const EditScanPage(),
+          builder: (_, _) => const EditScanPage(),
         ),
 
         // ── Scan detail (Hero destination) ──
@@ -98,23 +102,23 @@ class AppRouter {
           },
         ),
 
-        // ── Folder view (path-param: folder name) ──
+        // ── Folder view (path-param: folder id; rename-stable URL) ──
         GoRoute(
-          path: '${RoutePaths.folderView}/:name',
+          path: '${RoutePaths.folderView}/:id',
           builder: (_, state) {
-            final name = state.pathParameters['name']!;
-            return FolderViewPage(folderName: name);
+            final id = state.pathParameters['id']!;
+            return FolderViewPage(folderId: id);
           },
         ),
 
         // ── Settings ──
         GoRoute(
           path: RoutePaths.settings,
-          builder: (_, __) => const SettingsPage(),
+          builder: (_, _) => const SettingsPage(),
         ),
         GoRoute(
           path: RoutePaths.account,
-          builder: (_, __) => const AccountPage(),
+          builder: (_, _) => const AccountPage(),
         ),
       ],
     );

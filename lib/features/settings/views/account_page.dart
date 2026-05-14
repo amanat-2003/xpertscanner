@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -8,7 +9,7 @@ import '../../../core/error/error_handler.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/file_utils.dart';
 import '../../../core/utils/snackbar_utils.dart';
-import '../../../core/widgets/bouncy_tap.dart';
+import '../../../core/widgets/bouncy_tap_button.dart';
 import '../../../core/widgets/delete_confirmation_dialog.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -97,7 +98,7 @@ class _AccountPageState extends State<AccountPage> {
       appBar: AppBar(
         title: const Text('Account'),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          icon: const Icon(LucideIcons.arrowLeft),
           onPressed: () => context.pop(),
         ),
       ),
@@ -130,10 +131,11 @@ class _AccountPageState extends State<AccountPage> {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: (isDark
-                                  ? AppColors.darkSurfaceVar
-                                  : AppColors.surfaceVariant)
-                              .withValues(alpha: 0.6),
+                          color:
+                              (isDark
+                                      ? AppColors.darkSurfaceVar
+                                      : AppColors.surfaceVariant)
+                                  .withValues(alpha: 0.6),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -168,16 +170,21 @@ class _AccountPageState extends State<AccountPage> {
                   enabled: !_saving,
                   decoration: const InputDecoration(
                     hintText: 'Enter your name',
-                    prefixIcon: Icon(Icons.person_outline_rounded),
+                    prefixIcon: Icon(LucideIcons.user),
                   ),
                 ),
                 const SizedBox(height: 12),
-                BouncyTap(
-                  onTap: _saving ? null : _saveName,
-                  child: ElevatedButton.icon(
-                    onPressed: null,
-                    icon: const Icon(Icons.check, size: 18),
-                    label: Text(_saving ? 'Saving…' : 'Save name'),
+                BouncyTapButton(
+                  variant: ButtonVariant.primary,
+                  onPressed: _saving ? null : _saveName,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(LucideIcons.check, size: 18),
+                      const SizedBox(width: 8),
+                      Text(_saving ? 'Saving…' : 'Save name'),
+                    ],
                   ),
                 ),
 
@@ -204,16 +211,19 @@ class _AccountPageState extends State<AccountPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                BouncyTap(
-                  onTap: _saving ? null : _deleteAccount,
-                  child: OutlinedButton.icon(
-                    onPressed: null,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.error,
-                      side: const BorderSide(color: AppColors.error),
-                    ),
-                    icon: const Icon(Icons.delete_outline, size: 18),
-                    label: const Text('Delete account'),
+                BouncyTapButton(
+                  variant: ButtonVariant.danger,
+                  onPressed: _saving ? null : _deleteAccount,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(LucideIcons.trash2, size: 18),
+                      const SizedBox(width: 8),
+                      Text(
+                        _saving ? 'Deleting your account…' : 'Delete account',
+                      ),
+                    ],
                   ),
                 ),
               ],

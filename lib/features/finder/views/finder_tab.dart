@@ -1,7 +1,8 @@
-import 'dart:io';
+import 'package:lucide_icons/lucide_icons.dart';
 
 import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
@@ -11,12 +12,17 @@ import '../../../core/error/error_handler.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/scan_actions.dart';
 import '../../../core/utils/snackbar_utils.dart';
+import '../../../core/widgets/bouncy_tap.dart';
+import '../../../core/widgets/drag_handle.dart';
+import '../../../core/widgets/glass_container.dart';
+import '../../../core/widgets/rename_dialog.dart';
 import '../../../core/widgets/scan_thumbnail.dart';
 import '../../../core/widgets/shimmer_box.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../library/models/scan_model.dart';
 import '../../library/providers/library_provider.dart';
 import '../../shell/providers/navigation_provider.dart';
+import '../models/folder_model.dart';
 import '../providers/finder_provider.dart';
 import 'widgets/create_folder_dialog.dart';
 import 'widgets/folder_tile.dart';
@@ -30,11 +36,10 @@ const _kGridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
   childAspectRatio: 0.78,
 );
 
-/// Finder tab — browse applicationDocumentsDirectory/file_system/.
+/// Finder tab — browses folders + root scans, both sourced from Supabase.
 ///
 /// Supports gallery + list view modes (persisted), folder click-through,
-/// scan→folder drag-and-drop, real scan names (looked up via [LibraryProvider]),
-/// scan tap → detail page, scan long-press → unified action sheet.
+/// scan→folder drag-and-drop, scan tap → detail, scan long-press → action sheet.
 class FinderTab extends StatefulWidget {
   const FinderTab({super.key});
 
@@ -47,8 +52,7 @@ class _FinderTabState extends State<FinderTab> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<FinderProvider>().loadFileSystem();
-      // Library scans drive scanName lookup — make sure they're loaded.
+      context.read<FinderProvider>().loadFolders();
       context.read<LibraryProvider>().loadScans();
     });
   }
@@ -65,27 +69,152 @@ class _FinderTabState extends State<FinderTab> {
     }
   }
 
-  /// Look up a [ScanModel] by the on-disk directory of a scan tile.
-  ScanModel? _scanForDir(Directory dir, List<ScanModel> scans) {
-    final uuid = dir.path.split('/').last;
-    for (final s in scans) {
-      if (s.id == uuid) return s;
-      // Fallback: match by scan_path tail in case ids drift.
-      if (s.scanPath.endsWith('/$uuid')) return s;
+  Future<void> _moveScanToFolder(ScanModel scan, FolderModel folder) async {
+    try {
+      await context.read<LibraryProvider>().moveScan(scan, folder.id);
+      if (mounted) {
+        SnackbarUtils.showSuccess(
+          context,
+          'Moved "${scan.scanName}" into ${folder.folderName}.',
+        );
+      }
+    } catch (e) {
+      if (mounted) ErrorHandler.handle(context, e);
     }
-    return null;
   }
 
-  Future<void> _moveScanToFolder(ScanModel scan, String folderName) async {
+  // ── Folder management ──
+
+  void _showFolderManagement(FolderModel folder) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        final isDark = Theme.of(sheetCtx).brightness == Brightness.dark;
+        final accentColor = isDark ? AppColors.accentBlue : AppColors.primary;
+
+        return GlassContainer(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const DragHandle(),
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+                  child: Text(
+                    folder.folderName,
+                    style: Theme.of(sheetCtx).textTheme.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                ListTile(
+                  leading: Icon(LucideIcons.pencil, color: accentColor),
+                  title: const Text('Rename folder'),
+                  onTap: () async {
+                    Navigator.pop(sheetCtx);
+                    await _renameFolder(folder);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    LucideIcons.trash2,
+                    color: AppColors.error,
+                  ),
+                  title: const Text(
+                    'Delete folder',
+                    style: TextStyle(color: AppColors.error),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetCtx);
+                    _confirmDeleteFolder(folder);
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _renameFolder(FolderModel folder) async {
+    final newName = await RenameDialog.show(
+      context,
+      folder.folderName,
+      title: 'Rename Folder',
+      hint: 'Enter new folder name',
+      confirmLabel: 'Rename',
+    );
+    if (newName == null || newName == folder.folderName || !mounted) return;
     try {
-      await context.read<LibraryProvider>().moveScan(scan, folderName);
+      await context.read<FinderProvider>().renameFolder(folder.id, newName);
+      if (mounted) SnackbarUtils.showSuccess(context, 'Folder renamed.');
+    } catch (e) {
+      if (mounted) ErrorHandler.handle(context, e);
+    }
+  }
+
+  void _confirmDeleteFolder(FolderModel folder) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text('Delete "${folder.folderName}"?'),
+        content: const Text(
+          'What should happen to the scans inside this folder?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              await _deleteFolder(folder, moveToRoot: false);
+            },
+            child: const Text(
+              'Delete scans',
+              style: TextStyle(color: AppColors.error),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              await _deleteFolder(folder, moveToRoot: true);
+            },
+            child: const Text('Keep scans'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _deleteFolder(
+    FolderModel folder, {
+    required bool moveToRoot,
+  }) async {
+    try {
+      await context
+          .read<FinderProvider>()
+          .deleteFolder(folder.id, moveContentsToRoot: moveToRoot);
+      // The FK is ON DELETE SET NULL — when keeping scans, Postgres
+      // re-parents them to root behind our back, so the in-memory library
+      // list needs a reload. When deleting scans, the rows are gone, so
+      // also reload to drop them from the cached list.
       if (mounted) {
-        await context.read<FinderProvider>().loadFileSystem();
+        await context.read<LibraryProvider>().loadScans();
       }
       if (mounted) {
         SnackbarUtils.showSuccess(
           context,
-          'Moved "${scan.scanName}" into $folderName.',
+          moveToRoot
+              ? 'Folder deleted. Scans moved to root.'
+              : 'Folder and all scans deleted.',
         );
       }
     } catch (e) {
@@ -100,8 +229,12 @@ class _FinderTabState extends State<FinderTab> {
 
     return Consumer2<FinderProvider, LibraryProvider>(
       builder: (context, finder, library, child) {
-        final isEmpty = finder.folders.isEmpty && finder.scanDirs.isEmpty;
-        final isShimmer = finder.isLoading && isEmpty;
+        final rootScans =
+            library.scans.where((s) => s.folderId == null).toList();
+        final folders = finder.folders;
+        final isEmpty = folders.isEmpty && rootScans.isEmpty;
+        final isShimmer =
+            (finder.isLoading || library.isLoading) && isEmpty;
 
         return NotificationListener<ScrollNotification>(
           onNotification: (n) {
@@ -111,7 +244,7 @@ class _FinderTabState extends State<FinderTab> {
           child: CustomRefreshIndicator(
             onRefresh: () async {
               await Future.wait([
-                finder.loadFileSystem(),
+                finder.loadFolders(),
                 library.loadScans(),
               ]);
             },
@@ -136,7 +269,7 @@ class _FinderTabState extends State<FinderTab> {
                             child: Transform.rotate(
                               angle: controller.value * 3.14159 * 2,
                               child: Icon(
-                                Icons.refresh_rounded,
+                                LucideIcons.refreshCw,
                                 color: accentColor,
                                 size: 24,
                               ),
@@ -158,7 +291,7 @@ class _FinderTabState extends State<FinderTab> {
                 else if (isEmpty)
                   _buildEmptySliver(context, isDark)
                 else
-                  _buildContentSliver(finder, library),
+                  _buildContentSliver(finder, folders, rootScans),
               ],
             ),
           ),
@@ -198,8 +331,8 @@ class _FinderTabState extends State<FinderTab> {
         IconButton(
           icon: Icon(
             finder.viewMode == FinderViewMode.gallery
-                ? Icons.view_list_rounded
-                : Icons.grid_view_rounded,
+                ? LucideIcons.list
+                : LucideIcons.layoutGrid,
           ),
           onPressed: finder.toggleViewMode,
           tooltip: finder.viewMode == FinderViewMode.gallery
@@ -207,13 +340,13 @@ class _FinderTabState extends State<FinderTab> {
               : 'Gallery view',
         ),
         IconButton(
-          icon: const Icon(Icons.create_new_folder_outlined),
+          icon: const Icon(LucideIcons.folderPlus),
           onPressed: _createFolder,
           tooltip: 'New Folder',
         ),
         IconButton(
-          icon: const Icon(Icons.refresh),
-          onPressed: finder.loadFileSystem,
+          icon: const Icon(LucideIcons.refreshCw),
+          onPressed: finder.loadFolders,
           tooltip: 'Refresh',
         ),
         Padding(
@@ -255,7 +388,7 @@ class _FinderTabState extends State<FinderTab> {
               width: MediaQuery.of(context).size.width * 0.5,
               repeat: true,
               errorBuilder: (context, error, stackTrace) => Icon(
-                Icons.folder_open_outlined,
+                LucideIcons.folderOpen,
                 size: 80,
                 color: isDark ? AppColors.darkTextHint : AppColors.textHint,
               ),
@@ -284,33 +417,38 @@ class _FinderTabState extends State<FinderTab> {
     );
   }
 
-  Widget _buildContentSliver(FinderProvider finder, LibraryProvider library) {
+  Widget _buildContentSliver(
+    FinderProvider finder,
+    List<FolderModel> folders,
+    List<ScanModel> rootScans,
+  ) {
     return finder.viewMode == FinderViewMode.gallery
-        ? _buildGallerySliver(finder, library.scans)
-        : _buildListSliver(finder, library.scans);
+        ? _buildGallerySliver(folders, rootScans)
+        : _buildListSliver(folders, rootScans);
   }
 
-  Widget _buildGallerySliver(FinderProvider finder, List<ScanModel> scans) {
-    final folders = finder.folders;
-    final scanDirs = finder.scanDirs;
-
+  Widget _buildGallerySliver(
+    List<FolderModel> folders,
+    List<ScanModel> rootScans,
+  ) {
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 100),
       sliver: SliverGrid(
         delegate: SliverChildBuilderDelegate(
           (_, index) {
             if (index < folders.length) {
-              final name = folders[index].path.split('/').last;
+              final folder = folders[index];
               return FolderTile(
-                folderName: name,
-                onTap: () =>
-                    context.push('${RoutePaths.folderView}/$name'),
-                onScanDropped: (scan) => _moveScanToFolder(scan, name),
+                folder: folder,
+                onTap: () => context.push('${RoutePaths.folderView}/${folder.id}'),
+                onLongPress: () {
+                  HapticFeedback.mediumImpact();
+                  _showFolderManagement(folder);
+                },
+                onScanDropped: (scan) => _moveScanToFolder(scan, folder),
               );
             }
-            final dir = scanDirs[index - folders.length];
-            final scan = _scanForDir(dir, scans);
-            if (scan == null) return const SizedBox.shrink();
+            final scan = rootScans[index - folders.length];
 
             return LongPressDraggable<ScanModel>(
               data: scan,
@@ -330,48 +468,46 @@ class _FinderTabState extends State<FinderTab> {
               child: ScanTileGallery(
                 scan: scan,
                 onTap: () => ScanActions.openDetail(context, scan),
-                onLongPress: () => ScanActions.showMoreSheet(context, scan),
+                onLongPress: () {
+                  HapticFeedback.mediumImpact();
+                  ScanActions.showMoreSheet(context, scan);
+                },
               ),
             );
           },
-          childCount: folders.length + scanDirs.length,
+          childCount: folders.length + rootScans.length,
         ),
         gridDelegate: _kGridDelegate,
       ),
     );
   }
 
-  Widget _buildListSliver(FinderProvider finder, List<ScanModel> scans) {
-    final folders = finder.folders;
-    final scanDirs = finder.scanDirs;
-
+  Widget _buildListSliver(
+    List<FolderModel> folders,
+    List<ScanModel> rootScans,
+  ) {
     return SliverPadding(
       padding: const EdgeInsets.only(top: 8, bottom: 100),
       sliver: SliverList.builder(
-        itemCount: folders.length + scanDirs.length,
+        itemCount: folders.length + rootScans.length,
         itemBuilder: (_, index) {
           if (index < folders.length) {
-            final name = folders[index].path.split('/').last;
+            final folder = folders[index];
             return Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 4,
-              ),
-              child: SizedBox(
-                height: 64,
-                child: FolderTile(
-                  folderName: name,
-                  onTap: () =>
-                      context.push('${RoutePaths.folderView}/$name'),
-                  onScanDropped: (scan) => _moveScanToFolder(scan, name),
-                ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: _FolderListDragTarget(
+                folder: folder,
+                onTap: () => context.push('${RoutePaths.folderView}/${folder.id}'),
+                onLongPress: () {
+                  HapticFeedback.mediumImpact();
+                  _showFolderManagement(folder);
+                },
+                onScanDropped: (scan) => _moveScanToFolder(scan, folder),
               ),
             );
           }
 
-          final dir = scanDirs[index - folders.length];
-          final scan = _scanForDir(dir, scans);
-          if (scan == null) return const SizedBox.shrink();
+          final scan = rootScans[index - folders.length];
 
           return LongPressDraggable<ScanModel>(
             data: scan,
@@ -389,11 +525,113 @@ class _FinderTabState extends State<FinderTab> {
             child: ScanTileList(
               scan: scan,
               onTap: () => ScanActions.openDetail(context, scan),
-              onLongPress: () => ScanActions.showMoreSheet(context, scan),
+              onLongPress: () {
+                HapticFeedback.mediumImpact();
+                ScanActions.showMoreSheet(context, scan);
+              },
               onMore: () => ScanActions.showMoreSheet(context, scan),
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+// ── Horizontal folder row with DragTarget support (list view only) ──
+
+class _FolderListDragTarget extends StatelessWidget {
+  final FolderModel folder;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final void Function(ScanModel scan) onScanDropped;
+
+  const _FolderListDragTarget({
+    required this.folder,
+    required this.onTap,
+    required this.onScanDropped,
+    this.onLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DragTarget<ScanModel>(
+      onWillAcceptWithDetails: (details) =>
+          details.data.folderId != folder.id,
+      onAcceptWithDetails: (details) => onScanDropped(details.data),
+      builder: (context, candidates, _) {
+        return _FolderListRow(
+          folderName: folder.folderName,
+          highlight: candidates.isNotEmpty,
+          onTap: onTap,
+          onLongPress: onLongPress,
+        );
+      },
+    );
+  }
+}
+
+class _FolderListRow extends StatelessWidget {
+  final String folderName;
+  final bool highlight;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  const _FolderListRow({
+    required this.folderName,
+    required this.highlight,
+    required this.onTap,
+    this.onLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accentColor = isDark ? AppColors.accentBlue : AppColors.primary;
+    final borderColor = highlight
+        ? accentColor
+        : (isDark ? AppColors.darkDivider : AppColors.divider);
+
+    return BouncyTap(
+      onTap: onTap,
+      child: GestureDetector(
+        onLongPress: onLongPress,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: highlight
+                ? accentColor.withValues(alpha: 0.08)
+                : (isDark ? AppColors.darkCard : AppColors.surface),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: borderColor, width: highlight ? 2 : 1),
+          ),
+          child: Row(
+            children: [
+              Icon(LucideIcons.folder, size: 32, color: accentColor),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  folderName,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Icon(
+                LucideIcons.chevronRight,
+                size: 18,
+                color: isDark ? AppColors.darkTextHint : AppColors.textHint,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

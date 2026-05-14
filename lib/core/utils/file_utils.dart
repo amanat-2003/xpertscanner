@@ -22,6 +22,14 @@ class FileUtils {
     return dir;
   }
 
+  /// Absolute on-disk directory for a scan's images, pdf, and thumbnails.
+  /// Layout is flat — every scan lives at `file_system/{scanId}/`, regardless
+  /// of which folder (if any) it belongs to in Supabase.
+  static Future<String> scanDirPath(String scanId) async {
+    final fs = await fileSystemDir;
+    return '${fs.path}/$scanId';
+  }
+
   /// Returns `applicationDocumentsDirectory/temporary_scanned_images/`.
   static Future<Directory> get tempScannedImagesDir async {
     final root = await appDocDir;
@@ -66,6 +74,45 @@ class FileUtils {
         await moveFile(entity.path, '${destDir.path}/$fileName');
       }
     }
+  }
+
+  /// Recursively move a directory and everything inside it (files and
+  /// sub-directories at any depth) from [sourcePath] to [destPath].
+  ///
+  /// Tries an atomic rename first (instant on the same filesystem) and falls
+  /// back to a recursive copy + delete when crossing filesystems or when
+  /// [destPath] already exists.
+  static Future<void> moveDirectoryRecursively(
+    String sourcePath,
+    String destPath,
+  ) async {
+    final sourceDir = Directory(sourcePath);
+    if (!sourceDir.existsSync()) return;
+
+    // Fast path: atomic rename when destination doesn't yet exist.
+    if (!Directory(destPath).existsSync()) {
+      try {
+        await ensureDir(Directory(destPath).parent.path);
+        await sourceDir.rename(destPath);
+        return;
+      } on FileSystemException {
+        // Cross-filesystem move — fall through to recursive copy.
+      }
+    }
+
+    // Slow path: merge contents into destination, then delete source.
+    await ensureDir(destPath);
+    for (final entity in sourceDir.listSync()) {
+      final name = entity.path
+          .split(RegExp(r'[\\/]'))
+          .lastWhere((s) => s.isNotEmpty, orElse: () => '');
+      if (entity is File) {
+        await moveFile(entity.path, '$destPath/$name');
+      } else if (entity is Directory) {
+        await moveDirectoryRecursively(entity.path, '$destPath/$name');
+      }
+    }
+    await sourceDir.delete(recursive: true);
   }
 
   /// Delete a directory and everything inside it.
