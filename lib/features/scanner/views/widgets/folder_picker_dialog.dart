@@ -1,23 +1,26 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/bouncy_tap.dart';
+import '../../../../core/widgets/bouncy_tap_button.dart';
 import '../../../../core/widgets/drag_handle.dart';
 import '../../../../core/widgets/glass_container.dart';
+import '../../../finder/providers/finder_provider.dart';
+import '../../../../core/utils/snackbar_utils.dart';
 
 /// Bottom sheet to pick a target folder or create a new one.
-/// Returns the selected folder name, or null for root.
+/// Returns the selected folder id, or null for root.
 class FolderPickerDialog extends StatefulWidget {
-  final List<String> existingFolders;
-
-  const FolderPickerDialog({super.key, required this.existingFolders});
+  const FolderPickerDialog({super.key});
 
   @override
   State<FolderPickerDialog> createState() => _FolderPickerDialogState();
 }
 
 class _FolderPickerDialogState extends State<FolderPickerDialog> {
-  String? _selected;
+  String? _selectedId;
   bool _isCreatingNew = false;
+  bool _isSubmitting = false;
   final _newFolderController = TextEditingController();
 
   @override
@@ -26,18 +29,40 @@ class _FolderPickerDialogState extends State<FolderPickerDialog> {
     super.dispose();
   }
 
-  void _submit() {
-    if (_isCreatingNew && _newFolderController.text.trim().isNotEmpty) {
-      Navigator.of(context).pop(_newFolderController.text.trim());
-    } else {
-      Navigator.of(context).pop(_selected);
+  Future<void> _submitNewFolder() async {
+    final name = _newFolderController.text.trim();
+    if (name.isEmpty) return;
+
+    setState(() => _isSubmitting = true);
+    try {
+      final folder = await context.read<FinderProvider>().createFolder(name);
+
+      if (mounted) {
+        setState(() {
+          _isCreatingNew = false;
+          _selectedId = folder.id;
+          _newFolderController.clear();
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        SnackbarUtils.showError(context, 'Failed to create folder: $e');
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
+  }
+
+  void _submit() {
+    Navigator.of(context).pop(_selectedId);
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentBlue : AppColors.primary;
+    final finder = context.watch<FinderProvider>();
+    final folders = finder.folders;
 
     return GlassContainer(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
@@ -68,21 +93,21 @@ class _FolderPickerDialogState extends State<FolderPickerDialog> {
                     // Root option
                     _FolderOption(
                       title: 'Root (No folder)',
-                      selected: _selected == null && !_isCreatingNew,
+                      selected: _selectedId == null && !_isCreatingNew,
                       accentColor: accentColor,
                       onTap: () => setState(() {
-                        _selected = null;
+                        _selectedId = null;
                         _isCreatingNew = false;
                       }),
                     ),
                     // Existing folders
-                    ...widget.existingFolders.map(
+                    ...folders.map(
                       (folder) => _FolderOption(
-                        title: folder,
-                        selected: _selected == folder,
+                        title: folder.folderName,
+                        selected: _selectedId == folder.id,
                         accentColor: accentColor,
                         onTap: () => setState(() {
-                          _selected = folder;
+                          _selectedId = folder.id;
                           _isCreatingNew = false;
                         }),
                       ),
@@ -92,23 +117,49 @@ class _FolderPickerDialogState extends State<FolderPickerDialog> {
                     if (_isCreatingNew)
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: TextField(
-                          controller: _newFolderController,
-                          autofocus: true,
-                          decoration: const InputDecoration(
-                            hintText: 'New folder name',
-                          ),
-                          style: TextStyle(
-                            color: isDark
-                                ? AppColors.darkTextPrimary
-                                : AppColors.textPrimary,
-                          ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _newFolderController,
+                                autofocus: true,
+                                decoration: const InputDecoration(
+                                  hintText: 'New folder name',
+                                ),
+                                style: TextStyle(
+                                  color: isDark
+                                      ? AppColors.darkTextPrimary
+                                      : AppColors.textPrimary,
+                                ),
+                                onSubmitted: (_) => _submitNewFolder(),
+                              ),
+                            ),
+                            if (_isSubmitting)
+                              const Padding(
+                                padding: EdgeInsets.all(12),
+                                child: SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                              )
+                            else
+                              IconButton(
+                                icon: Icon(
+                                  LucideIcons.check,
+                                  color: accentColor,
+                                ),
+                                onPressed: _submitNewFolder,
+                              ),
+                          ],
                         ),
                       )
                     else
                       ListTile(
                         leading: Icon(
-                          Icons.create_new_folder_outlined,
+                          LucideIcons.folderPlus,
                           color: accentColor,
                         ),
                         title: Text(
@@ -125,27 +176,23 @@ class _FolderPickerDialogState extends State<FolderPickerDialog> {
                   24,
                   12,
                   24,
-                  MediaQuery.viewInsetsOf(context).bottom + 24,
+                  MediaQuery.viewInsetsOf(context).bottom + 36,
                 ),
                 child: Row(
                   children: [
                     Expanded(
-                      child: BouncyTap(
-                        onTap: () => Navigator.of(context).pop(),
-                        child: OutlinedButton(
-                          onPressed: null,
-                          child: const Text('Cancel'),
-                        ),
+                      child: BouncyTapButton(
+                        variant: ButtonVariant.secondary,
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Cancel'),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: BouncyTap(
-                        onTap: _submit,
-                        child: ElevatedButton(
-                          onPressed: null,
-                          child: const Text('Select'),
-                        ),
+                      child: BouncyTapButton(
+                        variant: ButtonVariant.primary,
+                        onPressed: _submit,
+                        child: const Text('Select'),
                       ),
                     ),
                   ],
@@ -177,7 +224,7 @@ class _FolderOption extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       leading: Icon(
-        selected ? Icons.radio_button_checked : Icons.radio_button_off,
+        selected ? LucideIcons.circleDot : LucideIcons.circle,
         color: selected ? accentColor : null,
         size: 22,
       ),

@@ -16,7 +16,7 @@ class AppConstants {
 
   // ── Thumbnails ──
   /// Max number of cached page thumbnails per scan (used by featured card).
-  static const int thumbnailsPerScan = 3;
+  static const int thumbnailsPerScan = 1;
   /// Resize target width in pixels for cached page thumbnails.
   static const int thumbnailWidth = 300;
 

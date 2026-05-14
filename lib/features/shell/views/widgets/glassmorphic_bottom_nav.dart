@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -26,15 +27,17 @@ class GlassmorphicBottomNav extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPadding + 12),
       child: GlassContainer(
-        blur: 20,
+        blur: 7,
         borderRadius: BorderRadius.circular(28),
         padding: const EdgeInsets.symmetric(vertical: 8),
+        // Nav bar stays lighter than bottom sheets in light mode.
+        tintColor: isDark ? null : const Color.fromARGB(24, 255, 255, 255),
         child: Row(
           children: [
             Expanded(
               child: _NavItem(
-                icon: Icons.library_books_outlined,
-                activeIcon: Icons.library_books_rounded,
+                icon: LucideIcons.library,
+                activeIcon: LucideIcons.library,
                 label: 'Library',
                 selected: currentIndex == 0,
                 selectedColor: selectedColor,
@@ -49,8 +52,8 @@ class GlassmorphicBottomNav extends StatelessWidget {
             const SizedBox(width: 64),
             Expanded(
               child: _NavItem(
-                icon: Icons.folder_outlined,
-                activeIcon: Icons.folder_rounded,
+                icon: LucideIcons.folder,
+                activeIcon: LucideIcons.folder,
                 label: 'My Files',
                 selected: currentIndex == 1,
                 selectedColor: selectedColor,

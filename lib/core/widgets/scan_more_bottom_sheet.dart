@@ -1,5 +1,5 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import 'bouncy_tap.dart';
 import 'drag_handle.dart';
@@ -69,35 +69,35 @@ class ScanMoreBottomSheet extends StatelessWidget {
         shrinkWrap: true,
         children: [
           const DragHandle(),
-          _tile(Icons.share_outlined, 'Share PDF', onSharePdf, context),
+          _tile(LucideIcons.share2, 'Share PDF', onSharePdf, context),
           _tile(
-            Icons.save_alt_outlined,
+            LucideIcons.download,
             'Save Images to Gallery',
             onSaveToGallery,
             context,
           ),
-          _tile(Icons.edit_outlined, 'Edit Scan', onEditScan, context),
-          _tile(Icons.drive_file_rename_outline, 'Rename', onRename, context),
-          _tile(Icons.drive_file_move_outlined, 'Move', onMove, context),
+          _tile(LucideIcons.pencil, 'Edit Scan', onEditScan, context),
+          _tile(LucideIcons.fileEdit, 'Rename', onRename, context),
+          _tile(LucideIcons.folderInput, 'Move', onMove, context),
           const Divider(),
           _tile(
-            Icons.lock_outline,
+            LucideIcons.lock,
             'Set Password',
             null,
             context,
             isDisabled: true,
           ),
           _tile(
-            Icons.draw_outlined,
+            LucideIcons.penTool,
             'Sign This Doc',
             null,
             context,
             isDisabled: true,
           ),
-          _tile(Icons.print_outlined, 'Print', null, context, isDisabled: true),
+          _tile(LucideIcons.printer, 'Print', null, context, isDisabled: true),
           const Divider(),
           _tile(
-            Icons.delete_outline,
+            LucideIcons.trash2,
             'Delete',
             onDelete,
             context,
@@ -121,13 +121,12 @@ class ScanMoreBottomSheet extends StatelessWidget {
     final labelColor = isDisabled
         ? (isDark ? AppColors.darkTextHint : AppColors.textHint)
         : (color ??
-            (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary));
+              (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary));
 
     return BouncyTap(
       onTap: isDisabled || onTap == null
           ? null
           : () {
-              HapticFeedback.selectionClick();
               Navigator.pop(context);
               onTap.call();
             },

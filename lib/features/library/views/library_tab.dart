@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import '../../../core/utils/scan_actions.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../models/scan_model.dart';
 import '../providers/library_provider.dart';
+import '../../finder/providers/finder_provider.dart';
 import '../../shell/providers/navigation_provider.dart';
 import 'widgets/scan_card.dart';
 import 'widgets/shimmer_scan_card.dart';
@@ -29,6 +31,8 @@ class _LibraryTabState extends State<LibraryTab> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<LibraryProvider>().loadScans();
+      // Folders feed the per-card folder label lookup.
+      context.read<FinderProvider>().loadFolders();
     });
   }
 
@@ -61,7 +65,7 @@ class _LibraryTabState extends State<LibraryTab> {
                 padding: const EdgeInsets.only(top: 8, bottom: 100),
                 sliver: SliverList.builder(
                   itemCount: 4,
-                  itemBuilder: (_, __) => const ShimmerScanCard(),
+                  itemBuilder: (_, _) => const ShimmerScanCard(),
                 ),
               ),
             ],
@@ -86,7 +90,7 @@ class _LibraryTabState extends State<LibraryTab> {
                         width: MediaQuery.of(context).size.width * 0.5,
                         repeat: true,
                         errorBuilder: (context, error, stackTrace) => Icon(
-                          Icons.document_scanner_outlined,
+                          LucideIcons.scan,
                           size: 80,
                           color: isDark
                               ? AppColors.darkTextHint

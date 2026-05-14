@@ -1,12 +1,14 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/folder_model.dart';
 import '../repository/finder_repository.dart';
 
 /// Display mode for the Finder grid.
 enum FinderViewMode { gallery, list }
 
-/// Manages the state for the Finder tab — folder listing and navigation.
+/// State for the Finder tab. Folders come from Supabase (the only source
+/// of truth — we no longer inspect the disk for browsing); scans come
+/// from LibraryProvider. The disk is purely image storage now.
 class FinderProvider extends ChangeNotifier {
   final FinderRepository _repo;
 
@@ -16,19 +18,12 @@ class FinderProvider extends ChangeNotifier {
 
   static const _viewModeKey = 'finder_view_mode';
 
-  // ── File-system contents ──
-  List<Directory> _folders = [];
-  List<Directory> get folders => _folders;
-
-  List<Directory> _scanDirs = [];
-  List<Directory> get scanDirs => _scanDirs;
-
-  // ── Folder names from Supabase (for picker dialogs) ──
-  List<String> _folderNames = [];
-  List<String> get folderNames => _folderNames;
+  // ── Folders (Supabase-backed) ──
+  List<FolderModel> _folders = [];
+  List<FolderModel> get folders => List.unmodifiable(_folders);
 
   // ── View mode (persisted) ──
-  FinderViewMode _viewMode = FinderViewMode.gallery;
+  FinderViewMode _viewMode = FinderViewMode.list;
   FinderViewMode get viewMode => _viewMode;
 
   bool _isLoading = false;
@@ -40,8 +35,8 @@ class FinderProvider extends ChangeNotifier {
   Future<void> _loadViewMode() async {
     final prefs = await SharedPreferences.getInstance();
     final stored = prefs.getString(_viewModeKey);
-    if (stored == FinderViewMode.list.name) {
-      _viewMode = FinderViewMode.list;
+    if (stored == FinderViewMode.gallery.name) {
+      _viewMode = FinderViewMode.gallery;
       notifyListeners();
     }
   }
@@ -55,16 +50,25 @@ class FinderProvider extends ChangeNotifier {
     await prefs.setString(_viewModeKey, _viewMode.name);
   }
 
-  /// Load the root file_system/ directory contents.
-  Future<void> loadFileSystem() async {
+  /// Resolve a folder id to its display name. Returns null for root
+  /// (folderId == null) and for ids that don't match a loaded folder
+  /// (treated as root for safety).
+  String? folderNameFor(String? folderId) {
+    if (folderId == null) return null;
+    for (final f in _folders) {
+      if (f.id == folderId) return f.folderName;
+    }
+    return null;
+  }
+
+  /// Load all folders for the current user from Supabase.
+  Future<void> loadFolders() async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      final contents = await _repo.listFileSystemRoot();
-      _folders = contents['folders'] ?? [];
-      _scanDirs = contents['scanDirs'] ?? [];
+      _folders = await _repo.fetchFolders();
     } catch (e) {
       _error = e.toString();
     }
@@ -73,47 +77,31 @@ class FinderProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Load just the scan directories inside a custom folder (for FolderViewPage).
-  Future<List<Directory>> listFolderScans(String folderName) async {
-    final folders = _folders;
-    final match = folders.where((f) => f.path.split('/').last == folderName);
-    if (match.isEmpty) return [];
-    return _repo.listFolderContents(match.first.path);
+  /// Create a folder, append to local list, return the new model so the
+  /// caller (e.g. folder picker) can reference its id immediately.
+  Future<FolderModel> createFolder(String name) async {
+    final folder = await _repo.createFolder(name);
+    _folders = [..._folders, folder];
+    notifyListeners();
+    return folder;
   }
 
-  /// Load folder names from Supabase (for folder picker).
-  Future<void> loadFolders() async {
-    try {
-      _folderNames = await _repo.fetchFolderNames();
-      notifyListeners();
-    } catch (e) {
-      _error = e.toString();
-      notifyListeners();
-    }
-  }
-
-  /// Create a new custom folder.
-  Future<void> createFolder(String name) async {
-    await _repo.createFolder(name);
-    _folderNames.add(name);
-    await loadFileSystem();
-  }
-
-  /// Delete a folder (optionally moving contents to root first).
+  /// Delete a folder (optionally moving contents to root via FK SET NULL).
   Future<void> deleteFolder(
-    String name, {
+    String folderId, {
     bool moveContentsToRoot = false,
   }) async {
-    await _repo.deleteFolder(name, moveContentsToRoot: moveContentsToRoot);
-    _folderNames.remove(name);
-    await loadFileSystem();
+    await _repo.deleteFolder(folderId, moveContentsToRoot: moveContentsToRoot);
+    _folders = _folders.where((f) => f.id != folderId).toList();
+    notifyListeners();
   }
 
-  /// Rename a folder.
-  Future<void> renameFolder(String oldName, String newName) async {
-    await _repo.renameFolder(oldName, newName);
-    final idx = _folderNames.indexOf(oldName);
-    if (idx != -1) _folderNames[idx] = newName;
-    await loadFileSystem();
+  /// Rename a folder. Single DB update — scans don't need any patching.
+  Future<void> renameFolder(String folderId, String newName) async {
+    final updated = await _repo.renameFolder(folderId, newName);
+    _folders = _folders
+        .map((f) => f.id == folderId ? updated : f)
+        .toList();
+    notifyListeners();
   }
 }

@@ -1,7 +1,7 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
-import 'bouncy_tap.dart';
+import 'bouncy_tap_button.dart';
 import 'drag_handle.dart';
 import 'glass_container.dart';
 
@@ -68,7 +68,7 @@ class _DeleteSheet extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.delete_outline_rounded,
+                  LucideIcons.trash2,
                   color: AppColors.error,
                   size: 28,
                 ),
@@ -93,29 +93,20 @@ class _DeleteSheet extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: BouncyTap(
-                      onTap: () => Navigator.of(context).pop(false),
-                      child: OutlinedButton(
-                        onPressed: null,
-                        child: const Text('Cancel'),
-                      ),
+                    child: BouncyTapButton(
+                      variant: ButtonVariant.ghost,
+                      onPressed: () => Navigator.of(context).pop(false),
+                      child: const Text('Cancel'),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: BouncyTap(
-                      onTap: () {
-                        HapticFeedback.heavyImpact();
+                    child: BouncyTapButton(
+                      variant: ButtonVariant.danger,
+                      onPressed: () {
                         Navigator.of(context).pop(true);
                       },
-                      child: ElevatedButton(
-                        onPressed: null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.error,
-                          foregroundColor: Colors.white,
-                        ),
-                        child: Text(confirmLabel),
-                      ),
+                      child: Text(confirmLabel),
                     ),
                   ),
                 ],

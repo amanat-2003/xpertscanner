@@ -36,8 +36,8 @@ class ScanActions {
         SnackbarUtils.showError(context, 'No PDF found for this scan.');
         return;
       }
-      final appDoc = await FileUtils.appDocDir;
-      final pdfPath = '${appDoc.path}/${scan.scanPath}/pdf/${scan.pdfFilename}';
+      final scanDir = await FileUtils.scanDirPath(scan.id);
+      final pdfPath = '$scanDir/pdf/${scan.pdfFilename}';
       final file = File(pdfPath);
       if (!file.existsSync()) {
         if (context.mounted) {
@@ -68,8 +68,7 @@ class ScanActions {
     if (!hasPermission || !context.mounted) return;
 
     try {
-      final appDoc = await FileUtils.appDocDir;
-      final scanDir = '${appDoc.path}/${scan.scanPath}';
+      final scanDir = await FileUtils.scanDirPath(scan.id);
 
       for (final i in indices) {
         if (i < scan.pageNamesInOrder.length) {
@@ -96,7 +95,7 @@ class ScanActions {
     if (newName == null || newName == scan.scanName || !context.mounted) return;
 
     try {
-      await context.read<LibraryProvider>().renameScan(scan.id, newName);
+      await context.read<LibraryProvider>().renameScan(scan, newName);
       if (context.mounted) SnackbarUtils.showSuccess(context, 'Scan renamed.');
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);

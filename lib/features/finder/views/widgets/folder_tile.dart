@@ -1,12 +1,14 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/bouncy_tap.dart';
 import '../../../library/models/scan_model.dart';
+import '../../models/folder_model.dart';
 
 /// Tile representing a custom folder. Doubles as a [DragTarget] so scans
 /// can be dropped onto it to be moved into the folder.
 class FolderTile extends StatelessWidget {
-  final String folderName;
+  final FolderModel folder;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
 
@@ -15,7 +17,7 @@ class FolderTile extends StatelessWidget {
 
   const FolderTile({
     super.key,
-    required this.folderName,
+    required this.folder,
     required this.onTap,
     this.onLongPress,
     this.onScanDropped,
@@ -25,12 +27,12 @@ class FolderTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return DragTarget<ScanModel>(
       onWillAcceptWithDetails: (details) =>
-          onScanDropped != null && details.data.folderName != folderName,
+          onScanDropped != null && details.data.folderId != folder.id,
       onAcceptWithDetails: (details) => onScanDropped?.call(details.data),
       builder: (context, candidate, rejected) {
         final isHover = candidate.isNotEmpty;
         return _Tile(
-          folderName: folderName,
+          folderName: folder.folderName,
           highlight: isHover,
           onTap: onTap,
           onLongPress: onLongPress,
@@ -78,7 +80,7 @@ class _Tile extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.folder_rounded, size: 44, color: accentColor),
+              Icon(LucideIcons.folder, size: 44, color: accentColor),
               const SizedBox(height: 8),
               Text(
                 folderName,

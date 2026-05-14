@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +7,7 @@ import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/bouncy_tap.dart';
+import '../../../core/widgets/bouncy_tap_button.dart';
 import '../providers/auth_provider.dart';
 import 'widgets/auth_text_field.dart';
 
@@ -78,7 +80,7 @@ class _SignUpPageState extends State<SignUpPage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
-                        Icons.arrow_back,
+                        LucideIcons.arrowLeft,
                         color: isDark
                             ? AppColors.darkTextPrimary
                             : AppColors.textPrimary,
@@ -110,7 +112,7 @@ class _SignUpPageState extends State<SignUpPage> {
                       ],
                     ),
                     child: const Icon(
-                      Icons.document_scanner_rounded,
+                      LucideIcons.scanLine,
                       size: 36,
                       color: Colors.white,
                     ),
@@ -159,9 +161,11 @@ class _SignUpPageState extends State<SignUpPage> {
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscurePassword
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      color: isDark ? AppColors.darkTextHint : AppColors.textHint,
+                          ? LucideIcons.eyeOff
+                          : LucideIcons.eye,
+                      color: isDark
+                          ? AppColors.darkTextHint
+                          : AppColors.textHint,
                     ),
                     onPressed: () =>
                         setState(() => _obscurePassword = !_obscurePassword),
@@ -195,21 +199,19 @@ class _SignUpPageState extends State<SignUpPage> {
                 // ── Sign Up button ──
                 Consumer<AuthProvider>(
                   builder: (_, auth, _) {
-                    return BouncyTap(
-                      onTap: auth.isLoading ? null : _signUp,
-                      child: ElevatedButton(
-                        onPressed: null,
-                        child: auth.isLoading
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text('Sign Up'),
-                      ),
+                    return BouncyTapButton(
+                      variant: ButtonVariant.primary,
+                      onPressed: auth.isLoading ? null : _signUp,
+                      child: auth.isLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Sign Up'),
                     );
                   },
                 ),

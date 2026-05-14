@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/error/error_handler.dart';
@@ -21,12 +22,12 @@ class MoveScanPage extends StatefulWidget {
 }
 
 class _MoveScanPageState extends State<MoveScanPage> {
-  String? _selectedFolder;
+  String? _selectedFolderId;
 
   @override
   void initState() {
     super.initState();
-    _selectedFolder = widget.scan.folderName;
+    _selectedFolderId = widget.scan.folderId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<FinderProvider>().loadFolders();
     });
@@ -43,8 +44,7 @@ class _MoveScanPageState extends State<MoveScanPage> {
   }
 
   Future<void> _move() async {
-    // No change needed.
-    if (_selectedFolder == widget.scan.folderName) {
+    if (_selectedFolderId == widget.scan.folderId) {
       Navigator.pop(context);
       return;
     }
@@ -52,7 +52,7 @@ class _MoveScanPageState extends State<MoveScanPage> {
     try {
       await context.read<LibraryProvider>().moveScan(
         widget.scan,
-        _selectedFolder,
+        _selectedFolderId,
       );
       if (mounted) {
         SnackbarUtils.showSuccess(context, 'Scan moved.');
@@ -73,7 +73,7 @@ class _MoveScanPageState extends State<MoveScanPage> {
       body: SafeArea(
         top: false,
         child: Consumer<FinderProvider>(
-          builder: (_, finder, __) {
+          builder: (_, finder, _) {
             return ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -88,20 +88,20 @@ class _MoveScanPageState extends State<MoveScanPage> {
               // ── Root option ──
               RadioListTile<String?>(
                 title: const Text('Root (No folder)'),
-                secondary: const Icon(Icons.home_outlined),
+                secondary: const Icon(LucideIcons.home),
                 value: null,
-                groupValue: _selectedFolder,
-                onChanged: (v) => setState(() => _selectedFolder = v),
+                groupValue: _selectedFolderId,
+                onChanged: (v) => setState(() => _selectedFolderId = v),
               ),
 
               // ── Existing folders ──
-              ...finder.folderNames.map(
-                (name) => RadioListTile<String?>(
-                  title: Text(name),
-                  secondary: const Icon(Icons.folder_outlined),
-                  value: name,
-                  groupValue: _selectedFolder,
-                  onChanged: (v) => setState(() => _selectedFolder = v),
+              ...finder.folders.map(
+                (folder) => RadioListTile<String?>(
+                  title: Text(folder.folderName),
+                  secondary: const Icon(LucideIcons.folder),
+                  value: folder.id,
+                  groupValue: _selectedFolderId,
+                  onChanged: (v) => setState(() => _selectedFolderId = v),
                 ),
               ),
 
@@ -110,7 +110,7 @@ class _MoveScanPageState extends State<MoveScanPage> {
               // ── Create new folder ──
               OutlinedButton.icon(
                 onPressed: _createFolder,
-                icon: const Icon(Icons.create_new_folder_outlined),
+                icon: const Icon(LucideIcons.folderPlus),
                 label: const Text('Create New Folder'),
               ),
             ],

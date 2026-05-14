@@ -34,10 +34,13 @@ class ShareAppUtils {
 
   /// Open an arbitrary URL in the user's external browser.
   static Future<bool> openExternalUrl(String url) async {
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      return launchUrl(uri, mode: LaunchMode.externalApplication);
+    try {
+      return await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      return false;
     }
-    return false;
   }
 }

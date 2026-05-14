@@ -1,7 +1,7 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/bouncy_tap.dart';
+import '../../../../core/widgets/bouncy_tap_button.dart';
 import '../../../../core/widgets/drag_handle.dart';
 import '../../../../core/widgets/glass_container.dart';
 
@@ -50,7 +50,7 @@ class _DiscardSheet extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.delete_sweep_outlined,
+                  LucideIcons.eraser,
                   color: AppColors.warning,
                   size: 28,
                 ),
@@ -75,29 +75,20 @@ class _DiscardSheet extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: BouncyTap(
-                      onTap: () => Navigator.of(context).pop(false),
-                      child: OutlinedButton(
-                        onPressed: null,
-                        child: const Text('Keep'),
-                      ),
+                    child: BouncyTapButton(
+                      variant: ButtonVariant.secondary,
+                      onPressed: () => Navigator.of(context).pop(false),
+                      child: const Text('Keep'),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: BouncyTap(
-                      onTap: () {
-                        HapticFeedback.heavyImpact();
+                    child: BouncyTapButton(
+                      variant: ButtonVariant.danger,
+                      onPressed: () {
                         Navigator.of(context).pop(true);
                       },
-                      child: ElevatedButton(
-                        onPressed: null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.error,
-                          foregroundColor: Colors.white,
-                        ),
-                        child: const Text('Discard'),
-                      ),
+                      child: const Text('Discard'),
                     ),
                   ),
                 ],
