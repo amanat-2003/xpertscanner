@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter_image_compress/flutter_image_compress.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/file_utils.dart';
 import '../../../core/utils/isolate_helper.dart';
@@ -193,18 +192,11 @@ class ScannerProvider extends ChangeNotifier {
     try {
       final isEdit = _editingScan != null;
       final workspace = await _prepareSaveWorkspace(isEdit);
-      final pdfInputPaths = await _resolvePdfInputPaths(
-        workspace.finalImagePaths,
-        workspace.destPath,
-        quality,
-      );
-
       final result = await _runSavePdfIsolate(
-        pdfInputPaths,
+        workspace.finalImagePaths,
         quality,
         workspace.destPath,
       );
-      await _deleteCompressedTempFiles(pdfInputPaths, quality);
 
       if (!result.isSuccess) {
         _error = result.error;
@@ -281,29 +273,6 @@ class ScannerProvider extends ChangeNotifier {
       pageNames: pageNames,
       finalImagePaths: finalImagePaths,
     );
-  }
-
-  /// flutter_image_compress requires platform channels (no isolate).
-  Future<List<String>> _resolvePdfInputPaths(
-    List<String> finalImagePaths,
-    String destPath,
-    PdfQuality quality,
-  ) async {
-    if (!quality.isCompressed) return finalImagePaths;
-    return _compressImages(finalImagePaths, destPath, quality);
-  }
-
-  Future<void> _deleteCompressedTempFiles(
-    List<String> pdfInputPaths,
-    PdfQuality quality,
-  ) async {
-    if (!quality.isCompressed) return;
-    for (final p in pdfInputPaths) {
-      if (p.contains('_compressed_tmp')) {
-        final f = File(p);
-        if (f.existsSync()) await f.delete();
-      }
-    }
   }
 
   Future<IsolateResult<String>> _runSavePdfIsolate(
@@ -397,30 +366,6 @@ class ScannerProvider extends ChangeNotifier {
     _pdfIsolate = null;
     _isLoading = false;
     notifyListeners();
-  }
-
-  /// Compress images before PDF generation. Runs on the main thread since
-  /// flutter_image_compress relies on platform channels (no isolate support).
-  /// Quality + min-dimension are derived from the [PdfQuality] enum.
-  Future<List<String>> _compressImages(
-    List<String> paths,
-    String destDir,
-    PdfQuality quality,
-  ) async {
-    final compressed = <String>[];
-    for (final path in paths) {
-      final fileName = path.split('/').last;
-      final outPath = '$destDir/_compressed_tmp_$fileName';
-      final result = await FlutterImageCompress.compressAndGetFile(
-        path,
-        outPath,
-        quality: quality.jpegQuality,
-        minWidth: quality.minDimension,
-        minHeight: quality.minDimension,
-      );
-      compressed.add(result?.path ?? path);
-    }
-    return compressed;
   }
 
   void _resetState() {
