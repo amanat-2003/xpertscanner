@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'isolate_helper.dart';
@@ -70,12 +71,14 @@ class _PdfGenPayload {
   final List<String> imagePaths;
   final PdfQuality quality;
   final String outputPath;
+  final List<String> tempPathsToDelete;
 
   const _PdfGenPayload({
     required this.sendPort,
     required this.imagePaths,
     required this.quality,
     required this.outputPath,
+    this.tempPathsToDelete = const <String>[],
   });
 }
 
@@ -96,7 +99,32 @@ class PdfGenerator {
     return '$timestamp$suffix.pdf';
   }
 
-  /// Spawn a cancellable isolate that generates the PDF.
+  /// Compress images on the main thread before handing paths to the isolate.
+  /// flutter_image_compress requires platform channels, unavailable in isolates.
+  static Future<List<String>> _compressImages(
+    List<String> paths,
+    String destDir,
+    PdfQuality quality,
+  ) async {
+    final result = <String>[];
+    for (final path in paths) {
+      final fileName = path.split('/').last;
+      final outPath = '$destDir/_compressed_tmp_$fileName';
+      final compressed = await FlutterImageCompress.compressAndGetFile(
+        path,
+        outPath,
+        quality: quality.jpegQuality,
+        minWidth: quality.minDimension,
+        minHeight: quality.minDimension,
+      );
+      result.add(compressed?.path ?? path);
+    }
+    return result;
+  }
+
+  /// Compress images (if needed) on the main thread, then spawn a cancellable
+  /// isolate that builds and writes the PDF. Temp compressed files are deleted
+  /// inside the isolate once the PDF is written.
   ///
   /// Returns a [CancellableIsolate] so the caller can kill it
   /// if the user dismisses the loading overlay.
@@ -112,13 +140,22 @@ class PdfGenerator {
     final pdfDir = Directory('$outputDir/${AppConstants.pdfSubDir}');
     if (!pdfDir.existsSync()) pdfDir.createSync(recursive: true);
 
+    // Compress on the main thread; isolate receives already-compressed paths.
+    final inputPaths = quality.isCompressed
+        ? await _compressImages(imagePaths, outputDir, quality)
+        : imagePaths;
+    final tempPaths = inputPaths
+        .where((p) => p.contains('_compressed_tmp_'))
+        .toList();
+
     return CancellableIsolate.spawn<String>((SendPort sendPort) {
       _generateInIsolate(
         _PdfGenPayload(
           sendPort: sendPort,
-          imagePaths: imagePaths,
+          imagePaths: inputPaths,
           quality: quality,
           outputPath: outputPath,
+          tempPathsToDelete: tempPaths,
         ),
       );
     });
@@ -133,12 +170,6 @@ class PdfGenerator {
       for (final path in payload.imagePaths) {
         final file = File(path);
         Uint8List bytes = file.readAsBytesSync();
-
-        // For compressed quality, we downsample in the main code before
-        // sending to isolate OR use raw bytes here. Since flutter_image_compress
-        // requires platform channels (unavailable in isolates), compression
-        // must happen BEFORE spawning the isolate. We accept raw bytes here.
-        // The calling code is responsible for pre-compressing if needed.
 
         final image = pw.MemoryImage(bytes);
 
@@ -161,6 +192,14 @@ class PdfGenerator {
       outputFile.createSync(recursive: true);
       final pdfBytes = await pdf.save();
       outputFile.writeAsBytesSync(pdfBytes);
+
+      // Delete compressed temp files — dart:io is available inside isolates.
+      for (final p in payload.tempPathsToDelete) {
+        try {
+          final f = File(p);
+          if (f.existsSync()) f.deleteSync();
+        } catch (_) {}
+      }
 
       payload.sendPort.send(IsolateResult<String>.success(payload.outputPath));
     } catch (e) {
