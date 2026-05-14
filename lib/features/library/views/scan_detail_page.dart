@@ -93,58 +93,22 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _ShareQualitySheet(
-        initialQuality: currentQuality ?? PdfQuality.high,
-      ),
+      builder: (_) =>
+          _ShareQualitySheet(initialQuality: currentQuality ?? PdfQuality.high),
     );
     if (quality == null || !mounted) return;
     await _doSharePdf(quality);
   }
 
   Future<void> _doSharePdf(PdfQuality quality) async {
-    // If the stored PDF already matches the chosen quality, share it directly.
-    final currentQuality = _qualityFromFilename(_currentScan.pdfFilename);
-    if (currentQuality == quality && _currentScan.pdfFilename != null) {
-      final pdfPath = '$_scanDirPath/pdf/${_currentScan.pdfFilename}';
-      if (File(pdfPath).existsSync()) {
-        HapticFeedback.lightImpact();
-        await Share.shareXFiles([XFile(pdfPath)]);
-        return;
-      }
-    }
+    if (await _tryShareExistingPdf(quality)) return;
 
-    // Regenerate at the chosen quality.
     setState(() => _isSharingPdf = true);
     try {
-      final scanDir = _scanDirPath!;
-      final imagePaths = _currentScan.pageNamesInOrder
-          .map((n) => '$scanDir/$n')
-          .toList();
-
-      final isolate = await PdfGenerator.generate(
-        imagePaths: imagePaths,
-        quality: quality,
-        outputDir: scanDir,
-      );
-      final result = await isolate.result;
-      if (!result.isSuccess) throw Exception(result.error);
-
-      final newPath = result.data!;
-      final newFilename = newPath.split('/').last;
-
-      // Delete the old PDF if it differs from the new one.
-      if (_currentScan.pdfFilename != null &&
-          _currentScan.pdfFilename != newFilename) {
-        final oldFile = File('$scanDir/pdf/${_currentScan.pdfFilename}');
-        if (oldFile.existsSync()) oldFile.deleteSync();
-      }
-
+      final newPath = await _generateNewPdf(quality);
       if (!mounted) return;
 
-      // Persist new filename and update local state.
-      final updated = _currentScan.copyWith(pdfFilename: newFilename);
-      await context.read<LibraryProvider>().updateScan(updated);
-      if (mounted) setState(() => _currentScan = updated);
+      await _deleteOldPdfAndUpdateScanWithNewPdf(newPath);
 
       if (!mounted) return;
       HapticFeedback.lightImpact();
@@ -154,6 +118,52 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
     } finally {
       if (mounted) setState(() => _isSharingPdf = false);
     }
+  }
+
+  Future<bool> _tryShareExistingPdf(PdfQuality quality) async {
+    final currentQuality = _qualityFromFilename(_currentScan.pdfFilename);
+    if (currentQuality == quality && _currentScan.pdfFilename != null) {
+      final pdfPath = '$_scanDirPath/pdf/${_currentScan.pdfFilename}';
+      if (File(pdfPath).existsSync()) {
+        HapticFeedback.lightImpact();
+        await Share.shareXFiles([XFile(pdfPath)]);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Future<String> _generateNewPdf(PdfQuality quality) async {
+    final scanDir = _scanDirPath!;
+    final imagePaths = _currentScan.pageNamesInOrder
+        .map((n) => '$scanDir/$n')
+        .toList();
+
+    final isolate = await PdfGenerator.generate(
+      imagePaths: imagePaths,
+      quality: quality,
+      outputDir: scanDir,
+    );
+    final result = await isolate.result;
+    if (!result.isSuccess) throw Exception(result.error);
+
+    return result.data!;
+  }
+
+  Future<void> _deleteOldPdfAndUpdateScanWithNewPdf(String newPath) async {
+    final newFilename = newPath.split('/').last;
+
+    // Delete the old PDF if it differs from the new one.
+    if (_currentScan.pdfFilename != null &&
+        _currentScan.pdfFilename != newFilename) {
+      final oldFile = File('$_scanDirPath/pdf/${_currentScan.pdfFilename}');
+      if (oldFile.existsSync()) oldFile.deleteSync();
+    }
+
+    // Persist new filename and update local state.
+    final updated = _currentScan.copyWith(pdfFilename: newFilename);
+    await context.read<LibraryProvider>().updateScan(updated);
+    if (mounted) setState(() => _currentScan = updated);
   }
 
   @override
@@ -248,10 +258,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                   // ── Page indicator ──
                   if (pageCount > 1) ...[
                     const SizedBox(height: 8),
-                    PageIndicator(
-                      count: pageCount,
-                      currentIndex: _currentPage,
-                    ),
+                    PageIndicator(count: pageCount, currentIndex: _currentPage),
                   ],
 
                   // ── Action bar ──
@@ -288,8 +295,11 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                                           mainAxisAlignment:
                                               MainAxisAlignment.center,
                                           children: [
-                                            Icon(LucideIcons.share2,
-                                                size: 18, color: accentColor),
+                                            Icon(
+                                              LucideIcons.share2,
+                                              size: 18,
+                                              color: accentColor,
+                                            ),
                                             const SizedBox(width: 8),
                                             Text(
                                               'Share PDF',
@@ -303,8 +313,9 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          _qualityFromFilename(_currentScan.pdfFilename)
-                                                  ?.label ??
+                                          _qualityFromFilename(
+                                                _currentScan.pdfFilename,
+                                              )?.label ??
                                               'Default · High',
                                           style: TextStyle(
                                             fontSize: 11,
@@ -334,8 +345,11 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                               child: const Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(LucideIcons.download,
-                                      size: 18, color: Colors.white),
+                                  Icon(
+                                    LucideIcons.download,
+                                    size: 18,
+                                    color: Colors.white,
+                                  ),
                                   SizedBox(width: 8),
                                   Text(
                                     'Save Images',
@@ -398,10 +412,7 @@ class _ShareQualitySheetState extends State<_ShareQualitySheet> {
             children: [
               const DragHandle(),
               const SizedBox(height: 8),
-              Text(
-                'Share PDF',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
+              Text('Share PDF', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 24),
               PdfQualitySlider(
                 value: _quality,
