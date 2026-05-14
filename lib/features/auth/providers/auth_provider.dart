@@ -44,7 +44,9 @@ class AuthProvider extends ChangeNotifier {
     if (event == AuthChangeEvent.signedIn ||
         event == AuthChangeEvent.tokenRefreshed) {
       _isAuthenticated = true;
-      await _loadUserProfile();
+      if (!_isLoading) {
+        await _loadUserProfile();
+      }
     } else if (event == AuthChangeEvent.signedOut) {
       _isAuthenticated = false;
       _user = null;
@@ -64,6 +66,7 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     return _guardedAction(() async {
       await _repo.signInWithEmail(email: email, password: password);
+      await _loadUserProfile();
     });
   }
 
@@ -73,15 +76,22 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     return _guardedAction(() async {
       await _repo.signUpWithEmail(email: email, password: password);
+      await _loadUserProfile();
     });
   }
 
   Future<bool> signInWithGoogle() async {
-    return _guardedAction(() => _repo.signInWithGoogle());
+    return _guardedAction(() async {
+      await _repo.signInWithGoogle();
+      await _loadUserProfile();
+    });
   }
 
   Future<bool> signInWithApple() async {
-    return _guardedAction(() => _repo.signInWithApple());
+    return _guardedAction(() async {
+      await _repo.signInWithApple();
+      await _loadUserProfile();
+    });
   }
 
   Future<void> signOut() async {
