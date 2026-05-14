@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -101,13 +101,31 @@ class PdfGenerator {
 
   /// Compress images on the main thread before handing paths to the isolate.
   /// flutter_image_compress requires platform channels, unavailable in isolates.
+  ///
+  /// Checks [isCancelled] before each image. If cancelled, deletes already-
+  /// created temp files and throws so the caller aborts cleanly.
   static Future<List<String>> _compressImages(
     List<String> paths,
     String destDir,
-    PdfQuality quality,
-  ) async {
+    PdfQuality quality, {
+    void Function(int current, int total)? onProgress,
+    bool Function()? isCancelled,
+  }) async {
     final result = <String>[];
-    for (final path in paths) {
+    final total = paths.length;
+    for (int i = 0; i < total; i++) {
+      if (isCancelled?.call() == true) {
+        for (final p in result) {
+          if (p.contains('_compressed_tmp_')) {
+            try {
+              File(p).deleteSync();
+            } catch (_) {}
+          }
+        }
+        throw Exception('cancelled');
+      }
+
+      final path = paths[i];
       final fileName = path.split('/').last;
       final outPath = '$destDir/_compressed_tmp_$fileName';
       final compressed = await FlutterImageCompress.compressAndGetFile(
@@ -118,6 +136,7 @@ class PdfGenerator {
         minHeight: quality.minDimension,
       );
       result.add(compressed?.path ?? path);
+      onProgress?.call(i + 1, total);
     }
     return result;
   }
@@ -126,12 +145,19 @@ class PdfGenerator {
   /// isolate that builds and writes the PDF. Temp compressed files are deleted
   /// inside the isolate once the PDF is written.
   ///
-  /// Returns a [CancellableIsolate] so the caller can kill it
-  /// if the user dismisses the loading overlay.
+  /// [statusNotifier] receives live phase messages ("Compressing images… X / N",
+  /// "Generating PDF…") for display in [PdfLoadingOverlay].
+  ///
+  /// [isCancelled] is checked between compression iterations and once after
+  /// compression completes. If true at either point, throws before the isolate
+  /// is spawned. The caller is responsible for also cancelling the returned
+  /// [CancellableIsolate] if [isCancelled] fires after spawn.
   static Future<CancellableIsolate<String>> generate({
     required List<String> imagePaths,
     required PdfQuality quality,
     required String outputDir,
+    ValueNotifier<String>? statusNotifier,
+    bool Function()? isCancelled,
   }) async {
     final pdfFilename = buildPdfFilename(quality);
     final outputPath = '$outputDir/${AppConstants.pdfSubDir}/$pdfFilename';
@@ -140,10 +166,27 @@ class PdfGenerator {
     final pdfDir = Directory('$outputDir/${AppConstants.pdfSubDir}');
     if (!pdfDir.existsSync()) pdfDir.createSync(recursive: true);
 
-    // Compress on the main thread; isolate receives already-compressed paths.
-    final inputPaths = quality.isCompressed
-        ? await _compressImages(imagePaths, outputDir, quality)
-        : imagePaths;
+    List<String> inputPaths;
+    if (quality.isCompressed) {
+      statusNotifier?.value = 'Compressing images…';
+      inputPaths = await _compressImages(
+        imagePaths,
+        outputDir,
+        quality,
+        onProgress: (current, total) {
+          statusNotifier?.value = 'Compressing images… ($current / $total)';
+        },
+        isCancelled: isCancelled,
+      );
+    } else {
+      inputPaths = imagePaths;
+    }
+
+    // Guard: cancel may have fired between last compression and isolate spawn.
+    if (isCancelled?.call() == true) throw Exception('cancelled');
+
+    statusNotifier?.value = 'Generating PDF…';
+
     final tempPaths = inputPaths
         .where((p) => p.contains('_compressed_tmp_'))
         .toList();

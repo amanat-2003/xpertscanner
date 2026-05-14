@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/file_utils.dart';
@@ -53,6 +54,10 @@ class ScannerProvider extends ChangeNotifier {
 
   /// Handle to a running PDF isolate (for cancellation).
   CancellableIsolate<String>? _pdfIsolate;
+
+  /// Set to true when the user explicitly cancels PDF generation, so the
+  /// caller can suppress the error snackbar.
+  bool _cancelledByUser = false;
 
   // ── Actions ──
 
@@ -182,9 +187,16 @@ class ScannerProvider extends ChangeNotifier {
   /// Edit    → returns `{'updatedScan': ScanModel}` for the caller to pass to
   /// [LibraryProvider.updateScan] (single DB write — not done here).
   /// Returns null if cancelled or failed.
-  Future<Map<String, dynamic>?> saveScan(PdfQuality quality) async {
+  ///
+  /// [statusNotifier] receives live phase messages for display in
+  /// [PdfLoadingOverlay]. The caller creates and disposes it.
+  Future<Map<String, dynamic>?> saveScan(
+    PdfQuality quality, {
+    ValueNotifier<String>? statusNotifier,
+  }) async {
     if (_imagePaths.isEmpty) return null;
 
+    _cancelledByUser = false;
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -196,10 +208,12 @@ class ScannerProvider extends ChangeNotifier {
         workspace.finalImagePaths,
         quality,
         workspace.destPath,
+        statusNotifier: statusNotifier,
       );
 
       if (!result.isSuccess) {
-        _error = result.error;
+        // Suppress error message when the user cancelled intentionally.
+        _error = _cancelledByUser ? null : result.error;
         _isLoading = false;
         notifyListeners();
         return null;
@@ -229,6 +243,12 @@ class ScannerProvider extends ChangeNotifier {
         pdfFilename,
       );
     } catch (e) {
+      // Thrown by _compressImages when isCancelled fires — treat as silent cancel.
+      if (_cancelledByUser) {
+        _isLoading = false;
+        notifyListeners();
+        return null;
+      }
       _error = e.toString();
       _isLoading = false;
       notifyListeners();
@@ -278,13 +298,24 @@ class ScannerProvider extends ChangeNotifier {
   Future<IsolateResult<String>> _runSavePdfIsolate(
     List<String> pdfInputPaths,
     PdfQuality quality,
-    String destPath,
-  ) async {
-    _pdfIsolate = await PdfGenerator.generate(
+    String destPath, {
+    ValueNotifier<String>? statusNotifier,
+  }) async {
+    final isolate = await PdfGenerator.generate(
       imagePaths: pdfInputPaths,
       quality: quality,
       outputDir: destPath,
+      statusNotifier: statusNotifier,
+      isCancelled: () => _cancelledByUser,
     );
+
+    // If cancel fired during compression, kill the just-spawned isolate.
+    if (_cancelledByUser) {
+      isolate.cancel();
+      return IsolateResult<String>.failure('cancelled');
+    }
+
+    _pdfIsolate = isolate;
     return _pdfIsolate!.result;
   }
 
@@ -362,6 +393,7 @@ class ScannerProvider extends ChangeNotifier {
 
   /// Cancel an in-progress PDF generation.
   void cancelPdfGeneration() {
+    _cancelledByUser = true;
     _pdfIsolate?.cancel();
     _pdfIsolate = null;
     _isLoading = false;

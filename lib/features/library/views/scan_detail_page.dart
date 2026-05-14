@@ -10,6 +10,7 @@ import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/file_utils.dart';
+import '../../../core/utils/isolate_helper.dart';
 import '../../../core/utils/pdf_generator.dart';
 import '../../../core/utils/scan_actions.dart';
 import '../../../core/utils/snackbar_utils.dart';
@@ -18,6 +19,7 @@ import '../../../core/widgets/bouncy_tap_button.dart';
 import '../../../core/widgets/drag_handle.dart';
 import '../../../core/widgets/glass_container.dart';
 import '../../../core/widgets/page_indicator.dart';
+import '../../../core/widgets/pdf_loading_overlay.dart';
 import '../../../core/widgets/pdf_quality_slider.dart';
 import '../../../core/widgets/rename_dialog.dart';
 import '../models/scan_model.dart';
@@ -39,6 +41,8 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
   int _currentPage = 0;
   String? _scanDirPath;
   bool _isSharingPdf = false;
+  CancellableIsolate<String>? _pdfIsolate;
+  bool _cancelledByUser = false;
 
   @override
   void initState() {
@@ -103,9 +107,22 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
   Future<void> _doSharePdf(PdfQuality quality) async {
     if (await _tryShareExistingPdf(quality)) return;
 
+    if (!mounted) return;
+    _cancelledByUser = false;
+    final statusNotifier = ValueNotifier<String>('');
     setState(() => _isSharingPdf = true);
+
+    PdfLoadingOverlay.show(
+      context,
+      onCancel: () {
+        _cancelledByUser = true;
+        _pdfIsolate?.cancel();
+      },
+      status: statusNotifier,
+    );
+
     try {
-      final newPath = await _generateNewPdf(quality);
+      final newPath = await _generateNewPdf(quality, statusNotifier);
       if (!mounted) return;
 
       await _deleteOldPdfAndUpdateScanWithNewPdf(newPath);
@@ -114,8 +131,12 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
       HapticFeedback.lightImpact();
       await Share.shareXFiles([XFile(newPath)]);
     } catch (e) {
-      if (mounted) ErrorHandler.handle(context, e);
+      if (mounted && !_cancelledByUser) ErrorHandler.handle(context, e);
     } finally {
+      if (mounted && Navigator.canPop(context)) Navigator.pop(context);
+      statusNotifier.dispose();
+      _pdfIsolate = null;
+      _cancelledByUser = false;
       if (mounted) setState(() => _isSharingPdf = false);
     }
   }
@@ -133,7 +154,10 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
     return false;
   }
 
-  Future<String> _generateNewPdf(PdfQuality quality) async {
+  Future<String> _generateNewPdf(
+    PdfQuality quality,
+    ValueNotifier<String> statusNotifier,
+  ) async {
     final scanDir = _scanDirPath!;
     final imagePaths = _currentScan.pageNamesInOrder
         .map((n) => '$scanDir/$n')
@@ -143,10 +167,20 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
       imagePaths: imagePaths,
       quality: quality,
       outputDir: scanDir,
+      statusNotifier: statusNotifier,
+      isCancelled: () => _cancelledByUser,
     );
-    final result = await isolate.result;
-    if (!result.isSuccess) throw Exception(result.error);
 
+    // Guard: cancel may have fired between generate() returning and storing
+    // the handle. Kill the isolate immediately if so.
+    if (_cancelledByUser) {
+      isolate.cancel();
+      throw Exception('cancelled');
+    }
+
+    _pdfIsolate = isolate;
+    final result = await _pdfIsolate!.result;
+    if (!result.isSuccess) throw Exception(result.error);
     return result.data!;
   }
 
