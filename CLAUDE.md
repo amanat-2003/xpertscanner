@@ -91,7 +91,7 @@ Here is the condensed, token-optimized version of your rules. It retains every s
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues. Skills use the `gh` CLI to read and write. See `docs/agents/issue-tracker.md`.
+Primary tracker: local markdown files under `issues/`. Optional GitHub sync via `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
