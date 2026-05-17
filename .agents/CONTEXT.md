@@ -17,7 +17,7 @@ A four-level user-facing preset controlling how a Scan is compressed before PDF 
 The operation initiated from the Edit Scan page. Compresses pages to the chosen PDF Quality, assembles a PDF, writes it to disk, and persists the scan record. Cancellable by the user.
 
 ## Share PDF Flow
-The operation initiated from the Scan Detail page. The user picks a PDF Quality; if a PDF at that quality already exists it is shared immediately, otherwise a new PDF is generated then shared via the system share sheet. Cancellable by the user.
+The operation initiated from either the Scan Detail page's action bar or any scan More menu (Library card, Finder long-press, Scan Detail). The user picks a PDF Quality; if a PDF at that quality already exists it is shared immediately, otherwise a new PDF is generated then shared via the system share sheet. Cancellable by the user.
 
 ## PDF Generation Overlay
 A non-dismissible full-screen dialog shown during both the Save PDF Flow and the Share PDF Flow. Displays a reactive status message reflecting the current phase of generation, and provides a Cancel button. The user cannot navigate away while it is visible.

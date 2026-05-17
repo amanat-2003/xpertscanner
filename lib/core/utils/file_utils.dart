@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import '../constants/app_constants.dart';
 
@@ -12,6 +13,14 @@ class FileUtils {
   static Future<Directory> get appDocDir async {
     _appDocDir ??= await getApplicationDocumentsDirectory();
     return _appDocDir!;
+  }
+
+  /// Clears the cached [appDocDir] so the next access re-resolves through
+  /// `path_provider`. Tests call this in `setUp`/`tearDown` so each test
+  /// picks up its own mocked temp directory.
+  @visibleForTesting
+  static void debugResetAppDocDir() {
+    _appDocDir = null;
   }
 
   /// Returns `applicationDocumentsDirectory/file_system/`.

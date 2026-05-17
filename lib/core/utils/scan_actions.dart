@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
@@ -13,6 +12,7 @@ import '../widgets/rename_dialog.dart';
 import '../widgets/save_to_gallery_dialog.dart';
 import '../widgets/scan_more_bottom_sheet.dart';
 import 'file_utils.dart';
+import 'pdf_export_flow.dart';
 import 'permission_utils.dart';
 import 'snackbar_utils.dart';
 
@@ -29,23 +29,16 @@ class ScanActions {
   ScanActions._();
 
   // ── Share PDF ──
+  /// Thin wrapper around [PdfExportFlow.prepare]. Reuses the same rich
+  /// pipeline as the Scan Detail action-bar Share PDF button — picker,
+  /// generation overlay, cancellation, persistence — then hands the
+  /// resulting PDF to the system share sheet.
   static Future<void> sharePdf(BuildContext context, ScanModel scan) async {
-    HapticFeedback.lightImpact();
+    final path = await PdfExportFlow.prepare(context, scan);
+    if (path == null || !context.mounted) return;
     try {
-      if (scan.pdfFilename == null) {
-        SnackbarUtils.showError(context, 'No PDF found for this scan.');
-        return;
-      }
-      final scanDir = await FileUtils.scanDirPath(scan.id);
-      final pdfPath = '$scanDir/pdf/${scan.pdfFilename}';
-      final file = File(pdfPath);
-      if (!file.existsSync()) {
-        if (context.mounted) {
-          SnackbarUtils.showError(context, 'PDF file not found.');
-        }
-        return;
-      }
-      await Share.shareXFiles([XFile(pdfPath)]);
+      HapticFeedback.lightImpact();
+      await Share.shareXFiles([XFile(path)]);
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
