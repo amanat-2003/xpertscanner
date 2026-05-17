@@ -49,7 +49,7 @@ while true; do
   commits=$(git -C "$SCRIPT_DIR" log -n 5 --format="%H%n%ad%n%B --- " --date=short 2>/dev/null || echo "No commits found")
   prompt=$(cat "$SCRIPT_DIR/prompt.md" 2>/dev/null || echo "No prompt instructions found")
 
-  output=$(claude --permission-mode acceptEdits \
+  output=$(claude --permission-mode auto \
 "Previous commits:
 $commits
 
@@ -57,9 +57,7 @@ Issues:
 $issues
 
 Instructions:
-$prompt")
-
-  echo "$output"
+$prompt" | tee /dev/tty)
 
   # If Ralph found nothing actionable, stop to avoid an infinite loop.
   if echo "$output" | grep -q "NO MORE TASKS"; then
