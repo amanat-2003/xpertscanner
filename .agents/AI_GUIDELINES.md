@@ -102,7 +102,35 @@ Before any `gh` command, `git push` / `pull` / `fetch` against a GitHub remote, 
 
 ### No AI co-author trailers
 
-Commits authored on the user's behalf must show only the user as author and contain **no `Co-authored-by:` / `Co-Authored-By:` trailer** attributing Cursor, Claude, Copilot, or any other AI / agent. If a commit-message buffer (e.g. `.git/COMMIT_EDITMSG`), template, or hook contains such a trailer, strip it before running `git commit`. Always commit via terminal with an explicit HEREDOC message you authored — never accept an auto-injected one.
+Commits authored on the user's behalf must show only the user as author and contain **no `Co-authored-by:` / `Co-Authored-By:` trailer** attributing Cursor, Claude, Copilot, or any other AI / agent. Human co-author trailers (real people) are fine — only AI / agent ones are forbidden.
+
+**Background — Cursor agent runtime caveat.** When `CURSOR_AGENT=1` is set, both `git commit` and `git commit --amend` are intercepted at the app layer and a `Co-authored-by: Cursor <cursoragent@cursor.com>` trailer is appended **after** the message reaches git — HEREDOC `-m`, `-F file`, and `--cleanup=verbatim` do not prevent it. There is no local-config or hook fix; the only way to produce a trailer-free commit is to rewrite it via plumbing before pushing. `git commit-tree` is not intercepted, so its output is byte-exact.
+
+**Required workflow when committing as an agent (works in all environments):**
+
+1. Stage and commit normally with a HEREDOC `-m` message you authored.
+
+2. Scan `HEAD` with an **anchored** regex — body prose is allowed to mention the trailer name; only standalone trailer lines count:
+   ```bash
+   git log -1 --pretty=format:"%B" \
+     | grep -E '^Co-[Aa]uthored-[Bb]y:.*<(cursoragent@cursor\.com|noreply@anthropic\.com)>$'
+   ```
+
+3. If any line matches, rewrite the commit via plumbing **before pushing**:
+   ```bash
+   PARENT=$(git rev-parse HEAD^)
+   TREE=$(git rev-parse HEAD^{tree})
+   CLEAN=$(git log -1 --pretty=format:"%B" \
+     | sed -E '/^Co-[Aa]uthored-[Bb]y:.*<(cursoragent@cursor\.com|noreply@anthropic\.com)>$/d')
+   NEW=$(printf '%s\n' "$CLEAN" | git commit-tree "$TREE" -p "$PARENT")
+   git update-ref HEAD "$NEW"
+   ```
+
+4. Re-run the anchored scan from step 2 — `HEAD` must be clean.
+
+5. `git push`.
+
+Never push a commit whose `HEAD` message still contains an AI co-author trailer. Dirty commits left in the reflog from a corrected attempt are harmless (unreachable, ~90-day expiry); only run `git reflog expire ... && git gc` if explicitly asked.
 
 ## Agent skills
 
