@@ -101,13 +101,24 @@ class PdfGenerator {
 
   /// Compress images on the main thread before handing paths to the isolate.
   /// flutter_image_compress requires platform channels, unavailable in isolates.
+  ///
+  /// [onCompressionProgress] is called after each image with 1-based [done] and [total].
+  /// [isCancelled] is polled before each image; if it returns true the loop stops
+  /// immediately and a [StateError] is thrown — no isolate will be spawned.
   static Future<List<String>> _compressImages(
     List<String> paths,
     String destDir,
-    PdfQuality quality,
-  ) async {
+    PdfQuality quality, {
+    void Function(int done, int total)? onCompressionProgress,
+    bool Function()? isCancelled,
+  }) async {
     final result = <String>[];
-    for (final path in paths) {
+    final total = paths.length;
+    for (var i = 0; i < total; i++) {
+      if (isCancelled != null && isCancelled()) {
+        throw StateError('PDF generation cancelled');
+      }
+      final path = paths[i];
       final fileName = path.split('/').last;
       final outPath = '$destDir/_compressed_tmp_$fileName';
       final compressed = await FlutterImageCompress.compressAndGetFile(
@@ -118,6 +129,7 @@ class PdfGenerator {
         minHeight: quality.minDimension,
       );
       result.add(compressed?.path ?? path);
+      onCompressionProgress?.call(i + 1, total);
     }
     return result;
   }
@@ -126,12 +138,21 @@ class PdfGenerator {
   /// isolate that builds and writes the PDF. Temp compressed files are deleted
   /// inside the isolate once the PDF is written.
   ///
+  /// [onCompressionProgress] is called after each image during the Compression
+  /// Phase with 1-based [done] and total image count. Not called for [PdfQuality.max].
+  ///
+  /// [isCancelled] is polled between images during compression. If it returns
+  /// true, compression stops immediately and this method throws before spawning
+  /// the isolate.
+  ///
   /// Returns a [CancellableIsolate] so the caller can kill it
   /// if the user dismisses the loading overlay.
   static Future<CancellableIsolate<String>> generate({
     required List<String> imagePaths,
     required PdfQuality quality,
     required String outputDir,
+    void Function(int done, int total)? onCompressionProgress,
+    bool Function()? isCancelled,
   }) async {
     final pdfFilename = buildPdfFilename(quality);
     final outputPath = '$outputDir/${AppConstants.pdfSubDir}/$pdfFilename';
@@ -142,7 +163,13 @@ class PdfGenerator {
 
     // Compress on the main thread; isolate receives already-compressed paths.
     final inputPaths = quality.isCompressed
-        ? await _compressImages(imagePaths, outputDir, quality)
+        ? await _compressImages(
+            imagePaths,
+            outputDir,
+            quality,
+            onCompressionProgress: onCompressionProgress,
+            isCancelled: isCancelled,
+          )
         : imagePaths;
     final tempPaths = inputPaths
         .where((p) => p.contains('_compressed_tmp_'))
