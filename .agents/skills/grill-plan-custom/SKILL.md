@@ -1,5 +1,5 @@
 ---
-name: grill-plan
+name: grill-plan-custom
 description: Interview the user relentlessly about an implementation plan in plans/{plan_name} until reaching shared understanding for every todo, resolving each branch of the decision tree.
 ---
 Read the implementation plan from `plans/{plan_name}`. Identify parts/todos of implementation and their implemenation details given. Go over each and every aspect (each todo) of the implementation plan chronologically and confirm internal technical details from the user. After Details are confirmed regarding a part or todo, Explain each step and its internals(1. current situation or scanario, 2. root causes, 3. architecture fixes or changes, 4. summary of code changes or fixes, 5. Steps of architecture and code changes(if required), 6. Other (if required).) that it will take in order to complete that Todo (i want question to be written in a formatted manner)

@@ -1,0 +1,32 @@
+# Domain Glossary
+
+## Scan
+A document consisting of one or more ordered page images captured by the device camera. Identified by a UUID. Stored on-disk under `file_system/<scanId>/` and tracked in Supabase.
+
+## Page
+A single scanned image belonging to a Scan. Stored as a JPEG file. Pages have an explicit order (`pageNamesInOrder`).
+
+## PDF Quality
+A four-level user-facing preset controlling how a Scan is compressed before PDF export. Ordered from smallest file to highest fidelity:
+- **Min** — JPEG quality 35, max dimension 800 px
+- **Low** — JPEG quality 55, max dimension 1000 px
+- **High** — JPEG quality 75, max dimension 1400 px
+- **Max** — original bytes, no downsampling
+
+## Save PDF Flow
+The operation initiated from the Edit Scan page. Compresses pages to the chosen PDF Quality, assembles a PDF, writes it to disk, and persists the scan record. Cancellable by the user.
+
+## Share PDF Flow
+The operation initiated from the Scan Detail page. The user picks a PDF Quality; if a PDF at that quality already exists it is shared immediately, otherwise a new PDF is generated then shared via the system share sheet. Cancellable by the user.
+
+## PDF Generation Overlay
+A non-dismissible full-screen dialog shown during both the Save PDF Flow and the Share PDF Flow. Displays a reactive status message reflecting the current phase of generation, and provides a Cancel button. The user cannot navigate away while it is visible.
+
+## PDF Generation — Compression Phase
+The first phase of PDF generation. Runs on the main thread. Each page image is compressed to the target PDF Quality using `flutter_image_compress`. Reports per-image progress (e.g. "Compressing images (3 / 12)").
+
+## PDF Generation — Assembly Phase
+The second phase of PDF generation. Runs in a cancellable background isolate. Assembles compressed (or original) images into a PDF document and writes it to disk. Shows a static status ("Generating PDF…") with no per-page progress.
+
+## Cancellable Isolate
+A handle to a background isolate used for the Assembly Phase. Can be killed immediately by the caller (e.g. when the user taps Cancel), completing the associated future with a cancellation failure.
