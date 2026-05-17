@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:isolate';
 
+import 'package:flutter/foundation.dart';
+
 /// Result wrapper for cancellable isolate work.
 class IsolateResult<T> {
   final T? data;
@@ -14,17 +16,24 @@ class IsolateResult<T> {
 
 /// A handle to a running isolate that can be killed.
 class CancellableIsolate<T> {
-  final Isolate _isolate;
+  final Isolate? _isolate;
   final Completer<IsolateResult<T>> _completer;
 
   CancellableIsolate._(this._isolate, this._completer);
+
+  /// Test-only handle that wraps a [Completer] without spawning a real isolate.
+  /// Used by widget tests to control completion/cancellation timing.
+  @visibleForTesting
+  CancellableIsolate.forTesting(Completer<IsolateResult<T>> completer)
+      : _isolate = null,
+        _completer = completer;
 
   /// Await the isolate's result.
   Future<IsolateResult<T>> get result => _completer.future;
 
   /// Kill the isolate immediately. The future completes with a failure.
   void cancel() {
-    _isolate.kill(priority: Isolate.immediate);
+    _isolate?.kill(priority: Isolate.immediate);
     if (!_completer.isCompleted) {
       _completer.complete(const IsolateResult.failure('Cancelled by user'));
     }
