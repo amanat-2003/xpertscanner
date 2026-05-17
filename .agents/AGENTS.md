@@ -13,7 +13,7 @@ This directory contains the autonomous agent infrastructure for xpertscanner.
 │   ├── once.sh           # Entry point — run this to invoke Ralph
 │   ├── all_issues.sh     # Loop variant — clears the whole AFK backlog
 │   └── prompt.md         # Ralph's system instructions
-└── skills/               # Local copies of installed agent skills
+└── skills/               # Canonical home of every agent skill (mirrored into .claude/skills/ via symlinks)
 ```
 
 Issues and PRDs live on **GitHub Issues**, not locally. See `docs/agents/issue-tracker.md`.
@@ -93,6 +93,25 @@ No sync script needed — symlinks are transparent.
 ## CONTEXT.md — domain glossary
 
 `.agents/CONTEXT.md` is the canonical domain glossary. Updated by the `/grill-with-docs` skill as terms are resolved. Do not add implementation details here — glossary only.
+
+---
+
+## skills/ — symlinked into .claude/skills/
+
+Every agent skill lives canonically under `.agents/skills/<name>/SKILL.md`. The corresponding entry under `.claude/skills/<name>` is a symlink pointing back at it. Edit the file under `.agents/skills/`; Claude Code, Cursor, and any other tool reading from `.claude/skills/` sees the change immediately.
+
+To add a new skill that should be available to both tools:
+
+```bash
+mkdir -p .agents/skills/<name>
+# author .agents/skills/<name>/SKILL.md ...
+ln -s ../../.agents/skills/<name> .claude/skills/<name>
+```
+
+Invariants (verified with `comm -3 <(ls .agents/skills | sort) <(ls .claude/skills | sort)` — output should be empty):
+
+- Every directory in `.agents/skills/` has a matching symlink in `.claude/skills/`.
+- Every entry in `.claude/skills/` is a symlink (no real duplicate dirs).
 
 ---
 
