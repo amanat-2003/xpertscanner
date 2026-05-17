@@ -86,3 +86,17 @@ Here is the condensed, token-optimized version of your rules. It retains every s
 * **Widget Extraction:** Extract UI components into `StatelessWidget` classes rather than helper methods.
 * **Pure Build Methods:** Keep `build()` functions strictly pure (return UI only; zero API calls or state mutations).
 * **Documentation & Linting:** Enable `flutter_lints`. Write minimal code with meaningful comments explaining the *why* (flow/logic), not just the *what*.
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in GitHub Issues. Skills use the `gh` CLI to read and write. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Labels follow the canonical five-role vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout: `.agents/CONTEXT.md` documents the domain model. Architectural decisions live in `docs/adr/`. See `docs/agents/domain.md`.

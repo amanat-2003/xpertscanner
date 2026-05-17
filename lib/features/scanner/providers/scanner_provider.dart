@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter_image_compress/flutter_image_compress.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/file_utils.dart';
 import '../../../core/utils/isolate_helper.dart';
@@ -54,6 +53,11 @@ class ScannerProvider extends ChangeNotifier {
 
   /// Handle to a running PDF isolate (for cancellation).
   CancellableIsolate<String>? _pdfIsolate;
+
+  /// Set by [cancelPdfGeneration]; polled during compression to stop early.
+  bool _cancelRequested = false;
+
+  bool get wasCancelled => _cancelRequested;
 
   // ── Actions ──
 
@@ -183,31 +187,32 @@ class ScannerProvider extends ChangeNotifier {
   /// Edit    → returns `{'updatedScan': ScanModel}` for the caller to pass to
   /// [LibraryProvider.updateScan] (single DB write — not done here).
   /// Returns null if cancelled or failed.
-  Future<Map<String, dynamic>?> saveScan(PdfQuality quality) async {
+  ///
+  /// [onStatusUpdate] receives human-readable progress strings during
+  /// compression ("Compressing images (1 / N)") and assembly ("Generating PDF…").
+  Future<Map<String, dynamic>?> saveScan(
+    PdfQuality quality, {
+    void Function(String status)? onStatusUpdate,
+  }) async {
     if (_imagePaths.isEmpty) return null;
 
     _isLoading = true;
+    _cancelRequested = false;
     _error = null;
     notifyListeners();
 
     try {
       final isEdit = _editingScan != null;
       final workspace = await _prepareSaveWorkspace(isEdit);
-      final pdfInputPaths = await _resolvePdfInputPaths(
-        workspace.finalImagePaths,
-        workspace.destPath,
-        quality,
-      );
-
       final result = await _runSavePdfIsolate(
-        pdfInputPaths,
+        workspace.finalImagePaths,
         quality,
         workspace.destPath,
+        onStatusUpdate: onStatusUpdate,
       );
-      await _deleteCompressedTempFiles(pdfInputPaths, quality);
 
       if (!result.isSuccess) {
-        _error = result.error;
+        if (!_cancelRequested) _error = result.error;
         _isLoading = false;
         notifyListeners();
         return null;
@@ -237,7 +242,7 @@ class ScannerProvider extends ChangeNotifier {
         pdfFilename,
       );
     } catch (e) {
-      _error = e.toString();
+      if (!_cancelRequested) _error = e.toString();
       _isLoading = false;
       notifyListeners();
       return null;
@@ -283,39 +288,23 @@ class ScannerProvider extends ChangeNotifier {
     );
   }
 
-  /// flutter_image_compress requires platform channels (no isolate).
-  Future<List<String>> _resolvePdfInputPaths(
-    List<String> finalImagePaths,
-    String destPath,
-    PdfQuality quality,
-  ) async {
-    if (!quality.isCompressed) return finalImagePaths;
-    return _compressImages(finalImagePaths, destPath, quality);
-  }
-
-  Future<void> _deleteCompressedTempFiles(
-    List<String> pdfInputPaths,
-    PdfQuality quality,
-  ) async {
-    if (!quality.isCompressed) return;
-    for (final p in pdfInputPaths) {
-      if (p.contains('_compressed_tmp')) {
-        final f = File(p);
-        if (f.existsSync()) await f.delete();
-      }
-    }
-  }
-
   Future<IsolateResult<String>> _runSavePdfIsolate(
     List<String> pdfInputPaths,
     PdfQuality quality,
-    String destPath,
-  ) async {
+    String destPath, {
+    void Function(String status)? onStatusUpdate,
+  }) async {
     _pdfIsolate = await PdfGenerator.generate(
       imagePaths: pdfInputPaths,
       quality: quality,
       outputDir: destPath,
+      onCompressionProgress: onStatusUpdate == null
+          ? null
+          : (done, total) =>
+              onStatusUpdate('Compressing images ($done / $total)'),
+      isCancelled: () => _cancelRequested,
     );
+    onStatusUpdate?.call('Generating PDF…');
     return _pdfIsolate!.result;
   }
 
@@ -393,34 +382,11 @@ class ScannerProvider extends ChangeNotifier {
 
   /// Cancel an in-progress PDF generation.
   void cancelPdfGeneration() {
+    _cancelRequested = true;
     _pdfIsolate?.cancel();
     _pdfIsolate = null;
     _isLoading = false;
     notifyListeners();
-  }
-
-  /// Compress images before PDF generation. Runs on the main thread since
-  /// flutter_image_compress relies on platform channels (no isolate support).
-  /// Quality + min-dimension are derived from the [PdfQuality] enum.
-  Future<List<String>> _compressImages(
-    List<String> paths,
-    String destDir,
-    PdfQuality quality,
-  ) async {
-    final compressed = <String>[];
-    for (final path in paths) {
-      final fileName = path.split('/').last;
-      final outPath = '$destDir/_compressed_tmp_$fileName';
-      final result = await FlutterImageCompress.compressAndGetFile(
-        path,
-        outPath,
-        quality: quality.jpegQuality,
-        minWidth: quality.minDimension,
-        minHeight: quality.minDimension,
-      );
-      compressed.add(result?.path ?? path);
-    }
-    return compressed;
   }
 
   void _resetState() {
