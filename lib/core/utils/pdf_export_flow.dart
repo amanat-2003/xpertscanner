@@ -184,6 +184,25 @@ class PdfExportFlow {
     if (filename.contains('_compressed_high')) return PdfQuality.high;
     return null;
   }
+
+  /// Sanitise a user-facing Scan name into a filesystem-safe basename for
+  /// the system save dialog's pre-filled filename field. Strips the
+  /// Windows/cross-platform illegal characters (`/`, `:`, `*`, `?`, `"`,
+  /// `<`, `>`, `|`, control chars), collapsing each run into a single `_`.
+  /// Trims leading/trailing spaces and dots, caps the result at 200
+  /// Unicode codepoints (so a surrogate pair near the boundary is never
+  /// split), and returns `"Scan"` when the input sanitises to empty.
+  static String sanitizeFilenameForSave(String input) {
+    final illegalRun = RegExp(r'[\/\:\*\?"<>\|\x00-\x1F\x7F]+');
+    var s = input.replaceAll(illegalRun, '_');
+    s = s.replaceAll(RegExp(r'^[\s\.]+|[\s\.]+$'), '');
+    final runes = s.runes.toList();
+    if (runes.length > 200) {
+      s = String.fromCharCodes(runes.take(200));
+    }
+    if (s.isEmpty) return 'Scan';
+    return s;
+  }
 }
 
 class _ShareQualitySheet extends StatefulWidget {

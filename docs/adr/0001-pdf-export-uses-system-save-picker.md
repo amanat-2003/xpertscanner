@@ -1,0 +1,3 @@
+# PDF export to device uses the system save picker
+
+When the user saves a Scan's PDF to their device, we present the OS save picker (`UIDocumentPickerViewController` on iOS, Storage Access Framework's `ACTION_CREATE_DOCUMENT` on Android) rather than writing to a fixed app-managed folder, because the picker requires zero runtime permissions, gives an identical "pick where to save" UX on both platforms, and matches the mental model users already have from Files / Drive / Dropbox; we chose the `file_picker` package over hand-rolled channels and over alternatives like `share_plus` (a share sheet is not a save dialog) in anticipation of future import-from-device features that will reuse the same plugin's `pickFiles` API.
