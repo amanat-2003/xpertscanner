@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# pre-push: refuse to push commits that contain an AI co-author trailer.
+#
+# Policy lives in .agents/AI_GUIDELINES.md §6. Activate this hook with:
+#
+#   git config core.hooksPath .githooks
+#
+# The hook receives, on stdin, one line per ref being pushed:
+#
+#   <local_ref> SP <local_sha> SP <remote_ref> SP <remote_sha> LF
+#
+# For each ref, it scans the messages of the commits being introduced and
+# fails (exit 1) if any commit body contains a standalone `Co-authored-by:`
+# trailer for a known AI agent email. Add new emails to TRAILER_REGEX below
+# if a new agent runtime starts injecting them.
+
+set -u
+
+TRAILER_REGEX='^Co-[Aa]uthored-[Bb]y:.*<(cursoragent@cursor\.com|noreply@anthropic\.com)>$'
+ZERO_SHA='0000000000000000000000000000000000000000'
+
+fail=0
+while IFS=' ' read -r local_ref local_sha remote_ref remote_sha; do
+  # Skip refs being deleted (push --delete sets local_sha to all-zero)
+  if [ "$local_sha" = "$ZERO_SHA" ]; then
+    continue
+  fi
+
+  # Determine the range of commits being pushed
+  if [ "$remote_sha" = "$ZERO_SHA" ]; then
+    # New branch on the remote — scan commits not yet on any remote ref
+    bodies=$(git log "$local_sha" --not --remotes --pretty=format:"%H%x1f%B%x1e" 2>/dev/null || true)
+  else
+    bodies=$(git log "$remote_sha..$local_sha" --pretty=format:"%H%x1f%B%x1e" 2>/dev/null || true)
+  fi
+
+  # Empty range (e.g. force-push to same SHA) — nothing to check
+  if [ -z "$bodies" ]; then
+    continue
+  fi
+
+  # Walk each commit; split on RS (\x1e)
+  IFS=$'\x1e'
+  for entry in $bodies; do
+    [ -z "$entry" ] && continue
+    sha="${entry%%$'\x1f'*}"
+    body="${entry#*$'\x1f'}"
+    if printf '%s\n' "$body" | grep -E "$TRAILER_REGEX" >/dev/null; then
+      printf 'pre-push: AI co-author trailer in commit %s (push to %s blocked)\n' \
+        "${sha:0:12}" "$remote_ref" >&2
+      printf '%s\n' "$body" | grep -E "$TRAILER_REGEX" | sed 's/^/           /' >&2
+      fail=1
+    fi
+  done
+  unset IFS
+done
+
+if [ "$fail" -ne 0 ]; then
+  printf '\npre-push: aborting. See .agents/AI_GUIDELINES.md §6.\n' >&2
+  printf '          Fix by amending the offending commit with `env -u CURSOR_AGENT git commit --amend`\n' >&2
+  printf '          (or an interactive rebase for older commits), then retry the push.\n' >&2
+  exit 1
+fi
+
+exit 0
