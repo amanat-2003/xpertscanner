@@ -19,6 +19,9 @@ The operation initiated from the Edit Scan page. Compresses pages to the chosen 
 ## Share PDF Flow
 The operation initiated from either the Scan Detail page's action bar or any scan More menu (Library card, Finder long-press, Scan Detail). The user picks a PDF Quality; if a PDF at that quality already exists it is shared immediately, otherwise a new PDF is generated then shared via the system share sheet. Cancellable by the user.
 
+## Save PDF to Device Flow
+The operation initiated from any scan More menu (Library card, Finder long-press, Scan Detail) via the "Save PDF to device" entry. Runs the same picker → reuse-or-generate pipeline as the Share PDF Flow, then presents the OS save picker (UIDocumentPickerViewController on iOS, ACTION_CREATE_DOCUMENT on Android) with the Scan's name pre-filled and sanitised as the suggested filename. The user picks the destination folder and may edit the filename before confirming. No runtime permissions are requested. Cancellable by the user — cancelling the save dialog after a regeneration keeps the new PDF cached as the Scan's current PDF.
+
 ## PDF Generation Overlay
 A non-dismissible full-screen dialog shown during both the Save PDF Flow and the Share PDF Flow. Displays a reactive status message reflecting the current phase of generation, and provides a Cancel button. The user cannot navigate away while it is visible.
 

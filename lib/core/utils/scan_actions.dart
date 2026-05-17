@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
@@ -39,6 +42,41 @@ class ScanActions {
     try {
       HapticFeedback.lightImpact();
       await Share.shareXFiles([XFile(path)]);
+    } catch (e) {
+      if (context.mounted) ErrorHandler.handle(context, e);
+    }
+  }
+
+  // ── Save PDF to device ──
+  /// Runs the shared [PdfExportFlow.prepare] pipeline to obtain a PDF at
+  /// the user-selected quality, then presents the OS save picker
+  /// (UIDocumentPickerViewController on iOS, ACTION_CREATE_DOCUMENT on
+  /// Android) via `file_picker`. The picker's filename field is pre-filled
+  /// with `<sanitisedScanName>.pdf` so the user can rename and choose a
+  /// folder before confirming. The overlay is always dismissed before the
+  /// save dialog opens — they never overlap. A fresh PDF generated during
+  /// this invocation stays cached as the Scan's current `pdfFilename`
+  /// even if the save dialog is then cancelled.
+  static Future<void> savePdfToDevice(
+    BuildContext context,
+    ScanModel scan,
+  ) async {
+    final path = await PdfExportFlow.prepare(context, scan);
+    if (path == null || !context.mounted) return;
+
+    try {
+      final bytes = await File(path).readAsBytes();
+      if (!context.mounted) return;
+      final fileName =
+          '${PdfExportFlow.sanitizeFilenameForSave(scan.scanName)}.pdf';
+      final savedPath = await FilePicker.saveFile(
+        dialogTitle: 'Save PDF to device',
+        fileName: fileName,
+        bytes: bytes,
+      );
+      if (savedPath == null || !context.mounted) return;
+      HapticFeedback.lightImpact();
+      SnackbarUtils.showSuccess(context, 'Saved to device');
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
@@ -132,6 +170,7 @@ class ScanActions {
     ScanMoreBottomSheet.show(
       context,
       onSharePdf: () => sharePdf(context, scan),
+      onSavePdfToDevice: () => savePdfToDevice(context, scan),
       onSaveToGallery: () => saveImagesToGallery(context, scan),
       onEditScan: () => edit(context, scan),
       onRename: () => rename(context, scan),
