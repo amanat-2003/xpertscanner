@@ -54,6 +54,10 @@ If the task is complete, move the issue file to `.agents/issues/done/`.
 
 If the task is not complete, add a note to the issue file with what was done.
 
+# SYNC GITHUB
+
+After completing and moving an issue to `done/`, run `/sync-github` to close the corresponding GitHub issue and close any parent PRD issues whose children are all done.
+
 # FINAL RULES
 
 ONLY WORK ON A SINGLE TASK.
