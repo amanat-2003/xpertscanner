@@ -10,6 +10,7 @@ import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/file_utils.dart';
+import '../../../core/utils/isolate_helper.dart';
 import '../../../core/utils/pdf_generator.dart';
 import '../../../core/utils/scan_actions.dart';
 import '../../../core/utils/snackbar_utils.dart';
@@ -18,6 +19,7 @@ import '../../../core/widgets/bouncy_tap_button.dart';
 import '../../../core/widgets/drag_handle.dart';
 import '../../../core/widgets/glass_container.dart';
 import '../../../core/widgets/page_indicator.dart';
+import '../../../core/widgets/pdf_loading_overlay.dart';
 import '../../../core/widgets/pdf_quality_slider.dart';
 import '../../../core/widgets/rename_dialog.dart';
 import '../models/scan_model.dart';
@@ -35,23 +37,35 @@ class ScanDetailPage extends StatefulWidget {
 
 class _ScanDetailPageState extends State<ScanDetailPage> {
   late final PageController _pageController;
+  late final ValueNotifier<String> _shareStatusNotifier;
   late ScanModel _currentScan;
   int _currentPage = 0;
   String? _scanDirPath;
-  bool _isSharingPdf = false;
+  CancellableIsolate<String>? _shareIsolate;
+  bool _shareCancelled = false;
 
   @override
   void initState() {
     super.initState();
     _currentScan = widget.scan;
     _pageController = PageController();
+    _shareStatusNotifier = ValueNotifier('Generating PDF...');
     _resolvePath();
   }
 
   @override
   void dispose() {
     _pageController.dispose();
+    _shareCancelled = true;
+    _shareIsolate?.cancel();
+    _shareStatusNotifier.dispose();
     super.dispose();
+  }
+
+  void _cancelSharePdf() {
+    _shareCancelled = true;
+    _shareIsolate?.cancel();
+    _shareIsolate = null;
   }
 
   Future<void> _resolvePath() async {
@@ -103,20 +117,61 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
   Future<void> _doSharePdf(PdfQuality quality) async {
     if (await _tryShareExistingPdf(quality)) return;
 
-    setState(() => _isSharingPdf = true);
+    if (!mounted) return;
+    _shareCancelled = false;
+    _shareStatusNotifier.value = 'Generating PDF...';
+
+    PdfLoadingOverlay.show(
+      context,
+      onCancel: _cancelSharePdf,
+      statusNotifier: _shareStatusNotifier,
+    );
+
     try {
-      final newPath = await _generateNewPdf(quality);
-      if (!mounted) return;
+      final scanDir = _scanDirPath!;
+      final imagePaths = _currentScan.pageNamesInOrder
+          .map((n) => '$scanDir/$n')
+          .toList();
 
+      _shareIsolate = await PdfGenerator.generate(
+        imagePaths: imagePaths,
+        quality: quality,
+        outputDir: scanDir,
+        onCompressionProgress: (done, total) =>
+            _shareStatusNotifier.value = 'Compressing images ($done / $total)',
+        isCancelled: () => _shareCancelled,
+      );
+
+      if (_shareCancelled || !mounted) {
+        _shareIsolate?.cancel();
+        _shareIsolate = null;
+        return;
+      }
+      _shareStatusNotifier.value = 'Generating PDF…';
+
+      final result = await _shareIsolate!.result;
+      _shareIsolate = null;
+
+      if (_shareCancelled || !mounted) return;
+
+      Navigator.pop(context); // dismiss overlay
+
+      if (!result.isSuccess) {
+        if (mounted) ErrorHandler.handle(context, Exception(result.error));
+        return;
+      }
+
+      final newPath = result.data!;
       await _deleteOldPdfAndUpdateScanWithNewPdf(newPath);
-
       if (!mounted) return;
       HapticFeedback.lightImpact();
       await Share.shareXFiles([XFile(newPath)]);
     } catch (e) {
-      if (mounted) ErrorHandler.handle(context, e);
-    } finally {
-      if (mounted) setState(() => _isSharingPdf = false);
+      if (_shareCancelled) return; // overlay already dismissed by cancel button
+      if (mounted) {
+        Navigator.pop(context); // dismiss overlay on error
+        ErrorHandler.handle(context, e);
+      }
     }
   }
 
@@ -131,23 +186,6 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
       }
     }
     return false;
-  }
-
-  Future<String> _generateNewPdf(PdfQuality quality) async {
-    final scanDir = _scanDirPath!;
-    final imagePaths = _currentScan.pageNamesInOrder
-        .map((n) => '$scanDir/$n')
-        .toList();
-
-    final isolate = await PdfGenerator.generate(
-      imagePaths: imagePaths,
-      quality: quality,
-      outputDir: scanDir,
-    );
-    final result = await isolate.result;
-    if (!result.isSuccess) throw Exception(result.error);
-
-    return result.data!;
   }
 
   Future<void> _deleteOldPdfAndUpdateScanWithNewPdf(String newPath) async {
@@ -268,7 +306,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                       children: [
                         Expanded(
                           child: BouncyTap(
-                            onTap: (_isSharingPdf || _scanDirPath == null)
+                            onTap: _scanDirPath == null
                                 ? null
                                 : _showSharePdfSheet,
                             child: Container(
@@ -277,55 +315,41 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                                 border: Border.all(color: accentColor),
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: _isSharingPdf
-                                  ? Center(
-                                      child: SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        LucideIcons.share2,
+                                        size: 18,
+                                        color: accentColor,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'Share PDF',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
                                           color: accentColor,
                                         ),
                                       ),
-                                    )
-                                  : Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            Icon(
-                                              LucideIcons.share2,
-                                              size: 18,
-                                              color: accentColor,
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              'Share PDF',
-                                              style: TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w600,
-                                                color: accentColor,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          _qualityFromFilename(
-                                                _currentScan.pdfFilename,
-                                              )?.label ??
-                                              'Default · High',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            color: accentColor.withValues(
-                                              alpha: 0.65,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _qualityFromFilename(
+                                          _currentScan.pdfFilename,
+                                        )?.label ??
+                                        'Default · High',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: accentColor.withValues(alpha: 0.65),
                                     ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
