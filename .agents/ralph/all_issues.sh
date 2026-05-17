@@ -5,6 +5,33 @@ SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 ISSUES_DIR="$SCRIPT_DIR/../issues"
 DONE_DIR="$ISSUES_DIR/done"
 
+# Prompt once for which AI CLI to drive every iteration. Defaults to claude.
+echo "Which AI agent should run this task?"
+echo "  1) claude"
+echo "  2) cursor"
+read -r -p "Choice [1]: " choice
+choice="${choice:-1}"
+
+case "$choice" in
+  1|claude)
+    AI_CLI="claude"
+    AI_ARGS=(--permission-mode auto)
+    ;;
+  2|cursor)
+    AI_CLI="cursor-agent"
+    AI_ARGS=(-p --force)
+    ;;
+  *)
+    echo "Invalid choice: '$choice'. Expected 1, 2, claude, or cursor." >&2
+    exit 1
+    ;;
+esac
+
+if ! command -v "$AI_CLI" >/dev/null 2>&1; then
+  echo "Error: '$AI_CLI' is not installed or not on PATH." >&2
+  exit 1
+fi
+
 # Record the branch we started on and create a safety branch for all work.
 BASE_BRANCH=$(git -C "$SCRIPT_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null)
 if [ -z "$BASE_BRANCH" ] || [ "$BASE_BRANCH" = "HEAD" ]; then
@@ -49,7 +76,7 @@ while true; do
   commits=$(git -C "$SCRIPT_DIR" log -n 5 --format="%H%n%ad%n%B --- " --date=short 2>/dev/null || echo "No commits found")
   prompt=$(cat "$SCRIPT_DIR/prompt.md" 2>/dev/null || echo "No prompt instructions found")
 
-  output=$(claude --permission-mode auto \
+  output=$("$AI_CLI" "${AI_ARGS[@]}" \
 "Previous commits:
 $commits
 
