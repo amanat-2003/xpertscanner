@@ -1,83 +1,65 @@
 ---
 name: sync-github
-description: Sync local .agents/issues and .agents/prd status to GitHub Issues. Closes GitHub issues whose files have moved to done/, verifies open issues are still open, and closes parent PRD issues when all their children are done. Use after completing issues or anytime you want GitHub to reflect local agent state.
+description: Walk GitHub Issues for parent PRDs whose children are all closed, and close those parents with a summary comment. Use after completing AFK issues to keep PRD parents in sync.
 ---
 
 # Sync GitHub Issues
 
-Keep GitHub Issues in sync with the local `.agents/issues/` and `.agents/prd/` state.
+Auto-close parent PRD issues whose children are all complete.
+
+GitHub is the only source of truth — this skill reads no local files. Parent ↔ child relationships are discovered via **GitHub's native cross-reference timeline events**. When any issue body or comment mentions another issue (either as `#N` or as a full URL), GitHub records a `cross-referenced` event on the mentioned issue's timeline. This skill walks those events to find each PRD's children.
 
 ## Steps
 
-### 1. Collect local state
-
-Run these commands to list both open and done issue files:
+### 1. List open PRDs
 
 ```bash
-ls .agents/issues/*.md 2>/dev/null
-ls .agents/issues/done/*.md 2>/dev/null
+gh issue list --state open --label "prd" --json number,title,url --limit 100
 ```
 
-For each file, extract:
-- **Issue number** from the filename (e.g., `7-foo.md` → `7`)
-- **GitHub URL** from the `**GitHub:**` field in the file body
+If none, print "No open PRDs — nothing to sync." and stop.
 
-### 2. Close completed issues
+### 2. For each PRD, find candidate children via timeline
 
-For each file in `.agents/issues/done/`:
-
-Check current state on GitHub:
 ```bash
-gh issue view <number> --json state --jq '.state'
+gh api "repos/<owner>/<repo>/issues/<prd-number>/timeline" --paginate \
+  --jq '[.[] | select(.event=="cross-referenced") | .source.issue | {number, state, url}] | unique_by(.number)'
 ```
 
-If `OPEN`, close it with a comment:
+This returns every issue that has ever cross-referenced the PRD (in its body or in any comment). Exclude the PRD itself if it appears.
+
+### 3. Verify each candidate is actually a declared child
+
+A cross-reference can come from a casual mention ("see also #9") rather than a declared parent. To avoid false positives, fetch each candidate's body and confirm it has a `## Parent` section that references the PRD by number (`#<prd-number>`) or URL:
+
 ```bash
-gh issue close <number> --comment "> *Closed by sync-github: implementation complete — issue file moved to \`.agents/issues/done/\`.*"
+gh issue view <candidate-number> --json body --jq '.body'
 ```
 
-If already `CLOSED`, skip silently.
+Match against a `## Parent` heading followed (on the next non-blank line) by `#<prd-number>` or the PRD URL. Skip candidates that don't match — they referenced the PRD casually, not as a parent.
 
-### 3. Verify open issues
+If after filtering no candidates remain, skip this PRD — it has no declared children yet.
 
-For each file in `.agents/issues/` (not in `done/`):
+### 4. Close PRDs whose children are all done
 
-Check current state on GitHub:
+For each PRD with at least one declared child:
+
+If **every** declared child has `state == "CLOSED"`, close the PRD with a summary comment listing the child issue numbers:
+
 ```bash
-gh issue view <number> --json state --jq '.state'
+gh issue close <prd-number> --comment "> *Closed by sync-github: all child issues (#<N>, #<N>, ...) are complete.*"
 ```
 
-If `CLOSED` unexpectedly, **do not reopen automatically**. Report the discrepancy and ask the user whether to reopen.
-
-### 4. Close parent PRD issues when all children are done
-
-Collect all unique parent issue URLs from `## Parent` sections across all issue files (both open and done).
-
-For each parent URL:
-1. Find all child issue files that reference this parent.
-2. Check whether **all** of those children are in `.agents/issues/done/`.
-3. If all children are done, check whether the parent GitHub issue is still open:
-   ```bash
-   gh issue view <parent-number> --json state --jq '.state'
-   ```
-4. If `OPEN`, close it with a summary comment listing the child issues:
-   ```bash
-   gh issue close <parent-number> --comment "> *Closed by sync-github: all child issues (#N, #N, ...) are complete.*"
-   ```
+Otherwise, skip — wait for the remaining children to finish.
 
 ### 5. Report
 
-Print a concise summary:
+Print a concise summary, for example:
 
 ```
 Sync complete.
 
-Closed:          #7, #6, #5, #4
-Already closed:  (none)
-Verified open:   (none)
-Parents closed:  #3
-
-Discrepancies:   (none)
+PRDs closed:     #9
+PRDs deferred:   #15 (3 of 5 children still open)
+PRDs no kids:    (none)
 ```
-
-If there are discrepancies (GitHub closed but local file not in done/, or vice versa), list them clearly so the user can decide what to do.

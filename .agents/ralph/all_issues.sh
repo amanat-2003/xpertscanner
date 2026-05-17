@@ -2,8 +2,6 @@
 # Resolve paths relative to this script's location, not the caller's CWD.
 # Safe to run from project root, .agents/, or anywhere else.
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-ISSUES_DIR="$SCRIPT_DIR/../issues"
-DONE_DIR="$ISSUES_DIR/done"
 
 # Prompt once for which AI CLI to drive every iteration. Defaults to claude.
 echo "Which AI agent should run this task?"
@@ -32,6 +30,21 @@ if ! command -v "$AI_CLI" >/dev/null 2>&1; then
   exit 1
 fi
 
+# GitHub Issues is the source of truth. Fail fast if gh isn't authenticated.
+if ! command -v gh >/dev/null 2>&1; then
+  echo "Error: 'gh' CLI is not installed. Install from https://cli.github.com/." >&2
+  exit 1
+fi
+if ! gh auth status >/dev/null 2>&1; then
+  echo "Error: 'gh' CLI is not authenticated. Run 'gh auth login' first." >&2
+  exit 1
+fi
+
+# Helper: count open AFK issues on GitHub.
+afk_count() {
+  gh issue list --state open --label "ready-for-agent" --json number --jq 'length' 2>/dev/null || echo "0"
+}
+
 # Record the branch we started on and create a safety branch for all work.
 BASE_BRANCH=$(git -C "$SCRIPT_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null)
 if [ -z "$BASE_BRANCH" ] || [ "$BASE_BRANCH" = "HEAD" ]; then
@@ -48,54 +61,49 @@ else
   git -C "$SCRIPT_DIR" checkout -b "$WORK_BRANCH"
 fi
 
-# Count open issues (excludes the done/ subdirectory)
-issue_count=$(ls "$ISSUES_DIR"/*.md 2>/dev/null | wc -l | tr -d ' ')
-
-if [ "$issue_count" -eq 0 ]; then
-  echo "No issues found in $ISSUES_DIR — nothing to do."
+initial=$(afk_count)
+if [ "$initial" = "0" ]; then
+  echo "No open 'ready-for-agent' issues on GitHub — nothing to do."
   git -C "$SCRIPT_DIR" checkout "$BASE_BRANCH"
   exit 0
 fi
 
-echo "Found $issue_count open issue(s). Starting loop..."
+echo "Found $initial open AFK issue(s) on GitHub. Starting loop..."
 run=0
 
 while true; do
-  remaining=$(ls "$ISSUES_DIR"/*.md 2>/dev/null | wc -l | tr -d ' ')
+  remaining=$(afk_count)
 
-  if [ "$remaining" -eq 0 ]; then
+  if [ "$remaining" = "0" ]; then
     echo "All issues complete after $run run(s)."
     break
   fi
 
   run=$((run + 1))
   echo ""
-  echo "=== Run $run ($remaining issue(s) remaining) ==="
+  echo "=== Run $run ($remaining AFK issue(s) remaining) ==="
 
-  issues=$(cat "$ISSUES_DIR"/*.md 2>/dev/null)
   commits=$(git -C "$SCRIPT_DIR" log -n 5 --format="%H%n%ad%n%B --- " --date=short 2>/dev/null || echo "No commits found")
   prompt=$(cat "$SCRIPT_DIR/prompt.md" 2>/dev/null || echo "No prompt instructions found")
 
+  # Issues are NOT pre-injected — the AI fetches them from GitHub per prompt.md.
   output=$("$AI_CLI" "${AI_ARGS[@]}" \
 "Previous commits:
 $commits
 
-Issues:
-$issues
-
 Instructions:
 $prompt" | tee /dev/tty)
 
-  # If Ralph found nothing actionable, stop to avoid an infinite loop.
+  # If the agent found nothing actionable, stop to avoid an infinite loop.
   if echo "$output" | grep -q "NO MORE TASKS"; then
-    echo "Ralph reports NO MORE TASKS — remaining issues may require human input."
+    echo "Agent reports NO MORE TASKS — remaining issues may require human input."
     break
   fi
 
-  # Re-check whether the done/ dir gained a new file this iteration.
-  new_remaining=$(ls "$ISSUES_DIR"/*.md 2>/dev/null | wc -l | tr -d ' ')
-  if [ "$new_remaining" -eq "$remaining" ]; then
-    echo "No issue was moved to done/ this run — stopping to avoid an infinite loop."
+  # Re-check whether the AFK count actually dropped this iteration.
+  new_remaining=$(afk_count)
+  if [ "$new_remaining" = "$remaining" ]; then
+    echo "AFK count did not drop this run — stopping to avoid an infinite loop."
     break
   fi
 done

@@ -9,14 +9,14 @@ This directory contains the autonomous agent infrastructure for xpertscanner.
 ├── AI_GUIDELINES.md      # Source of truth for all AI coding guidelines
 ├── CONTEXT.md            # Domain glossary (Scan, Page, PDF Quality, etc.)
 ├── AGENTS.md             # This file
-├── issues/               # Local mirrors of GitHub issues (ready-for-agent)
-│   └── done/             # Completed issues moved here after finishing
-├── prd/                  # Product Requirements Documents
 ├── ralph/                # Ralph: the autonomous AFK agent
 │   ├── once.sh           # Entry point — run this to invoke Ralph
+│   ├── all_issues.sh     # Loop variant — clears the whole AFK backlog
 │   └── prompt.md         # Ralph's system instructions
 └── skills/               # Local copies of installed agent skills
 ```
+
+Issues and PRDs live on **GitHub Issues**, not locally. See `docs/agents/issue-tracker.md`.
 
 ---
 
@@ -24,23 +24,24 @@ This directory contains the autonomous agent infrastructure for xpertscanner.
 
 ### What it does
 
-Invokes Claude Code with:
-- All open issue files from `.agents/issues/*.md`
+Invokes the chosen AI CLI (`claude` or `cursor-agent`) with:
 - The last 5 git commits (for context on recent work)
 - Ralph's prompt instructions from `ralph/prompt.md`
 
-Ralph picks the highest-priority **AFK** issue, works on it using `/tdd`, runs feedback loops, commits, and moves the issue file to `.agents/issues/done/`. It does exactly one task per run.
+Ralph fetches the open AFK backlog from GitHub itself (`gh issue list --label "ready-for-agent"`), picks the highest-priority issue, works on it using `/tdd`, runs feedback loops, commits, and closes the GitHub issue. It does exactly one task per run.
+
+`ralph/all_issues.sh` is the loop variant — it sets up a safety branch and runs the same flow until the AFK backlog is empty (or only HITL tasks remain).
 
 ### When to run
 
 Run `once.sh` when:
-- There are `ready-for-agent` issues in `.agents/issues/` you want autonomously implemented.
+- There are `ready-for-agent` issues on GitHub you want autonomously implemented.
 - You want a single task completed hands-off while you do something else.
 - You have a clean working tree (Ralph will commit — start from a clean state).
 
 Do **not** run it when:
 - There are uncommitted changes you care about (Ralph commits at the end).
-- All open issues are HITL — Ralph will output `NO MORE TASKS` and exit.
+- All open issues are HITL or `prd` — Ralph will print "nothing to do" and exit.
 
 ### Prerequisites
 
@@ -97,9 +98,17 @@ No sync script needed — symlinks are transparent.
 
 ## Issue lifecycle
 
+All issues live on **GitHub Issues**. There are no local issue files.
+
 ```
-.agents/issues/<number>-<slug>.md   ← open, ready for Ralph
-.agents/issues/done/<number>-<slug>.md   ← completed by Ralph
+PRD (label: prd)
+    └─ broken into ──► child issues (label: ready-for-agent or ready-for-human)
+                            └─ Ralph picks ──► implements ──► closes via gh issue close
+                                                                    └─ /sync-github ──► closes parent PRD when all children closed
 ```
 
-Issues are created by the `/to-issues` skill (writes locally + publishes to GitHub Issues). When Ralph completes a task it moves the local file to `done/` — close the corresponding GitHub issue manually.
+- **PRDs** are created by `/to-prd` with the `prd` label. They are parent containers, not directly implementable, so they are excluded from the AFK backlog.
+- **Child issues** are created by `/to-issues` from a PRD, with the `ready-for-agent` label (AFK) or `ready-for-human` label (HITL). Each child references its parent PRD by full GitHub URL in a `## Parent` section.
+- **Completion**: the agent closes the GitHub issue directly via `gh issue close`. `/sync-github` then closes the parent PRD if all its children are closed.
+
+See `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md`.

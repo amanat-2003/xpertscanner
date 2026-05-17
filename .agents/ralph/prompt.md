@@ -1,8 +1,16 @@
 # ISSUES
 
-Local issue files from `.agents/issues/` are provided at the start of context. Parse them to understand the open issues.
+**GitHub Issues** at https://github.com/amanat-2003/xpertscanner/issues is the only source of truth for AFK work. There are no local issue mirrors.
 
-You will work on the AFK issues only, not the HITL ones.
+List the open AFK backlog:
+
+```bash
+gh issue list --state open --label "ready-for-agent" --json number,title,url --limit 100
+```
+
+If `gh` is not authenticated, hard-fail with a clear message.
+
+You will work on the AFK issues only (label `ready-for-agent`). Do not work on issues with any other triage label (`ready-for-human`, `needs-info`, etc.). PRDs (label `prd`) are intentionally excluded — they are parent containers, not directly implementable; they're broken into children by `/to-issues`.
 
 You've also been passed a file containing the last few commits. Review these to understand what work has been done.
 
@@ -26,9 +34,17 @@ TL;DR – build a tiny, end-to-end slice of the feature first, then expand it ou
 4. Polish and quick wins
 5. Refactors
 
+Within the same priority tier, prefer the lower-numbered (older) issue. Skip any issue whose `## Blocked by` section references an issue that is still open.
+
 # EXPLORATION
 
-Explore the repo.
+Fetch the chosen issue's full body from GitHub, then explore the repo:
+
+```bash
+gh issue view <N> --json number,title,body,url,labels
+```
+
+The fetched GitHub body is the spec.
 
 # IMPLEMENTATION
 
@@ -50,13 +66,17 @@ Make a git commit. The commit message must:
 
 # THE ISSUE
 
-If the task is complete, move the issue file to `.agents/issues/done/`.
+If the task is complete, close the GitHub issue with a summary comment:
 
-If the task is not complete, add a note to the issue file with what was done.
+```bash
+gh issue close <N> --comment "> Closed by Ralph: implementation merged in <commit-sha>."
+```
+
+If the task is not complete, leave the GitHub issue open and post a progress comment describing what was done and what's left.
 
 # SYNC GITHUB
 
-After completing and moving an issue to `done/`, run `/sync-github` to close the corresponding GitHub issue and close any parent PRD issues whose children are all done.
+After closing the issue, run `/sync-github` to close any parent PRD whose children are all done.
 
 # FINAL RULES
 

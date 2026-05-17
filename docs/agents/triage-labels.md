@@ -11,6 +11,7 @@ The `triage` skill applies labels to move issues through a state machine. This p
 | `ready-for-agent` | Fully specified, self-contained; AI agent can pick up independently | Maintainer | Agent implements or human implements |
 | `ready-for-human` | Needs human implementation | Maintainer or agent | Human picks up and implements |
 | `wontfix` | Will not be actioned | Maintainer | Issue closed |
+| `prd` | Parent PRD container — broken into child issues by `/to-issues`; not directly implementable | `/to-prd` skill | Maintainer or agent runs `/to-issues` to create children; `/sync-github` closes the PRD when all children close |
 
 ## State Machine
 
@@ -38,6 +39,7 @@ gh issue edit <number> --remove-label "needs-triage" --add-label "ready-for-agen
 
 ## Conventions
 
-- **Only one of** `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` should be active at a time
-- Additional labels (e.g., `bug`, `feature`, `docs`) can coexist
-- If an issue is labeled `wontfix`, close it to keep the backlog clean
+- **Only one of** `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` should be active at a time on a non-PRD issue.
+- The `prd` label is **mutually exclusive** with all triage labels above. A PRD has only the `prd` label (plus optional kind labels like `enhancement`, `bug`). This keeps the AFK backlog (`gh issue list --label "ready-for-agent"`) clean — agents never accidentally try to implement a PRD.
+- Additional labels (e.g., `bug`, `feature`, `docs`) can coexist with any triage label or with `prd`.
+- If an issue is labeled `wontfix`, close it to keep the backlog clean.

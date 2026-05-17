@@ -51,14 +51,14 @@ Iterate until the user approves the breakdown.
 
 ### 5. Publish the issues to the issue tracker
 
-For each approved slice, publish a new issue to the issue tracker. Use the issue body template below. These issues are considered ready for AFK agents, so publish them with the correct triage label unless instructed otherwise.
+For each approved slice, publish a new issue to the issue tracker (GitHub Issues). Use the issue body template below. AFK children get the `ready-for-agent` label; HITL children get `ready-for-human`. **Do not** apply the `prd` label to children — that label is reserved for parent PRD issues.
 
-Publish issues in dependency order (blockers first) so you can reference real issue identifiers in the "Blocked by" field.
+Publish issues in dependency order (blockers first) so you can reference real issue identifiers in the "Blocked by" field. Do not write any local file — GitHub is the only source of truth.
 
 <issue-template>
 ## Parent
 
-A reference to the parent issue on the issue tracker (if the source was an existing issue, otherwise omit this section).
+A reference to the parent PRD on GitHub, either as `#<number>` shorthand or as a full URL (if the source was an existing PRD, otherwise omit this section). Both forms create a GitHub cross-reference on the parent's timeline, which is how `/sync-github` walks parent → children relationships.
 
 ## What to build
 

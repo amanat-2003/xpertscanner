@@ -30,22 +30,34 @@ if ! command -v "$AI_CLI" >/dev/null 2>&1; then
   exit 1
 fi
 
-# Fetch issues from .agents/issues/
-issues=$(cat "$SCRIPT_DIR/../issues/"*.md 2>/dev/null || echo "No issues found")
+# GitHub Issues is the source of truth. Fail fast if gh isn't authenticated.
+if ! command -v gh >/dev/null 2>&1; then
+  echo "Error: 'gh' CLI is not installed. Install from https://cli.github.com/." >&2
+  exit 1
+fi
+if ! gh auth status >/dev/null 2>&1; then
+  echo "Error: 'gh' CLI is not authenticated. Run 'gh auth login' first." >&2
+  exit 1
+fi
 
-# Fetch the last 5 git commits with specific formatting
+# Cheap pre-check: if the AFK backlog is empty, don't burn an AI call.
+afk_count=$(gh issue list --state open --label "ready-for-agent" --json number --jq 'length' 2>/dev/null || echo "0")
+if [ "$afk_count" = "0" ]; then
+  echo "No open 'ready-for-agent' issues on GitHub — nothing to do."
+  exit 0
+fi
+
+# Fetch the last 5 git commits with specific formatting (recent-work context).
 commits=$(git -C "$SCRIPT_DIR" log -n 5 --format="%H%n%ad%n%B --- " --date=short 2>/dev/null || echo "No commits found")
 
-# Read the base prompt instructions
+# Read the base prompt instructions (it tells the AI to fetch issues itself via gh).
 prompt=$(cat "$SCRIPT_DIR/prompt.md" 2>/dev/null || echo "No prompt instructions found")
 
-# Send the consolidated data to the chosen CLI
+# Send the consolidated data to the chosen CLI. Issues are NOT pre-injected —
+# the AI fetches them from GitHub per prompt.md.
 "$AI_CLI" "${AI_ARGS[@]}" \
 "Previous commits:
 $commits
-
-Issues:
-$issues
 
 Instructions:
 $prompt"
