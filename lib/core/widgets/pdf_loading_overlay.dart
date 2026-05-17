@@ -2,25 +2,34 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/bouncy_tap_button.dart';
-import '../../../../core/widgets/glass_container.dart';
+import '../theme/app_colors.dart';
+import 'bouncy_tap_button.dart';
+import 'glass_container.dart';
 
 /// Full-screen loading overlay shown during PDF generation.
 class PdfLoadingOverlay extends StatelessWidget {
   final VoidCallback onCancel;
+  final ValueNotifier<String>? statusNotifier;
 
-  const PdfLoadingOverlay({super.key, required this.onCancel});
+  const PdfLoadingOverlay({
+    super.key,
+    required this.onCancel,
+    this.statusNotifier,
+  });
 
   static Future<void> show(
     BuildContext context, {
     required VoidCallback onCancel,
+    ValueNotifier<String>? statusNotifier,
   }) {
     return showDialog(
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black.withValues(alpha: 0.6),
-      builder: (_) => PdfLoadingOverlay(onCancel: onCancel),
+      builder: (_) => PdfLoadingOverlay(
+        onCancel: onCancel,
+        statusNotifier: statusNotifier,
+      ),
     );
   }
 
@@ -54,12 +63,26 @@ class PdfLoadingOverlay extends StatelessWidget {
                         curve: Curves.easeInOut,
                       ),
                   const SizedBox(height: 20),
-                  Text(
-                    'Generating PDF...',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  statusNotifier != null
+                      ? ValueListenableBuilder<String>(
+                          valueListenable: statusNotifier!,
+                          builder: (_, status, _) => Text(
+                            status,
+                            style: Theme.of(
+                              context,
+                            ).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        )
+                      : Text(
+                          'Generating PDF...',
+                          style: Theme.of(
+                            context,
+                          ).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                   const SizedBox(height: 8),
                   Text(
                     'Please wait while your document is being processed.',
