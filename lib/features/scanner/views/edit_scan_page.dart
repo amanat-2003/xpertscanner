@@ -14,7 +14,7 @@ import '../../finder/providers/finder_provider.dart';
 import '../providers/scanner_provider.dart';
 import 'widgets/discard_confirmation_dialog.dart';
 import 'widgets/folder_picker_dialog.dart';
-import 'widgets/pdf_loading_overlay.dart';
+import '../../../core/widgets/pdf_loading_overlay.dart';
 import 'widgets/remove_pages_sheet.dart';
 import 'widgets/save_options_bar.dart';
 import 'widgets/scan_page_thumbnail.dart';
@@ -32,6 +32,7 @@ class EditScanPage extends StatefulWidget {
 
 class _EditScanPageState extends State<EditScanPage> {
   late final TextEditingController _nameController;
+  late final ValueNotifier<String> _saveStatusNotifier;
   final Set<int> _selectedIndices = {};
   bool _isSelectionMode = false;
 
@@ -40,11 +41,13 @@ class _EditScanPageState extends State<EditScanPage> {
     super.initState();
     final scanner = context.read<ScannerProvider>();
     _nameController = TextEditingController(text: scanner.scanName);
+    _saveStatusNotifier = ValueNotifier('Generating PDF...');
   }
 
   @override
   void dispose() {
     _nameController.dispose();
+    _saveStatusNotifier.dispose();
     super.dispose();
   }
 
@@ -168,9 +171,19 @@ class _EditScanPageState extends State<EditScanPage> {
       return;
     }
 
-    PdfLoadingOverlay.show(context, onCancel: scanner.cancelPdfGeneration);
+    _saveStatusNotifier.value = 'Generating PDF...';
+    PdfLoadingOverlay.show(
+      context,
+      onCancel: scanner.cancelPdfGeneration,
+      statusNotifier: _saveStatusNotifier,
+    );
 
-    final result = await scanner.saveScan(quality);
+    final result = await scanner.saveScan(
+      quality,
+      onStatusUpdate: (status) => _saveStatusNotifier.value = status,
+    );
+
+    if (scanner.wasCancelled) return;
 
     if (mounted && Navigator.canPop(context)) {
       Navigator.pop(context);
