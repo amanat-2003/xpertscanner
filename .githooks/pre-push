@@ -16,7 +16,8 @@
 
 set -u
 
-TRAILER_REGEX='^Co-[Aa]uthored-[Bb]y:.*<(cursoragent@cursor\.com|noreply@anthropic\.com)>$'
+# Known AI agent emails — extend this list as new agents emerge.
+TRAILER_REGEX='^Co-[Aa]uthored-[Bb]y:.*<(cursoragent@cursor\.com|noreply@anthropic\.com|copilot\[bot\]@users\.noreply\.github\.com|devin@cognition\.ai|codeium@codeium\.com)>$'
 ZERO_SHA='0000000000000000000000000000000000000000'
 
 fail=0
@@ -57,8 +58,9 @@ done
 
 if [ "$fail" -ne 0 ]; then
   printf '\npre-push: aborting. See .agents/AI_GUIDELINES.md §6.\n' >&2
-  printf '          Fix by amending the offending commit with `env -u CURSOR_AGENT git commit --amend`\n' >&2
-  printf '          (or an interactive rebase for older commits), then retry the push.\n' >&2
+  printf '          Fix: amend the offending commit to remove the trailer, then retry the push.\n' >&2
+  printf '          Cursor: use `env -u CURSOR_AGENT git commit --amend`.\n' >&2
+  printf '          Claude Code / others: remove the trailer manually, then amend.\n' >&2
   exit 1
 fi
 

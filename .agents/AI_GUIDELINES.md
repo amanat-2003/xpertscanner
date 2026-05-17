@@ -91,13 +91,16 @@ Here is the condensed, token-optimized version of your rules. It retains every s
 
 **Identity (pinned).** `gh`: `amanat-2003`. Git: `Amanat Singh <amanatsinghnain@gmail.com>`. Verify with `gh auth status` + `git config user.email` before any push/commit/`gh` write. Mismatch → STOP. Never run `gh auth login`/`switch` or rewrite `git config`.
 
-**No AI co-author trailers.** Cursor injects `Co-authored-by: Cursor` when `CURSOR_AGENT=1`. Prefix every commit-producing command with `env -u CURSOR_AGENT` (also covers `--amend`, `rebase --continue`, `cherry-pick`, `revert`):
+**No AI co-author trailers.** Each agent injects trailers differently; prevent at source and rely on the hook as a safety net:
 
-```bash
-env -u CURSOR_AGENT git commit -m "..."
-```
+- **Cursor** — triggered by `CURSOR_AGENT=1`. Prefix every commit-producing command with `env -u CURSOR_AGENT` (covers `--amend`, `rebase --continue`, `cherry-pick`, `revert`):
+  ```bash
+  env -u CURSOR_AGENT git commit -m "..."
+  ```
+- **Claude Code** — this file's "no trailers" rule overrides Claude Code's default; no extra command needed.
+- **Other agents** — consult agent docs to find and suppress their injection mechanism.
 
-`.githooks/pre-push` blocks pushes that still contain trailers (one-time setup per clone: `git config core.hooksPath .githooks`). Don't rewrite pre-policy trailered commits on origin unless asked.
+`.githooks/pre-push` blocks pushes containing trailers from any known AI agent email (Cursor, Claude Code, GitHub Copilot, Devin, Codeium, and others — see the hook's `TRAILER_REGEX`). One-time setup per clone: `git config core.hooksPath .githooks`. Don't rewrite pre-policy trailered commits on origin unless asked.
 
 ## Agent skills
 
