@@ -17,7 +17,7 @@ A deep module (as opposed to a shallow module) is one which encapsulates a lot o
 
 Check with the user that these modules match their expectations. Check with the user which modules they want tests written for.
 
-3. Write the PRD using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage.
+3. Write the PRD using the template below, then publish it to the project issue tracker (GitHub Issues). Apply the `prd` label. **Do not** apply `ready-for-agent` — a PRD is a parent container, not directly implementable; it gets broken into child issues by the `/to-issues` skill, and those children carry `ready-for-agent`. Do not write any local file — GitHub is the only source of truth.
 
 <prd-template>
 
