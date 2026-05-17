@@ -54,6 +54,11 @@ class ScannerProvider extends ChangeNotifier {
   /// Handle to a running PDF isolate (for cancellation).
   CancellableIsolate<String>? _pdfIsolate;
 
+  /// Set by [cancelPdfGeneration]; polled during compression to stop early.
+  bool _cancelRequested = false;
+
+  bool get wasCancelled => _cancelRequested;
+
   // ── Actions ──
 
   /// Initial scan: launch scanner and populate image list.
@@ -182,10 +187,17 @@ class ScannerProvider extends ChangeNotifier {
   /// Edit    → returns `{'updatedScan': ScanModel}` for the caller to pass to
   /// [LibraryProvider.updateScan] (single DB write — not done here).
   /// Returns null if cancelled or failed.
-  Future<Map<String, dynamic>?> saveScan(PdfQuality quality) async {
+  ///
+  /// [onStatusUpdate] receives human-readable progress strings during
+  /// compression ("Compressing images (1 / N)") and assembly ("Generating PDF…").
+  Future<Map<String, dynamic>?> saveScan(
+    PdfQuality quality, {
+    void Function(String status)? onStatusUpdate,
+  }) async {
     if (_imagePaths.isEmpty) return null;
 
     _isLoading = true;
+    _cancelRequested = false;
     _error = null;
     notifyListeners();
 
@@ -196,10 +208,11 @@ class ScannerProvider extends ChangeNotifier {
         workspace.finalImagePaths,
         quality,
         workspace.destPath,
+        onStatusUpdate: onStatusUpdate,
       );
 
       if (!result.isSuccess) {
-        _error = result.error;
+        if (!_cancelRequested) _error = result.error;
         _isLoading = false;
         notifyListeners();
         return null;
@@ -229,7 +242,7 @@ class ScannerProvider extends ChangeNotifier {
         pdfFilename,
       );
     } catch (e) {
-      _error = e.toString();
+      if (!_cancelRequested) _error = e.toString();
       _isLoading = false;
       notifyListeners();
       return null;
@@ -278,13 +291,20 @@ class ScannerProvider extends ChangeNotifier {
   Future<IsolateResult<String>> _runSavePdfIsolate(
     List<String> pdfInputPaths,
     PdfQuality quality,
-    String destPath,
-  ) async {
+    String destPath, {
+    void Function(String status)? onStatusUpdate,
+  }) async {
     _pdfIsolate = await PdfGenerator.generate(
       imagePaths: pdfInputPaths,
       quality: quality,
       outputDir: destPath,
+      onCompressionProgress: onStatusUpdate == null
+          ? null
+          : (done, total) =>
+              onStatusUpdate('Compressing images ($done / $total)'),
+      isCancelled: () => _cancelRequested,
     );
+    onStatusUpdate?.call('Generating PDF…');
     return _pdfIsolate!.result;
   }
 
@@ -362,6 +382,7 @@ class ScannerProvider extends ChangeNotifier {
 
   /// Cancel an in-progress PDF generation.
   void cancelPdfGeneration() {
+    _cancelRequested = true;
     _pdfIsolate?.cancel();
     _pdfIsolate = null;
     _isLoading = false;
