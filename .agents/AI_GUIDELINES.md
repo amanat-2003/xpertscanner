@@ -87,6 +87,23 @@ Here is the condensed, token-optimized version of your rules. It retains every s
 * **Pure Build Methods:** Keep `build()` functions strictly pure (return UI only; zero API calls or state mutations).
 * **Documentation & Linting:** Enable `flutter_lints`. Write minimal code with meaningful comments explaining the *why* (flow/logic), not just the *what*.
 
+## 6. Git & GitHub Operations
+
+**One identity. No AI co-authors.**
+
+### Pinned identity
+
+All terminal-driven git / GitHub work in this repo MUST run as:
+
+- **`gh` CLI account:** `amanat-2003`
+- **Git author:** `Amanat Singh <amanatsinghnain@gmail.com>`
+
+Before any `gh` command, `git push` / `pull` / `fetch` against a GitHub remote, `git commit`, or remote change, verify with `gh auth status` and `git config user.email`. On mismatch — different active `gh` account, different git identity, or no auth — **STOP and ask**. Never silently run `gh auth login`, `gh auth switch`, or rewrite `git config` to "fix" it.
+
+### No AI co-author trailers
+
+Commits authored on the user's behalf must show only the user as author and contain **no `Co-authored-by:` / `Co-Authored-By:` trailer** attributing Cursor, Claude, Copilot, or any other AI / agent. If a commit-message buffer (e.g. `.git/COMMIT_EDITMSG`), template, or hook contains such a trailer, strip it before running `git commit`. Always commit via terminal with an explicit HEREDOC message you authored — never accept an auto-injected one.
+
 ## Agent skills
 
 ### Issue tracker
