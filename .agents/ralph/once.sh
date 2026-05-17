@@ -13,7 +13,7 @@ commits=$(git -C "$SCRIPT_DIR" log -n 5 --format="%H%n%ad%n%B --- " --date=short
 prompt=$(cat "$SCRIPT_DIR/prompt.md" 2>/dev/null || echo "No prompt instructions found")
 
 # Send the consolidated data to the Claude CLI
-claude --permission-mode acceptEdits \
+claude --permission-mode auto \
 "Previous commits:
 $commits
 
