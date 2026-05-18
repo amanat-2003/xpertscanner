@@ -87,7 +87,6 @@ chmod +x .agents/ralph/once.sh .agents/ralph/all_issues.sh
 5. **Feedback loops** — Runs `flutter test` and type checks before committing.
 6. **Commit** — Makes a git commit with key decisions, files changed, and any blockers noted in the message.
 7. **Close** — Closes the GitHub issue via `gh issue close <N>` with a summary comment. If incomplete, posts a progress comment and leaves the issue open.
-8. **Sync** — Runs `/sync-github` to close any parent PRD whose children are all done.
 
 ---
 

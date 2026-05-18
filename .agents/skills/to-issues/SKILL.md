@@ -58,7 +58,7 @@ Publish issues in dependency order (blockers first) so you can reference real is
 <issue-template>
 ## Parent
 
-A reference to the parent PRD on GitHub, either as `#<number>` shorthand or as a full URL (if the source was an existing PRD, otherwise omit this section). Both forms create a GitHub cross-reference on the parent's timeline, which is how `/sync-github` walks parent → children relationships.
+A reference to the parent PRD on GitHub, either as `#<number>` shorthand or as a full URL (if the source was an existing PRD, otherwise omit this section).
 
 ## What to build
 
