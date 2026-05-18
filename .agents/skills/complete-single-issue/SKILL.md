@@ -58,7 +58,7 @@ After the commit lands, close the GitHub issue with a summary comment:
 gh issue close <N> --comment "> Closed by complete-single-issue: implementation merged in <commit-sha>."
 ```
 
-Then run `/sync-github`. It's idempotent for the issue you just closed and will additionally close any parent PRD whose children are all done.
+Do not run any parent PRD sync step. GitHub Issues is already the source of truth for the closed child issue.
 
 ### 5. Verify before finishing
 

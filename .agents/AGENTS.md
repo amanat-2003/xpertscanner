@@ -16,7 +16,7 @@ This directory contains the autonomous agent infrastructure for xpertscanner.
 └── skills/               # Canonical home of every agent skill (mirrored into .claude/skills/ via symlinks)
 ```
 
-Issues and PRDs live on **GitHub Issues**, not locally. See `docs/agents/issue-tracker.md`.
+Issues and PRDs live on **GitHub Issues**, not locally. Local drafts under `.agents/prd/` or `.agents/issues/` are temporary and should be pushed with `/push-prd-and-issues-to-github`, which deletes successfully pushed drafts. See `docs/agents/issue-tracker.md`.
 
 ---
 
@@ -117,17 +117,17 @@ Invariants (verified with `comm -3 <(ls .agents/skills | sort) <(ls .claude/skil
 
 ## Issue lifecycle
 
-All issues live on **GitHub Issues**. There are no local issue files.
+All issues live on **GitHub Issues**. Local files are temporary drafts only and should be removed after they are pushed.
 
 ```
 PRD (label: prd)
     └─ broken into ──► child issues (label: ready-for-agent or ready-for-human)
                             └─ Ralph picks ──► implements ──► closes via gh issue close
-                                                                    └─ /sync-github ──► closes parent PRD when all children closed
 ```
 
 - **PRDs** are created by `/to-prd` with the `prd` label. They are parent containers, not directly implementable, so they are excluded from the AFK backlog.
 - **Child issues** are created by `/to-issues` from a PRD, with the `ready-for-agent` label (AFK) or `ready-for-human` label (HITL). Each child references its parent PRD by full GitHub URL in a `## Parent` section.
-- **Completion**: the agent closes the GitHub issue directly via `gh issue close`. `/sync-github` then closes the parent PRD if all its children are closed.
+- **Completion**: the agent closes the GitHub issue directly via `gh issue close`.
+- **Local draft recovery**: if PRDs or issues were created locally first, `/push-prd-and-issues-to-github` publishes them to GitHub with the correct labels and deletes the pushed local files.
 
 See `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md`.

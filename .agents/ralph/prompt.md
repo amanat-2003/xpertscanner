@@ -74,10 +74,6 @@ gh issue close <N> --comment "> Closed by Ralph: implementation merged in <commi
 
 If the task is not complete, leave the GitHub issue open and post a progress comment describing what was done and what's left.
 
-# SYNC GITHUB
-
-After closing the issue, run `/sync-github` to close any parent PRD whose children are all done.
-
 # FINAL RULES
 
 ONLY WORK ON A SINGLE TASK.

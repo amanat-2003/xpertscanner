@@ -11,7 +11,7 @@ The `triage` skill applies labels to move issues through a state machine. This p
 | `ready-for-agent` | Fully specified, self-contained; AI agent can pick up independently | Maintainer | Agent implements or human implements |
 | `ready-for-human` | Needs human implementation | Maintainer or agent | Human picks up and implements |
 | `wontfix` | Will not be actioned | Maintainer | Issue closed |
-| `prd` | Parent PRD container — broken into child issues by `/to-issues`; not directly implementable | `/to-prd` skill | Maintainer or agent runs `/to-issues` to create children; `/sync-github` closes the PRD when all children close |
+| `prd` | Parent PRD container — broken into child issues by `/to-issues`; not directly implementable | `/to-prd` skill | Maintainer or agent runs `/to-issues` to create children |
 
 ## State Machine
 
