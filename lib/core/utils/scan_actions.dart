@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -41,7 +42,14 @@ class ScanActions {
     if (path == null || !context.mounted) return;
     try {
       HapticFeedback.lightImpact();
-      await Share.shareXFiles([XFile(path)]);
+      // Copy to a temp file named after the Scan so the recipient sees a
+      // friendly name instead of the internal basename (e.g. 1719456_compressed_high.pdf).
+      final safeName = PdfExportFlow.sanitizeFilenameForSave(scan.scanName);
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File('${tempDir.path}/$safeName.pdf');
+      await File(path).copy(tempFile.path);
+      await Share.shareXFiles([XFile(tempFile.path)]);
+      tempFile.deleteSync();
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
