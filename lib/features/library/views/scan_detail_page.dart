@@ -1,7 +1,8 @@
-import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/error/error_handler.dart';
@@ -79,34 +80,51 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: bgColor,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        leading: BouncyTap(
-          onTap: () => Navigator.of(context).pop(),
-          child: const Padding(
-            padding: EdgeInsets.all(8),
-            child: Icon(LucideIcons.arrowLeft),
-          ),
-        ),
-        // Tapping the title triggers inline rename.
-        title: GestureDetector(
-          onTap: _renameScan,
-          child: Text(
-            _currentScan.scanName,
-            style: context.textTheme.titleMedium,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        actions: [
-          BouncyTap(
-            onTap: () => ScanActions.showMoreSheet(context, _currentScan),
-            child: const Padding(
-              padding: EdgeInsets.only(left: 8, right: 12, top: 8, bottom: 8),
-              child: Icon(LucideIcons.moreVertical),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight),
+        child: ClipRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Container(
+              // Semi-transparent tint so the blur scrim stays readable
+              // over any page background (white or black scanned pages).
+              color: (isDark ? AppColors.darkSurface : AppColors.surface)
+                  .withValues(alpha: 0.6),
+              child: AppBar(
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                leading: BouncyTap(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Icon(LucideIcons.arrowLeft),
+                  ),
+                ),
+                // Tapping the title triggers inline rename.
+                title: GestureDetector(
+                  onTap: _renameScan,
+                  child: Text(
+                    _currentScan.scanName,
+                    style: context.textTheme.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                actions: [
+                  BouncyTap(
+                    onTap: () =>
+                        ScanActions.showMoreSheet(context, _currentScan),
+                    child: const Padding(
+                      padding:
+                          EdgeInsets.only(left: 8, right: 12, top: 8, bottom: 8),
+                      child: Icon(LucideIcons.moreVertical),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
+        ),
       ),
 
       body: SafeArea(
