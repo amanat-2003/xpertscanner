@@ -5,6 +5,8 @@ description: Extract the next actionable issue from a PRD, confirm scope with th
 
 The issue tracker and triage label vocabulary should have been provided to you — run `/setup-matt-pocock-skills` if not.
 
+This skill can be invoked at any part/step in conversation history, so 1st check what steps are actually covered and what are remaining.
+
 ## Process
 
 ### 1. Gather context
