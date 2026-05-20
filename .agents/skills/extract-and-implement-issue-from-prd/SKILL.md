@@ -30,7 +30,7 @@ Do 2 Things:
 
 ### 7. After making all code changes - update user about all the changes made (answering - what? where? how? why?). Ask the user for any further feedback before following final steps:
 Do 2 things now:
-a. Give a good commit message(A good commit message is a short, imperative summary that clearly explains what changed and why, serving as a clear roadmap for future developers.)
+a. Give a good commit message(A good commit message is a short, imperative summary that clearly explains what changed and why, serving as a clear roadmap for future developers.) - NOTE: DONOT Commit yourself, just give commit message.
 b. Close the issue.(NOT the prd)
 
 Taking feedback,getting confirmation from user in each step is prompted in order to keep the user updated about all new code and architecture changes, because in the end - he is the one responsible for code and its quality.

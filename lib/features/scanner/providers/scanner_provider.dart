@@ -7,6 +7,7 @@ import '../../../core/utils/pdf_generator.dart';
 import '../../../core/utils/thumbnail_generator.dart';
 import '../../../core/utils/uuid_generator.dart';
 import '../../library/models/scan_model.dart';
+import '../../library/providers/library_provider.dart';
 import '../../library/repository/scan_repository.dart';
 import '../repository/scanner_repository.dart';
 
@@ -122,18 +123,21 @@ class ScannerProvider extends ChangeNotifier {
   }
 
   /// Remove a single page by index. When editing an existing scan, also
-  /// updates Supabase so partial edits survive an early exit.
-  Future<void> removePage(int index) async {
+  /// updates Supabase, regenerates the thumbnail, and syncs [library] so
+  /// Library/Finder cards reflect the change immediately.
+  Future<void> removePage(int index, {LibraryProvider? library}) async {
     if (index < 0 || index >= _imagePaths.length) return;
     final path = _imagePaths.removeAt(index);
     final file = File(path);
     if (file.existsSync()) await file.delete();
     await _updateScanInDBifEditingScanMode();
+    await _regenerateThumbnailInline();
+    if (_editingScan != null) library?.syncScanInMemory(_editingScan!);
     notifyListeners();
   }
 
   /// Remove multiple pages by indices (sorted descending to preserve order).
-  Future<void> removePages(List<int> indices) async {
+  Future<void> removePages(List<int> indices, {LibraryProvider? library}) async {
     final sorted = indices.toList()..sort((a, b) => b.compareTo(a));
     for (final i in sorted) {
       if (i >= 0 && i < _imagePaths.length) {
@@ -143,7 +147,28 @@ class ScannerProvider extends ChangeNotifier {
       }
     }
     await _updateScanInDBifEditingScanMode();
+    await _regenerateThumbnailInline();
+    if (_editingScan != null) library?.syncScanInMemory(_editingScan!);
     notifyListeners();
+  }
+
+  /// Regenerate `thumb_000.jpg` from the current page list. Only runs when
+  /// editing an existing scan; no-op for new scans (thumbnail written at save).
+  /// Non-fatal — a missing thumbnail falls back to the full-size image.
+  Future<void> _regenerateThumbnailInline() async {
+    final scan = _editingScan;
+    if (scan == null || _imagePaths.isEmpty) return;
+    try {
+      final scanDir = await FileUtils.scanDirPath(scan.id);
+      ThumbnailGenerator.clearExisting(scanDir);
+      final thumbIsolate = await ThumbnailGenerator.generate(
+        sourceImagePaths: List.unmodifiable(_imagePaths),
+        outputDir: scanDir,
+      );
+      await thumbIsolate.result;
+    } catch (_) {
+      // Non-fatal.
+    }
   }
 
   /// When in edit mode, push the new pageNamesInOrder + count to Supabase
