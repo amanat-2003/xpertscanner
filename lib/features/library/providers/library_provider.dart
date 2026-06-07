@@ -123,6 +123,16 @@ class LibraryProvider extends ChangeNotifier {
     }
   }
 
+  /// Reflect a mid-session scan change (e.g. page delete) in the in-memory
+  /// list without writing to Supabase — the caller already persisted the row.
+  void syncScanInMemory(ScanModel scan) {
+    final index = _scans.indexWhere((s) => s.id == scan.id);
+    if (index != -1) {
+      _scans[index] = scan;
+      notifyListeners();
+    }
+  }
+
   /// Scans grouped by date label (newest-relative, then calendar).
   /// Pure computed property — no side effects.
   Map<String, List<ScanModel>> get groupedScans {

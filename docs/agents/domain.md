@@ -13,7 +13,7 @@ This project uses a **single-context** layout: one `CONTEXT.md` at the repo root
 
 ### When Skills Read It
 
-Skills like `grill-with-docs`, `diagnose`, and `tdd` read `CONTEXT.md` to:
+Skills like `grill-with-docs` read `CONTEXT.md` to:
 
 - Understand domain language so they use correct terminology
 - Learn the mental model so suggestions align with your architecture

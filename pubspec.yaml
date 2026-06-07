@@ -27,6 +27,7 @@ dependencies:
   # File System & Storage
   path_provider: ^2.1.5
   uuid: ^4.5.1
+  file_picker: ^11.0.2
 
   # PDF Generation
   pdf: ^3.11.2
@@ -75,6 +76,10 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   rename: ^3.1.0
+
+  # Widget-test support — mock platform implementations.
+  path_provider_platform_interface: ^2.1.2
+  plugin_platform_interface: ^2.1.0
 
 flutter:
   uses-material-design: true
