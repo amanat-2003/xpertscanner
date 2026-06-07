@@ -108,6 +108,7 @@ class _EditScanPageState extends State<EditScanPage> {
     if (confirm && mounted) {
       await context.read<ScannerProvider>().removePages(
         _selectedIndices.toList(),
+        library: context.read<LibraryProvider>(),
       );
       setState(() {
         _selectedIndices.clear();
@@ -125,7 +126,10 @@ class _EditScanPageState extends State<EditScanPage> {
       confirmLabel: 'Delete page',
     );
     if (!confirmed || !mounted) return;
-    await context.read<ScannerProvider>().removePage(index);
+    await context.read<ScannerProvider>().removePage(
+      index,
+      library: context.read<LibraryProvider>(),
+    );
   }
 
   Future<void> _pickFolder() async {

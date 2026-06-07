@@ -1,8 +1,11 @@
 import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -13,6 +16,7 @@ import '../widgets/rename_dialog.dart';
 import '../widgets/save_to_gallery_dialog.dart';
 import '../widgets/scan_more_bottom_sheet.dart';
 import 'file_utils.dart';
+import 'pdf_export_flow.dart';
 import 'permission_utils.dart';
 import 'snackbar_utils.dart';
 
@@ -29,23 +33,58 @@ class ScanActions {
   ScanActions._();
 
   // ── Share PDF ──
+  /// Thin wrapper around [PdfExportFlow.prepare]. Reuses the same rich
+  /// pipeline as the Scan Detail action-bar Share PDF button — picker,
+  /// generation overlay, cancellation, persistence — then hands the
+  /// resulting PDF to the system share sheet.
   static Future<void> sharePdf(BuildContext context, ScanModel scan) async {
-    HapticFeedback.lightImpact();
+    final path = await PdfExportFlow.prepare(context, scan);
+    if (path == null || !context.mounted) return;
     try {
-      if (scan.pdfFilename == null) {
-        SnackbarUtils.showError(context, 'No PDF found for this scan.');
-        return;
-      }
-      final scanDir = await FileUtils.scanDirPath(scan.id);
-      final pdfPath = '$scanDir/pdf/${scan.pdfFilename}';
-      final file = File(pdfPath);
-      if (!file.existsSync()) {
-        if (context.mounted) {
-          SnackbarUtils.showError(context, 'PDF file not found.');
-        }
-        return;
-      }
-      await Share.shareXFiles([XFile(pdfPath)]);
+      HapticFeedback.lightImpact();
+      // Copy to a temp file named after the Scan so the recipient sees a
+      // friendly name instead of the internal basename (e.g. 1719456_compressed_high.pdf).
+      final safeName = PdfExportFlow.sanitizeFilenameForSave(scan.scanName);
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File('${tempDir.path}/$safeName.pdf');
+      await File(path).copy(tempFile.path);
+      await Share.shareXFiles([XFile(tempFile.path)]);
+      tempFile.deleteSync();
+    } catch (e) {
+      if (context.mounted) ErrorHandler.handle(context, e);
+    }
+  }
+
+  // ── Save PDF to device ──
+  /// Runs the shared [PdfExportFlow.prepare] pipeline to obtain a PDF at
+  /// the user-selected quality, then presents the OS save picker
+  /// (UIDocumentPickerViewController on iOS, ACTION_CREATE_DOCUMENT on
+  /// Android) via `file_picker`. The picker's filename field is pre-filled
+  /// with `<sanitisedScanName>.pdf` so the user can rename and choose a
+  /// folder before confirming. The overlay is always dismissed before the
+  /// save dialog opens — they never overlap. A fresh PDF generated during
+  /// this invocation stays cached as the Scan's current `pdfFilename`
+  /// even if the save dialog is then cancelled.
+  static Future<void> savePdfToDevice(
+    BuildContext context,
+    ScanModel scan,
+  ) async {
+    final path = await PdfExportFlow.prepare(context, scan);
+    if (path == null || !context.mounted) return;
+
+    try {
+      final bytes = await File(path).readAsBytes();
+      if (!context.mounted) return;
+      final fileName =
+          '${PdfExportFlow.sanitizeFilenameForSave(scan.scanName)}.pdf';
+      final savedPath = await FilePicker.saveFile(
+        dialogTitle: 'Save PDF to device',
+        fileName: fileName,
+        bytes: bytes,
+      );
+      if (savedPath == null || !context.mounted) return;
+      HapticFeedback.lightImpact();
+      SnackbarUtils.showSuccess(context, 'Saved to device');
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
@@ -139,6 +178,7 @@ class ScanActions {
     ScanMoreBottomSheet.show(
       context,
       onSharePdf: () => sharePdf(context, scan),
+      onSavePdfToDevice: () => savePdfToDevice(context, scan),
       onSaveToGallery: () => saveImagesToGallery(context, scan),
       onEditScan: () => edit(context, scan),
       onRename: () => rename(context, scan),

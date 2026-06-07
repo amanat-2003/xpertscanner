@@ -9,6 +9,7 @@ import 'glass_container.dart';
 /// cards, Finder long-press, and the scan-detail page More menu.
 class ScanMoreBottomSheet extends StatelessWidget {
   final VoidCallback onSharePdf;
+  final VoidCallback onSavePdfToDevice;
   final VoidCallback onSaveToGallery;
   final VoidCallback onEditScan;
   final VoidCallback onRename;
@@ -19,6 +20,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
   const ScanMoreBottomSheet({
     super.key,
     required this.onSharePdf,
+    required this.onSavePdfToDevice,
     required this.onSaveToGallery,
     required this.onEditScan,
     required this.onRename,
@@ -30,6 +32,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
   static Future<void> show(
     BuildContext context, {
     required VoidCallback onSharePdf,
+    required VoidCallback onSavePdfToDevice,
     required VoidCallback onSaveToGallery,
     required VoidCallback onEditScan,
     required VoidCallback onRename,
@@ -49,6 +52,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           child: ScanMoreBottomSheet(
             onSharePdf: onSharePdf,
+            onSavePdfToDevice: onSavePdfToDevice,
             onSaveToGallery: onSaveToGallery,
             onEditScan: onEditScan,
             onRename: onRename,
@@ -70,6 +74,12 @@ class ScanMoreBottomSheet extends StatelessWidget {
         children: [
           const DragHandle(),
           _tile(LucideIcons.share2, 'Share PDF', onSharePdf, context),
+          _tile(
+            LucideIcons.fileDown,
+            'Save PDF to device',
+            onSavePdfToDevice,
+            context,
+          ),
           _tile(
             LucideIcons.download,
             'Save Images to Gallery',

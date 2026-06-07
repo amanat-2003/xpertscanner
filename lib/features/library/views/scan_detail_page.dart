@@ -1,26 +1,20 @@
-import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/file_utils.dart';
-import '../../../core/utils/isolate_helper.dart';
+import '../../../core/utils/pdf_export_flow.dart';
 import '../../../core/utils/pdf_generator.dart';
 import '../../../core/utils/scan_actions.dart';
 import '../../../core/utils/snackbar_utils.dart';
 import '../../../core/widgets/bouncy_tap.dart';
-import '../../../core/widgets/bouncy_tap_button.dart';
-import '../../../core/widgets/drag_handle.dart';
-import '../../../core/widgets/glass_container.dart';
 import '../../../core/widgets/page_indicator.dart';
-import '../../../core/widgets/pdf_loading_overlay.dart';
-import '../../../core/widgets/pdf_quality_slider.dart';
 import '../../../core/widgets/rename_dialog.dart';
 import '../models/scan_model.dart';
 import '../providers/library_provider.dart';
@@ -37,35 +31,22 @@ class ScanDetailPage extends StatefulWidget {
 
 class _ScanDetailPageState extends State<ScanDetailPage> {
   late final PageController _pageController;
-  late final ValueNotifier<String> _shareStatusNotifier;
   late ScanModel _currentScan;
   int _currentPage = 0;
   String? _scanDirPath;
-  CancellableIsolate<String>? _shareIsolate;
-  bool _shareCancelled = false;
 
   @override
   void initState() {
     super.initState();
     _currentScan = widget.scan;
     _pageController = PageController();
-    _shareStatusNotifier = ValueNotifier('Generating PDF...');
     _resolvePath();
   }
 
   @override
   void dispose() {
     _pageController.dispose();
-    _shareCancelled = true;
-    _shareIsolate?.cancel();
-    _shareStatusNotifier.dispose();
     super.dispose();
-  }
-
-  void _cancelSharePdf() {
-    _shareCancelled = true;
-    _shareIsolate?.cancel();
-    _shareIsolate = null;
   }
 
   Future<void> _resolvePath() async {
@@ -89,121 +70,6 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
     }
   }
 
-  // ── Share PDF with quality picker ──
-
-  static PdfQuality? _qualityFromFilename(String? filename) {
-    if (filename == null) return null;
-    if (filename.contains('_original')) return PdfQuality.max;
-    if (filename.contains('_compressed_min')) return PdfQuality.min;
-    if (filename.contains('_compressed_low')) return PdfQuality.low;
-    if (filename.contains('_compressed_high')) return PdfQuality.high;
-    return null;
-  }
-
-  Future<void> _showSharePdfSheet() async {
-    if (_scanDirPath == null) return;
-    final currentQuality = _qualityFromFilename(_currentScan.pdfFilename);
-    final quality = await showModalBottomSheet<PdfQuality>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) =>
-          _ShareQualitySheet(initialQuality: currentQuality ?? PdfQuality.high),
-    );
-    if (quality == null || !mounted) return;
-    await _doSharePdf(quality);
-  }
-
-  Future<void> _doSharePdf(PdfQuality quality) async {
-    if (await _tryShareExistingPdf(quality)) return;
-
-    if (!mounted) return;
-    _shareCancelled = false;
-    _shareStatusNotifier.value = 'Generating PDF...';
-
-    PdfLoadingOverlay.show(
-      context,
-      onCancel: _cancelSharePdf,
-      statusNotifier: _shareStatusNotifier,
-    );
-
-    try {
-      final scanDir = _scanDirPath!;
-      final imagePaths = _currentScan.pageNamesInOrder
-          .map((n) => '$scanDir/$n')
-          .toList();
-
-      _shareIsolate = await PdfGenerator.generate(
-        imagePaths: imagePaths,
-        quality: quality,
-        outputDir: scanDir,
-        onCompressionProgress: (done, total) =>
-            _shareStatusNotifier.value = 'Compressing images ($done / $total)',
-        isCancelled: () => _shareCancelled,
-      );
-
-      if (_shareCancelled || !mounted) {
-        _shareIsolate?.cancel();
-        _shareIsolate = null;
-        return;
-      }
-      _shareStatusNotifier.value = 'Generating PDF…';
-
-      final result = await _shareIsolate!.result;
-      _shareIsolate = null;
-
-      if (_shareCancelled || !mounted) return;
-
-      Navigator.pop(context); // dismiss overlay
-
-      if (!result.isSuccess) {
-        if (mounted) ErrorHandler.handle(context, Exception(result.error));
-        return;
-      }
-
-      final newPath = result.data!;
-      await _deleteOldPdfAndUpdateScanWithNewPdf(newPath);
-      if (!mounted) return;
-      HapticFeedback.lightImpact();
-      await Share.shareXFiles([XFile(newPath)]);
-    } catch (e) {
-      if (_shareCancelled) return; // overlay already dismissed by cancel button
-      if (mounted) {
-        Navigator.pop(context); // dismiss overlay on error
-        ErrorHandler.handle(context, e);
-      }
-    }
-  }
-
-  Future<bool> _tryShareExistingPdf(PdfQuality quality) async {
-    final currentQuality = _qualityFromFilename(_currentScan.pdfFilename);
-    if (currentQuality == quality && _currentScan.pdfFilename != null) {
-      final pdfPath = '$_scanDirPath/pdf/${_currentScan.pdfFilename}';
-      if (File(pdfPath).existsSync()) {
-        HapticFeedback.lightImpact();
-        await Share.shareXFiles([XFile(pdfPath)]);
-        return true;
-      }
-    }
-    return false;
-  }
-
-  Future<void> _deleteOldPdfAndUpdateScanWithNewPdf(String newPath) async {
-    final newFilename = newPath.split('/').last;
-
-    // Delete the old PDF if it differs from the new one.
-    if (_currentScan.pdfFilename != null &&
-        _currentScan.pdfFilename != newFilename) {
-      final oldFile = File('$_scanDirPath/pdf/${_currentScan.pdfFilename}');
-      if (oldFile.existsSync()) oldFile.deleteSync();
-    }
-
-    // Persist new filename and update local state.
-    final updated = _currentScan.copyWith(pdfFilename: newFilename);
-    await context.read<LibraryProvider>().updateScan(updated);
-    if (mounted) setState(() => _currentScan = updated);
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -214,34 +80,51 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: bgColor,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        leading: BouncyTap(
-          onTap: () => Navigator.of(context).pop(),
-          child: const Padding(
-            padding: EdgeInsets.all(8),
-            child: Icon(LucideIcons.arrowLeft),
-          ),
-        ),
-        // Tapping the title triggers inline rename.
-        title: GestureDetector(
-          onTap: _renameScan,
-          child: Text(
-            _currentScan.scanName,
-            style: context.textTheme.titleMedium,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        actions: [
-          BouncyTap(
-            onTap: () => ScanActions.showMoreSheet(context, _currentScan),
-            child: const Padding(
-              padding: EdgeInsets.only(left: 8, right: 12, top: 8, bottom: 8),
-              child: Icon(LucideIcons.moreVertical),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight),
+        child: ClipRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Container(
+              // Semi-transparent tint so the blur scrim stays readable
+              // over any page background (white or black scanned pages).
+              color: (isDark ? AppColors.darkSurface : AppColors.surface)
+                  .withValues(alpha: 0.6),
+              child: AppBar(
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                leading: BouncyTap(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Icon(LucideIcons.arrowLeft),
+                  ),
+                ),
+                // Tapping the title triggers inline rename.
+                title: GestureDetector(
+                  onTap: _renameScan,
+                  child: Text(
+                    _currentScan.scanName,
+                    style: context.textTheme.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                actions: [
+                  BouncyTap(
+                    onTap: () =>
+                        ScanActions.showMoreSheet(context, _currentScan),
+                    child: const Padding(
+                      padding:
+                          EdgeInsets.only(left: 8, right: 12, top: 8, bottom: 8),
+                      child: Icon(LucideIcons.moreVertical),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
+        ),
       ),
 
       body: SafeArea(
@@ -305,53 +188,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: BouncyTap(
-                            onTap: _scanDirPath == null
-                                ? null
-                                : _showSharePdfSheet,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              decoration: BoxDecoration(
-                                border: Border.all(color: accentColor),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(
-                                        LucideIcons.share2,
-                                        size: 18,
-                                        color: accentColor,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        'Share PDF',
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                          color: accentColor,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    _qualityFromFilename(
-                                          _currentScan.pdfFilename,
-                                        )?.label ??
-                                        'Default · High',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: accentColor.withValues(alpha: 0.65),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                          child: _SharePdfButton(scan: _currentScan, accentColor: accentColor),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -398,66 +235,62 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
   }
 }
 
-// ── Share PDF quality bottom sheet ──
+/// Action-bar Share PDF button. Reads the scan's current PDF Quality from
+/// [LibraryProvider] (not local state) so the "Default · High" subtitle
+/// stays in sync after a regeneration triggered by either this button or
+/// the More menu.
+class _SharePdfButton extends StatelessWidget {
+  final ScanModel scan;
+  final Color accentColor;
 
-class _ShareQualitySheet extends StatefulWidget {
-  final PdfQuality initialQuality;
-  const _ShareQualitySheet({required this.initialQuality});
-
-  @override
-  State<_ShareQualitySheet> createState() => _ShareQualitySheetState();
-}
-
-class _ShareQualitySheetState extends State<_ShareQualitySheet> {
-  late PdfQuality _quality;
-
-  @override
-  void initState() {
-    super.initState();
-    _quality = widget.initialQuality;
-  }
+  const _SharePdfButton({required this.scan, required this.accentColor});
 
   @override
   Widget build(BuildContext context) {
-    return GlassContainer(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            24,
-            0,
-            24,
-            MediaQuery.viewInsetsOf(context).bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const DragHandle(),
-              const SizedBox(height: 8),
-              Text('Share PDF', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 24),
-              PdfQualitySlider(
-                value: _quality,
-                onChanged: (q) => setState(() => _quality = q),
-              ),
-              const SizedBox(height: 20),
-              BouncyTapButton(
-                variant: ButtonVariant.primary,
-                onPressed: () => Navigator.of(context).pop(_quality),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(LucideIcons.share2, size: 18),
-                    SizedBox(width: 8),
-                    Text('Share'),
-                  ],
+    // Re-resolve the scan from LibraryProvider so a regeneration elsewhere
+    // (e.g. via the More menu) refreshes the subtitle here too.
+    final library = context.watch<LibraryProvider>();
+    final liveScan = library.scans.firstWhere(
+      (s) => s.id == scan.id,
+      orElse: () => scan,
+    );
+    final quality = PdfExportFlow.qualityFromFilename(liveScan.pdfFilename);
+
+    return BouncyTap(
+      onTap: () => ScanActions.sharePdf(context, liveScan),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          border: Border.all(color: accentColor),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(LucideIcons.share2, size: 18, color: accentColor),
+                const SizedBox(width: 8),
+                Text(
+                  'Share PDF',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: accentColor,
+                  ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              quality?.label ?? 'Default · High',
+              style: TextStyle(
+                fontSize: 11,
+                color: accentColor.withValues(alpha: 0.65),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
