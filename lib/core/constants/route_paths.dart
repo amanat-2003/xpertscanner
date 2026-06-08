@@ -11,6 +11,7 @@ class RoutePaths {
   static const String finder = '/finder';
 
   // ── Scanner ──
+  static const String scanLoading = '/scan-loading';
   static const String editScan = '/edit-scan';
   static const String newScan = '/new-scan';
 

@@ -54,16 +54,17 @@ class _ScanLoadingOverlayState extends State<ScanLoadingOverlay> {
       if (!mounted) return;
 
       if (scanner.imagePaths.isNotEmpty) {
-        // Replace this overlay with the new-scan page — no flash. The page
-        // owns the session state locally, so hand it the scanned pages + the
-        // generated default name via extra.
-        context.pushReplacement(
+        // Push new-scan on top and await its result. true = saved, null/false
+        // = discarded. Either way, pop this overlay so the Hero animates back
+        // to the FAB.
+        await context.push(
           RoutePaths.newScan,
           extra: (
             imagePaths: scanner.imagePaths.toList(),
             scanName: scanner.scanName,
           ),
         );
+        if (mounted) context.pop();
       } else {
         // User cancelled the scanner.
         context.pop();
