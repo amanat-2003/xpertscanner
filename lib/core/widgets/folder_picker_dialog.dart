@@ -1,12 +1,12 @@
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/bouncy_tap_button.dart';
-import '../../../../core/widgets/drag_handle.dart';
-import '../../../../core/widgets/glass_container.dart';
-import '../../../finder/providers/finder_provider.dart';
-import '../../../../core/utils/snackbar_utils.dart';
+import '../theme/app_colors.dart';
+import 'bouncy_tap_button.dart';
+import 'drag_handle.dart';
+import 'glass_container.dart';
+import '../../features/finder/providers/finder_provider.dart';
+import '../utils/snackbar_utils.dart';
 
 /// Bottom sheet to pick a target folder or create a new one.
 /// Returns the selected folder id, or null for root.

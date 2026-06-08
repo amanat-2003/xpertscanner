@@ -152,8 +152,8 @@ class ScannerProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Regenerate `thumb_000.jpg` from the current page list. Only runs when
-  /// editing an existing scan; no-op for new scans (thumbnail written at save).
+  /// Regenerate `thumb.jpg` from the current page list. Only runs when editing
+  /// an existing scan; no-op for new scans (thumbnail written at save).
   /// Non-fatal — a missing thumbnail falls back to the full-size image.
   Future<void> _regenerateThumbnailInline() async {
     final scan = _editingScan;
@@ -162,7 +162,7 @@ class ScannerProvider extends ChangeNotifier {
       final scanDir = await FileUtils.scanDirPath(scan.id);
       ThumbnailGenerator.clearExisting(scanDir);
       final thumbIsolate = await ThumbnailGenerator.generate(
-        sourceImagePaths: List.unmodifiable(_imagePaths),
+        sourceImagePath: _imagePaths.first,
         outputDir: scanDir,
       );
       await thumbIsolate.result;
@@ -352,10 +352,11 @@ class ScannerProvider extends ChangeNotifier {
     String destPath,
     List<String> finalImagePaths,
   ) async {
+    if (finalImagePaths.isEmpty) return;
     ThumbnailGenerator.clearExisting(destPath);
     try {
       final thumbIsolate = await ThumbnailGenerator.generate(
-        sourceImagePaths: finalImagePaths,
+        sourceImagePath: finalImagePaths.first,
         outputDir: destPath,
       );
       await thumbIsolate.result;

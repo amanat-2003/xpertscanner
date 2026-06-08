@@ -12,12 +12,12 @@ import '../../library/models/scan_model.dart';
 import '../../library/providers/library_provider.dart';
 import '../../finder/providers/finder_provider.dart';
 import '../providers/scanner_provider.dart';
-import 'widgets/discard_confirmation_dialog.dart';
-import 'widgets/folder_picker_dialog.dart';
+import '../../../core/widgets/discard_confirmation_dialog.dart';
+import '../../../core/widgets/folder_picker_dialog.dart';
 import '../../../core/widgets/pdf_loading_overlay.dart';
-import 'widgets/remove_pages_sheet.dart';
+import '../../../core/widgets/remove_pages_sheet.dart';
 import 'widgets/save_options_bar.dart';
-import 'widgets/scan_page_thumbnail.dart';
+import '../../../core/widgets/scan_page_thumbnail.dart';
 
 /// Page shown after scanning OR after picking "Edit Scan" on a saved scan.
 /// Allows reordering / adding / removing pages, renaming, picking a folder,

@@ -7,7 +7,7 @@ import 'core/config/app_config.dart';
 /// Entry point — initialize Supabase, configure system UI, and run the app.
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
+ 
   // Render content behind status bar and system navigation bar.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(

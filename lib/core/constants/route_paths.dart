@@ -12,6 +12,7 @@ class RoutePaths {
 
   // ── Scanner ──
   static const String editScan = '/edit-scan';
+  static const String newScan = '/new-scan';
 
   // ── Library sub-routes ──
   static const String scanDetail = '/scan-detail';
