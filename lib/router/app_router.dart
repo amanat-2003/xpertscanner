@@ -11,6 +11,7 @@ import '../features/library/views/scan_detail_page.dart';
 import '../features/new_scan/views/new_scan_page.dart';
 import '../features/onboarding/views/onboarding_page.dart';
 import '../features/scanner/views/edit_scan_page.dart';
+import '../features/shell/views/widgets/scan_loading_overlay.dart';
 import '../features/settings/views/account_page.dart';
 import '../features/settings/views/settings_page.dart';
 import '../features/shell/views/main_shell.dart';
@@ -78,6 +79,19 @@ class AppRouter {
           builder: (_, _) => const MainShell(),
         ),
         GoRoute(path: RoutePaths.finder, builder: (_, _) => const MainShell()),
+
+        // ── Scan loading overlay (transparent; Hero source for scan FAB) ──
+        GoRoute(
+          path: RoutePaths.scanLoading,
+          pageBuilder: (_, _) => CustomTransitionPage(
+            opaque: false,
+            barrierDismissible: false,
+            transitionDuration: const Duration(milliseconds: 500),
+            reverseTransitionDuration: const Duration(milliseconds: 700),
+            child: const ScanLoadingOverlay(),
+            transitionsBuilder: (_, _, _, child) => child,
+          ),
+        ),
 
         // ── Edit scan ──
         GoRoute(

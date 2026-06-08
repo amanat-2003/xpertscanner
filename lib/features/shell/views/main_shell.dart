@@ -3,13 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/constants/route_paths.dart';
 import '../../../core/error/error_handler.dart';
 import '../../../core/utils/permission_utils.dart';
 import '../../finder/views/finder_tab.dart';
 import '../../library/views/library_tab.dart';
 import '../providers/navigation_provider.dart';
 import 'widgets/glassmorphic_bottom_nav.dart';
-import 'widgets/scan_loading_overlay.dart';
+import 'widgets/scan_loading_overlay.dart' show kScanFlowHeroTag;
 
 /// Main app shell — glassmorphic bottom nav + animated contextual FAB.
 ///
@@ -29,15 +31,7 @@ class MainShell extends StatelessWidget {
     if (!granted || !context.mounted) return;
 
     try {
-      Navigator.of(context).push(
-        PageRouteBuilder(
-          opaque: false,
-          barrierDismissible: false,
-          transitionDuration: const Duration(milliseconds: 500),
-          reverseTransitionDuration: const Duration(milliseconds: 700),
-          pageBuilder: (_, _, _) => const ScanLoadingOverlay(),
-        ),
-      );
+      context.push(RoutePaths.scanLoading);
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
