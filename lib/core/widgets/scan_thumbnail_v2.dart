@@ -76,16 +76,39 @@ class ScanThumbnailV2 extends StatelessWidget {
                 ),
               );
             }
-            return Image.file(
-              file,
+            final cacheW = width != null
+                ? (width! * MediaQuery.of(context).devicePixelRatio).round()
+                : 400;
+            return Image(
+              image: ResizeImage.resizeIfNeeded(
+                cacheW,
+                null,
+                _TimestampedFileImage(file, scan.updatedAt),
+              ),
               fit: fit,
-              cacheWidth: width != null
-                  ? (width! * MediaQuery.of(context).devicePixelRatio).round()
-                  : 400,
             );
           },
         ),
       ),
     );
   }
+}
+
+/// [FileImage] subclass that folds [timestamp] into its cache key.
+/// When the file is overwritten at the same path (e.g. after a scan edit),
+/// a changed timestamp produces a new cache key, forcing Flutter's
+/// ImageCache to re-read from disk instead of returning stale bytes.
+class _TimestampedFileImage extends FileImage {
+  final DateTime timestamp;
+
+  const _TimestampedFileImage(super.file, this.timestamp);
+
+  @override
+  bool operator ==(Object other) =>
+      other is _TimestampedFileImage &&
+      file.path == other.file.path &&
+      timestamp == other.timestamp;
+
+  @override
+  int get hashCode => Object.hash(file.path, timestamp);
 }

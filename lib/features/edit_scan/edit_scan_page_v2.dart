@@ -225,7 +225,7 @@ class _EditScanPageV2State extends State<EditScanPageV2> {
         ),
       );
 
-      if (mounted) context.pop();
+      if (mounted) context.go('/library');
     } catch (e) {
       if (mounted) ErrorHandler.handle(context, e);
     } finally {
