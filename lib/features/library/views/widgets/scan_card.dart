@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/bouncy_tap.dart';
-import '../../../../core/widgets/scan_thumbnail.dart';
+import '../../../../core/widgets/scan_thumbnail_v2.dart';
 import '../../../finder/providers/finder_provider.dart';
 import '../../models/scan_model.dart';
 
@@ -69,7 +69,7 @@ class ScanCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Featured card gets a larger square thumbnail (100×100).
-                      ScanThumbnail(
+                      ScanThumbnailV2(
                         scan: scan,
                         width: isExpanded ? 100 : 56,
                         height: isExpanded ? 100 : 72,

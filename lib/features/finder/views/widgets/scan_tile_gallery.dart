@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/bouncy_tap.dart';
-import '../../../../core/widgets/scan_thumbnail.dart';
+import '../../../../core/widgets/scan_thumbnail_v2.dart';
 import '../../../library/models/scan_model.dart';
 
 /// Gallery-grid tile for a scan: thumbnail on top, real name underneath.
@@ -38,7 +38,7 @@ class ScanTileGallery extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: ScanThumbnail(
+                child: ScanThumbnailV2(
                   scan: scan,
                   borderRadius: BorderRadius.zero,
                   fit: BoxFit.cover,
