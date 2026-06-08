@@ -16,7 +16,7 @@ import '../../../core/widgets/bouncy_tap.dart';
 import '../../../core/widgets/drag_handle.dart';
 import '../../../core/widgets/glass_container.dart';
 import '../../../core/widgets/rename_dialog.dart';
-import '../../../core/widgets/scan_thumbnail.dart';
+import '../../../core/widgets/scan_thumbnail_v2.dart';
 import '../../../core/widgets/shimmer_box.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../library/models/scan_model.dart';
@@ -458,7 +458,7 @@ class _FinderTabState extends State<FinderTab> {
                 height: 130,
                 child: Material(
                   color: Colors.transparent,
-                  child: ScanThumbnail(scan: scan, fit: BoxFit.cover),
+                  child: ScanThumbnailV2(scan: scan, fit: BoxFit.cover),
                 ),
               ),
               childWhenDragging: const Opacity(

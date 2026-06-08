@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/bouncy_tap.dart';
-import '../../../../core/widgets/scan_thumbnail.dart';
+import '../../../../core/widgets/scan_thumbnail_v2.dart';
 import '../../../library/models/scan_model.dart';
 
 /// Vertical list-style tile for a scan: leading thumb + name + metadata.
@@ -41,7 +41,7 @@ class ScanTileList extends StatelessWidget {
           ),
           child: Row(
             children: [
-              ScanThumbnail(scan: scan, width: 48, height: 64),
+              ScanThumbnailV2(scan: scan, width: 48, height: 64),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
