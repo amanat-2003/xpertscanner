@@ -65,11 +65,41 @@ class _EditScanPageV2State extends State<EditScanPageV2> {
     super.dispose();
   }
 
-  /// Back button and hardware back both auto-save. Guard against re-entry
-  /// while an update is already running.
+  /// Back button and hardware back: auto-save when pages exist, otherwise ask
+  /// to delete the scan entirely (no pages left = nothing to save).
   Future<void> _handleBack() async {
     if (_isUpdating) return;
-    await _updateScan();
+    if (_imagePaths.isEmpty) {
+      await _handleDiscardScan();
+    } else {
+      await _updateScan();
+    }
+  }
+
+  Future<void> _handleDiscardScan() async {
+    final confirmed = await DeleteConfirmationDialog.show(
+      context,
+      title: 'Delete this scan?',
+      message:
+          'All pages have been removed. Confirming will permanently delete this scan.',
+      confirmLabel: 'Delete Scan',
+    );
+    if (!confirmed) return;
+    await _deleteScan();
+  }
+
+  Future<void> _deleteScan() async {
+    final library = context.read<LibraryProvider>();
+    setState(() => _isUpdating = true);
+    try {
+      await FileUtils.clearTempScannedImages();
+      await library.deleteScan(widget.initialScan);
+      if (mounted) context.go('/library');
+    } catch (e) {
+      if (mounted) ErrorHandler.handle(context, e);
+    } finally {
+      if (mounted) setState(() => _isUpdating = false);
+    }
   }
 
   void _toggleSelection(int index) {
@@ -399,7 +429,7 @@ class _EditScanPageV2State extends State<EditScanPageV2> {
               width: double.infinity,
               child: BouncyTapButton(
                 variant: ButtonVariant.primary,
-                onPressed: _isUpdating ? null : _updateScan,
+                onPressed: _isUpdating || _imagePaths.isEmpty ? null : _updateScan,
                 child: _isUpdating
                     ? const SizedBox(
                         width: 18,
