@@ -67,6 +67,7 @@ class _AccountPageState extends State<AccountPage> {
     );
     if (!confirmed || !mounted) return;
 
+    final authProvider = context.read<AuthProvider>();
     setState(() => _saving = true);
     try {
       // Wipe local files first so a logged-out user does not retain data.
@@ -79,7 +80,7 @@ class _AccountPageState extends State<AccountPage> {
         // Best-effort — proceed with server-side deletion regardless.
       }
 
-      await context.read<AuthProvider>().deleteAccount();
+      await authProvider.deleteAccount();
       // Auth-guard redirect routes back to /onboarding automatically.
     } catch (e) {
       if (mounted) {

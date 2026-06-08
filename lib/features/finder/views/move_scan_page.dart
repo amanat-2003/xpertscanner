@@ -85,23 +85,27 @@ class _MoveScanPageState extends State<MoveScanPage> {
               ),
               const SizedBox(height: 12),
 
-              // ── Root option ──
-              RadioListTile<String?>(
-                title: const Text('Root (No folder)'),
-                secondary: const Icon(LucideIcons.home),
-                value: null,
+              RadioGroup<String?>(
                 groupValue: _selectedFolderId,
                 onChanged: (v) => setState(() => _selectedFolderId = v),
-              ),
+                child: Column(
+                  children: [
+                    // ── Root option ──
+                    const RadioListTile<String?>(
+                      title: Text('Root (No folder)'),
+                      secondary: Icon(LucideIcons.home),
+                      value: null,
+                    ),
 
-              // ── Existing folders ──
-              ...finder.folders.map(
-                (folder) => RadioListTile<String?>(
-                  title: Text(folder.folderName),
-                  secondary: const Icon(LucideIcons.folder),
-                  value: folder.id,
-                  groupValue: _selectedFolderId,
-                  onChanged: (v) => setState(() => _selectedFolderId = v),
+                    // ── Existing folders ──
+                    ...finder.folders.map(
+                      (folder) => RadioListTile<String?>(
+                        title: Text(folder.folderName),
+                        secondary: const Icon(LucideIcons.folder),
+                        value: folder.id,
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
