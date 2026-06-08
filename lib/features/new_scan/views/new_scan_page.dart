@@ -171,6 +171,30 @@ class _NewScanPageState extends State<NewScanPage> {
     if (mounted) setState(() => _folderId = folderId);
   }
 
+  Future<List<String>> _moveImagesFromTempToScanDirectory(
+    String destPath,
+  ) async {
+    final pageNames = <String>[];
+    for (final sourcePath in _imagePaths) {
+      final fileName = sourcePath.split('/').last;
+      await FileUtils.moveFile(sourcePath, '$destPath/$fileName');
+      pageNames.add(fileName);
+    }
+    return pageNames;
+  }
+
+  /// Non-fatal — thumbnail failure must not block the save.
+  Future<void> _generateThumbnail(String destPath, String firstPageName) async {
+    try {
+      ThumbnailGenerator.clearExisting(destPath);
+      final thumbIsolate = await ThumbnailGenerator.generate(
+        sourceImagePath: '$destPath/$firstPageName',
+        outputDir: destPath,
+      );
+      await thumbIsolate.result;
+    } catch (_) {}
+  }
+
   Future<void> _saveScan() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
@@ -193,23 +217,8 @@ class _NewScanPageState extends State<NewScanPage> {
       final destPath = await FileUtils.scanDirPath(scanId);
       await FileUtils.ensureDir(destPath);
 
-      // Move images from temp staging area to final scan directory.
-      final pageNames = <String>[];
-      for (final sourcePath in _imagePaths) {
-        final fileName = sourcePath.split('/').last;
-        await FileUtils.moveFile(sourcePath, '$destPath/$fileName');
-        pageNames.add(fileName);
-      }
-
-      // Generate thumbnail in a background isolate — non-fatal on failure.
-      try {
-        ThumbnailGenerator.clearExisting(destPath);
-        final thumbIsolate = await ThumbnailGenerator.generate(
-          sourceImagePath: '$destPath/${pageNames.first}',
-          outputDir: destPath,
-        );
-        await thumbIsolate.result;
-      } catch (_) {}
+      final pageNames = await _moveImagesFromTempToScanDirectory(destPath);
+      await _generateThumbnail(destPath, pageNames.first);
 
       await FileUtils.clearTempScannedImages();
 

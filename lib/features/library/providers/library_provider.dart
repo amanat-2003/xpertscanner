@@ -39,10 +39,14 @@ class LibraryProvider extends ChangeNotifier {
 
   /// Check if a scan with the given name exists in [folderId]'s scope
   /// (root when null). Mirrors the partial-unique-index pair on the DB.
-  bool scanNameExists(String name, {String? folderId}) {
+  /// Pass [excludeScanId] to skip the current scan when editing.
+  bool scanNameExists(String name, {String? folderId, String? excludeScanId}) {
     final lower = name.toLowerCase();
     return _scans.any(
-      (s) => s.folderId == folderId && s.scanName.toLowerCase() == lower,
+      (s) =>
+          s.folderId == folderId &&
+          s.scanName.toLowerCase() == lower &&
+          s.id != excludeScanId,
     );
   }
 

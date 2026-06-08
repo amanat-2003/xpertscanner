@@ -22,7 +22,6 @@ import 'snackbar_utils.dart';
 
 import '../../features/library/models/scan_model.dart';
 import '../../features/library/providers/library_provider.dart';
-import '../../features/scanner/providers/scanner_provider.dart';
 
 /// Single source of truth for scan actions exposed to multiple features
 /// (Library cards, Finder long-press, Scan-detail page).
@@ -160,12 +159,60 @@ class ScanActions {
   }
 
   // ── Edit Scan ──
-  /// Loads the existing scan's pages/metadata into [ScannerProvider] then
-  /// pushes the Edit Scan page so the user can add/remove pages or rename.
-  /// Saving from there updates the same scan in place.
+  /// Copies all existing pages into the temp dir (with a loading dialog),
+  /// then pushes EditScanPageV2. The page receives paths already in temp so
+  /// it can treat all images uniformly regardless of whether they were
+  /// pre-existing or added during the session.
   static Future<void> edit(BuildContext context, ScanModel scan) async {
-    await context.read<ScannerProvider>().loadExistingScan(scan);
-    if (context.mounted) context.push(RoutePaths.editScan);
+    BuildContext? loadingCtx;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        loadingCtx = ctx;
+        return const Dialog(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(width: 16),
+                Text('Preparing scan…'),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    try {
+      await FileUtils.clearTempScannedImages();
+      final tempDir = (await FileUtils.tempScannedImagesDir).path;
+      final scanDir = await FileUtils.scanDirPath(scan.id);
+
+      final tempImagePaths = <String>[];
+      for (final name in scan.pageNamesInOrder) {
+        final dest = '$tempDir/$name';
+        await File('$scanDir/$name').copy(dest);
+        tempImagePaths.add(dest);
+      }
+
+      if (loadingCtx != null && loadingCtx!.mounted) {
+        Navigator.of(loadingCtx!).pop();
+      }
+      if (context.mounted) {
+        context.push(
+          RoutePaths.editScan,
+          extra: (scan: scan, imagePaths: tempImagePaths),
+        );
+      }
+    } catch (e) {
+      if (loadingCtx != null && loadingCtx!.mounted) {
+        Navigator.of(loadingCtx!).pop();
+      }
+      if (context.mounted) ErrorHandler.handle(context, e);
+    }
   }
 
   // ── Open detail ──
