@@ -9,7 +9,7 @@ import '../utils/file_utils.dart';
 import '../../features/library/models/scan_model.dart';
 
 /// Reusable thumbnail widget for a scan page, backed by the pre-generated
-/// JPGs at `<scanDir>/thumbnail/thumb_NNN.jpg`. Falls back to the full-size
+/// JPG at `<scanDir>/thumbnail/thumb.jpg`. Falls back to the full-size
 /// page image (or a placeholder icon) when the thumbnail file is missing
 /// — important for scans saved before the thumbnail pipeline was introduced.
 class ScanThumbnail extends StatefulWidget {
@@ -56,11 +56,10 @@ class _ScanThumbnailState extends State<ScanThumbnail> {
 
   Future<File?> _resolve() async {
     final scanDir = await FileUtils.scanDirPath(widget.scan.id);
-    final indexStr = widget.pageIndex.toString().padLeft(3, '0');
 
     // Preferred: pre-generated thumbnail.
     final thumb = File(
-      '$scanDir/${AppConstants.thumbnailSubDir}/thumb_$indexStr.jpg',
+      '$scanDir/${AppConstants.thumbnailSubDir}/thumb.jpg',
     );
     if (thumb.existsSync()) return thumb;
 

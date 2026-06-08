@@ -1,7 +1,7 @@
 import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../theme/app_colors.dart';
 
 /// Thumbnail of a single scanned page with selection overlay + per-page
 /// bin icon (top-right). The bin appears when [onDelete] is non-null and

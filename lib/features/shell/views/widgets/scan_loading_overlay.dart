@@ -54,8 +54,16 @@ class _ScanLoadingOverlayState extends State<ScanLoadingOverlay> {
       if (!mounted) return;
 
       if (scanner.imagePaths.isNotEmpty) {
-        // Replace this overlay with the edit-scan page — no flash.
-        context.pushReplacement(RoutePaths.editScan);
+        // Replace this overlay with the new-scan page — no flash. The page
+        // owns the session state locally, so hand it the scanned pages + the
+        // generated default name via extra.
+        context.pushReplacement(
+          RoutePaths.newScan,
+          extra: (
+            imagePaths: scanner.imagePaths.toList(),
+            scanName: scanner.scanName,
+          ),
+        );
       } else {
         // User cancelled the scanner.
         context.pop();
