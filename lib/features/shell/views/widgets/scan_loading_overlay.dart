@@ -8,7 +8,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/constants/route_paths.dart';
 import '../../../../core/error/error_handler.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../scanner/providers/scanner_provider.dart';
+import '../../../new_or_edit_scan/providers/scanner_provider.dart';
 
 /// Shared Hero tag used to morph the FAB into the loader and on into the
 /// EditScanPage app-bar icon.
