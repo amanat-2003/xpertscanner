@@ -1,7 +1,7 @@
-import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
@@ -9,57 +9,54 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/file_utils.dart';
 import '../../../core/utils/snackbar_utils.dart';
 import '../../../core/utils/thumbnail_generator.dart';
-import '../../../core/utils/uuid_generator.dart';
 import '../../../core/widgets/bouncy_tap_button.dart';
 import '../../../core/widgets/delete_confirmation_dialog.dart';
-import '../../../core/widgets/discard_confirmation_dialog.dart';
 import '../../../core/widgets/folder_picker_dialog.dart';
 import '../../../core/widgets/remove_pages_sheet.dart';
 import '../../../core/widgets/scan_page_thumbnail.dart';
 import '../../finder/providers/finder_provider.dart';
+import '../../library/models/scan_model.dart';
 import '../../library/providers/library_provider.dart';
-import '../../scanner/repository/scanner_repository.dart';
+import '../repository/scanner_repository.dart';
 
-/// Page shown right after a new scan. Owns the scan session entirely in local
-/// state — scanned page paths (staged in temporary_scanned_images), scan name,
-/// and target folder — with no ScannerProvider involvement. Lets the user
-/// rename, pick a folder, add/remove pages, and save. Saving is not wired yet.
-class NewScanPage extends StatefulWidget {
-  final List<String> initialImagePaths;
-  final String initialScanName;
+/// Edit an existing scan. All pages (pre-existing and newly added) live in
+/// the temp dir for the duration of the session. Popping — whether via back
+/// button or the "Update Scan" button — always triggers an auto-save.
+class EditScanPageV2 extends StatefulWidget {
+  final ScanModel initialScan;
 
-  const NewScanPage({
+  /// Paths already copied into tempScannedImagesDir by the caller before
+  /// this page was pushed.
+  final List<String> tempImagePaths;
+
+  const EditScanPageV2({
     super.key,
-    required this.initialImagePaths,
-    required this.initialScanName,
+    required this.initialScan,
+    required this.tempImagePaths,
   });
 
   @override
-  State<NewScanPage> createState() => _NewScanPageState();
+  State<EditScanPageV2> createState() => _EditScanPageV2State();
 }
 
-class _NewScanPageState extends State<NewScanPage> {
+class _EditScanPageV2State extends State<EditScanPageV2> {
   late final TextEditingController _nameController;
-
-  /// Full paths to staged page images (in temporary_scanned_images/).
   late List<String> _imagePaths;
-
-  /// Target folder id (null = root). Display name resolved via FinderProvider.
-  String? _folderId;
+  late String? _folderId;
 
   final Set<int> _selectedIndices = {};
   bool _isSelectionMode = false;
   bool _isScanning = false;
-  bool _isSaving = false;
+  bool _isUpdating = false;
 
-  /// Stateless native-scanner wrapper, used to add more pages.
   final ScannerRepository _scanner = ScannerRepository();
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.initialScanName);
-    _imagePaths = List.of(widget.initialImagePaths);
+    _nameController = TextEditingController(text: widget.initialScan.scanName);
+    _imagePaths = List.of(widget.tempImagePaths);
+    _folderId = widget.initialScan.folderId;
   }
 
   @override
@@ -68,28 +65,41 @@ class _NewScanPageState extends State<NewScanPage> {
     super.dispose();
   }
 
-  /// Handles all back/discard navigation in one place. Navigates first, then
-  /// clears staged images so there's no empty-state flash.
+  /// Back button and hardware back: auto-save when pages exist, otherwise ask
+  /// to delete the scan entirely (no pages left = nothing to save).
   Future<void> _handleBack() async {
+    if (_isUpdating) return;
     if (_imagePaths.isEmpty) {
-      if (context.canPop()) {
-        context.pop();
-      } else {
-        context.go('/library');
-      }
-      await FileUtils.clearTempScannedImages();
-      return;
-    }
-
-    final shouldDiscard = await DiscardConfirmationDialog.show(context);
-    if (!shouldDiscard || !mounted) return;
-
-    if (context.canPop()) {
-      context.pop();
+      await _handleDiscardScan();
     } else {
-      context.go('/library');
+      await _updateScan();
     }
-    await FileUtils.clearTempScannedImages();
+  }
+
+  Future<void> _handleDiscardScan() async {
+    final confirmed = await DeleteConfirmationDialog.show(
+      context,
+      title: 'Delete this scan?',
+      message:
+          'All pages have been removed. Confirming will permanently delete this scan.',
+      confirmLabel: 'Delete Scan',
+    );
+    if (!confirmed) return;
+    await _deleteScan();
+  }
+
+  Future<void> _deleteScan() async {
+    final library = context.read<LibraryProvider>();
+    setState(() => _isUpdating = true);
+    try {
+      await FileUtils.clearTempScannedImages();
+      await library.deleteScan(widget.initialScan);
+      if (mounted) context.go('/library');
+    } catch (e) {
+      if (mounted) ErrorHandler.handle(context, e);
+    } finally {
+      if (mounted) setState(() => _isUpdating = false);
+    }
   }
 
   void _toggleSelection(int index) {
@@ -126,7 +136,6 @@ class _NewScanPageState extends State<NewScanPage> {
     );
     if (!confirm) return;
 
-    // Delete descending so indices stay valid as we remove.
     final sorted = _selectedIndices.toList()..sort((a, b) => b.compareTo(a));
     for (final i in sorted) {
       if (i >= 0 && i < _imagePaths.length) {
@@ -150,6 +159,7 @@ class _NewScanPageState extends State<NewScanPage> {
     );
     if (!confirmed) return;
     if (index < 0 || index >= _imagePaths.length) return;
+
     final file = File(_imagePaths.removeAt(index));
     if (file.existsSync()) await file.delete();
     setState(() {});
@@ -172,38 +182,46 @@ class _NewScanPageState extends State<NewScanPage> {
   }
 
   Future<List<String>> _moveImagesFromTempToScanDirectory(
-    String destPath,
+    String scanDir,
   ) async {
     final pageNames = <String>[];
-    for (final sourcePath in _imagePaths) {
-      final fileName = sourcePath.split('/').last;
-      await FileUtils.moveFile(sourcePath, '$destPath/$fileName');
+    for (final tempPath in _imagePaths) {
+      final fileName = tempPath.split('/').last;
+      await FileUtils.moveFile(tempPath, '$scanDir/$fileName');
       pageNames.add(fileName);
     }
     return pageNames;
   }
 
-  /// Non-fatal — thumbnail failure must not block the save.
-  Future<void> _generateThumbnail(String destPath, String firstPageName) async {
+  /// Non-fatal — thumbnail failure must not block the update.
+  Future<void> _generateThumbnail(String scanDir, String firstPageName) async {
     try {
-      ThumbnailGenerator.clearExisting(destPath);
+      ThumbnailGenerator.clearExisting(scanDir);
       final thumbIsolate = await ThumbnailGenerator.generate(
-        sourceImagePath: '$destPath/$firstPageName',
-        outputDir: destPath,
+        sourceImagePath: '$scanDir/$firstPageName',
+        outputDir: scanDir,
       );
       await thumbIsolate.result;
     } catch (_) {}
   }
 
-  Future<void> _saveScan() async {
+  Future<void> _updateScan() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       SnackbarUtils.showError(context, 'Please enter a scan name.');
       return;
     }
+    if (_imagePaths.isEmpty) {
+      SnackbarUtils.showError(context, 'Add at least one page.');
+      return;
+    }
 
     final library = context.read<LibraryProvider>();
-    if (library.scanNameExists(name, folderId: _folderId)) {
+    if (library.scanNameExists(
+      name,
+      folderId: _folderId,
+      excludeScanId: widget.initialScan.id,
+    )) {
       SnackbarUtils.showError(
         context,
         'A scan with this name already exists in this folder.',
@@ -211,34 +229,37 @@ class _NewScanPageState extends State<NewScanPage> {
       return;
     }
 
-    setState(() => _isSaving = true);
+    setState(() => _isUpdating = true);
     try {
-      final scanId = UuidGenerator.generate();
-      final destPath = await FileUtils.scanDirPath(scanId);
-      await FileUtils.ensureDir(destPath);
+      final scanDir = await FileUtils.scanDirPath(widget.initialScan.id);
 
-      final pageNames = await _moveImagesFromTempToScanDirectory(destPath);
-      await _generateThumbnail(destPath, pageNames.first);
+      await FileUtils.deleteDirectory(scanDir);
+      await FileUtils.ensureDir(scanDir);
+
+      final pageNames = await _moveImagesFromTempToScanDirectory(scanDir);
+      await _generateThumbnail(scanDir, pageNames.first);
 
       await FileUtils.clearTempScannedImages();
 
-      await library.insertScan({
-        'scan_id': scanId,
-        'scan_name': name,
-        'folder_id': _folderId,
-        'no_of_pages': pageNames.length,
-        'page_names_in_order': pageNames,
-        'pdf_filename': null,
-      });
+      await library.updateScan(
+        ScanModel(
+          id: widget.initialScan.id,
+          scanName: name,
+          userId: widget.initialScan.userId,
+          folderId: _folderId,
+          noOfPages: pageNames.length,
+          pageNamesInOrder: pageNames,
+          pdfFilename: widget.initialScan.pdfFilename,
+          createdAt: widget.initialScan.createdAt,
+          updatedAt: DateTime.now(),
+        ),
+      );
 
-      if (mounted) {
-        SnackbarUtils.showSuccess(context, 'Scan saved successfully!');
-        context.pop();
-      }
+      if (mounted) context.go('/library');
     } catch (e) {
       if (mounted) ErrorHandler.handle(context, e);
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if (mounted) setState(() => _isUpdating = false);
     }
   }
 
@@ -255,7 +276,7 @@ class _NewScanPageState extends State<NewScanPage> {
           title: Text(
             _isSelectionMode
                 ? '${_selectedIndices.length} selected'
-                : 'New Scan',
+                : 'Edit Scan',
           ),
           leading: IconButton(
             icon: const Icon(LucideIcons.arrowLeft),
@@ -408,8 +429,8 @@ class _NewScanPageState extends State<NewScanPage> {
               width: double.infinity,
               child: BouncyTapButton(
                 variant: ButtonVariant.primary,
-                onPressed: (_imagePaths.isEmpty || _isSaving) ? null : _saveScan,
-                child: _isSaving
+                onPressed: _isUpdating || _imagePaths.isEmpty ? null : _updateScan,
+                child: _isUpdating
                     ? const SizedBox(
                         width: 18,
                         height: 18,
@@ -418,7 +439,7 @@ class _NewScanPageState extends State<NewScanPage> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text('Save Scan'),
+                    : const Text('Update Scan'),
               ),
             ),
           ),
