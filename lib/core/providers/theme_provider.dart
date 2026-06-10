@@ -1,27 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Persists and exposes the app's theme mode.
-/// Defaults to dark mode on first launch.
+/// Persists and exposes the app's theme mode (system/light/dark).
+/// Defaults to ThemeMode.system on first launch.
 class ThemeProvider extends ChangeNotifier {
-  static const _key = 'isDarkMode';
+  static const _key = 'themeMode';
 
-  bool _isDark = true;
+  ThemeMode _mode = ThemeMode.system;
 
-  bool get isDark => _isDark;
-  ThemeMode get themeMode => _isDark ? ThemeMode.dark : ThemeMode.light;
+  ThemeMode get themeMode => _mode;
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    // Default to true (dark mode) if the key hasn't been set yet.
-    _isDark = prefs.getBool(_key) ?? true;
+    final saved = prefs.getString(_key);
+    _mode = ThemeMode.values.firstWhere(
+      (m) => m.name == saved,
+      orElse: () => ThemeMode.system,
+    );
     notifyListeners();
   }
 
-  Future<void> toggle() async {
-    _isDark = !_isDark;
+  Future<void> setMode(ThemeMode mode) async {
+    if (_mode == mode) return;
+    _mode = mode;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_key, _isDark);
+    await prefs.setString(_key, mode.name);
   }
 }

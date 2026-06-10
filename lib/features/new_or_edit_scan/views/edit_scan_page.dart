@@ -22,24 +22,24 @@ import '../repository/scanner_repository.dart';
 /// Edit an existing scan. All pages (pre-existing and newly added) live in
 /// the temp dir for the duration of the session. Popping — whether via back
 /// button or the "Update Scan" button — always triggers an auto-save.
-class EditScanPageV2 extends StatefulWidget {
+class EditScanPage extends StatefulWidget {
   final ScanModel initialScan;
 
   /// Paths already copied into tempScannedImagesDir by the caller before
   /// this page was pushed.
   final List<String> tempImagePaths;
 
-  const EditScanPageV2({
+  const EditScanPage({
     super.key,
     required this.initialScan,
     required this.tempImagePaths,
   });
 
   @override
-  State<EditScanPageV2> createState() => _EditScanPageV2State();
+  State<EditScanPage> createState() => _EditScanPageState();
 }
 
-class _EditScanPageV2State extends State<EditScanPageV2> {
+class _EditScanPageState extends State<EditScanPage> {
   late final TextEditingController _nameController;
   late List<String> _imagePaths;
   late String? _folderId;
@@ -339,9 +339,9 @@ class _EditScanPageV2State extends State<EditScanPageV2> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            context
-                                    .watch<FinderProvider>()
-                                    .folderNameFor(_folderId) ??
+                            context.watch<FinderProvider>().folderNameFor(
+                                  _folderId,
+                                ) ??
                                 'Root (No folder)',
                             style: const TextStyle(
                               color: AppColors.textPrimary,
@@ -429,7 +429,9 @@ class _EditScanPageV2State extends State<EditScanPageV2> {
               width: double.infinity,
               child: BouncyTapButton(
                 variant: ButtonVariant.primary,
-                onPressed: _isUpdating || _imagePaths.isEmpty ? null : _updateScan,
+                onPressed: _isUpdating || _imagePaths.isEmpty
+                    ? null
+                    : _updateScan,
                 child: _isUpdating
                     ? const SizedBox(
                         width: 18,
