@@ -13,6 +13,7 @@ import '../../../core/widgets/user_avatar.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../widgets/developer_section.dart';
 import '../widgets/settings_tile.dart';
+import '../widgets/theme_mode_selector.dart';
 
 /// Main Settings hub. Sections: Account, Appearance, About, Developer.
 class SettingsPage extends StatelessWidget {
@@ -58,19 +59,9 @@ class SettingsPage extends StatelessWidget {
 
             const SettingsSectionHeader(title: 'Appearance'),
             Consumer<ThemeProvider>(
-              builder: (_, theme, _) => SettingsTile(
-                icon: theme.themeMode == ThemeMode.dark
-                    ? LucideIcons.moon
-                    : LucideIcons.sun,
-                title: 'Theme',
-                subtitle: theme.themeMode == ThemeMode.dark
-                    ? 'Dark mode'
-                    : 'Light mode',
-                trailing: Switch.adaptive(
-                  value: theme.themeMode == ThemeMode.dark,
-                  onChanged: (_) => theme.toggle(),
-                ),
-                onTap: theme.toggle,
+              builder: (_, theme, _) => _ThemeAppearanceTile(
+                themeMode: theme.themeMode,
+                onChanged: theme.setMode,
               ),
             ),
 
@@ -224,5 +215,90 @@ class SettingsPage extends StatelessWidget {
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
+  }
+}
+
+class _ThemeAppearanceTile extends StatelessWidget {
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onChanged;
+
+  const _ThemeAppearanceTile({
+    required this.themeMode,
+    required this.onChanged,
+  });
+
+  IconData get _icon => switch (themeMode) {
+        ThemeMode.system => Icons.brightness_auto_rounded,
+        ThemeMode.light => Icons.wb_sunny_rounded,
+        ThemeMode.dark => Icons.nightlight_round,
+      };
+
+  String get _label => switch (themeMode) {
+        ThemeMode.system => 'System default',
+        ThemeMode.light => 'Light',
+        ThemeMode.dark => 'Dark',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? AppColors.accentBlue : AppColors.primary;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: isDark ? AppColors.darkDivider : AppColors.divider,
+          ),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(_icon, size: 20, color: accent),
+              ),
+              const SizedBox(width: 14),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Theme',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ThemeModeSelector(selected: themeMode, onChanged: onChanged),
+        ],
+      ),
+    );
   }
 }

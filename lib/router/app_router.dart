@@ -64,20 +64,11 @@ class AppRouter {
         ),
 
         // ── Auth ──
-        GoRoute(
-          path: RoutePaths.signIn,
-          builder: (_, _) => const SignInPage(),
-        ),
-        GoRoute(
-          path: RoutePaths.signUp,
-          builder: (_, _) => const SignUpPage(),
-        ),
+        GoRoute(path: RoutePaths.signIn, builder: (_, _) => const SignInPage()),
+        GoRoute(path: RoutePaths.signUp, builder: (_, _) => const SignUpPage()),
 
         // ── Main shell (Library + Finder tabs) ──
-        GoRoute(
-          path: RoutePaths.library,
-          builder: (_, _) => const MainShell(),
-        ),
+        GoRoute(path: RoutePaths.library, builder: (_, _) => const MainShell()),
         GoRoute(path: RoutePaths.finder, builder: (_, _) => const MainShell()),
 
         // ── Scan loading overlay (transparent; Hero source for scan FAB) ──
@@ -97,9 +88,9 @@ class AppRouter {
         GoRoute(
           path: RoutePaths.editScan,
           builder: (_, state) {
-            final args = state.extra
-                as ({ScanModel scan, List<String> imagePaths});
-            return EditScanPageV2(
+            final args =
+                state.extra as ({ScanModel scan, List<String> imagePaths});
+            return EditScanPage(
               initialScan: args.scan,
               tempImagePaths: args.imagePaths,
             );
@@ -110,7 +101,8 @@ class AppRouter {
         GoRoute(
           path: RoutePaths.newScan,
           builder: (_, state) {
-            final args = state.extra as ({List<String> imagePaths, String scanName});
+            final args =
+                state.extra as ({List<String> imagePaths, String scanName});
             return NewScanPage(
               initialImagePaths: args.imagePaths,
               initialScanName: args.scanName,
