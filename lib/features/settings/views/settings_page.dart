@@ -11,6 +11,7 @@ import '../../../core/utils/share_app_utils.dart';
 import '../../../core/utils/snackbar_utils.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../premium/providers/premium_provider.dart';
 import '../widgets/developer_section.dart';
 import '../widgets/settings_tile.dart';
 import '../widgets/theme_mode_selector.dart';
@@ -47,14 +48,22 @@ class SettingsPage extends StatelessWidget {
                 onTap: () => context.push(RoutePaths.account),
               ),
             ),
-            SettingsTile(
-              icon: LucideIcons.gem,
-              title: 'Subscription',
-              subtitle: 'Coming soon',
-              onTap: () => SnackbarUtils.showInfo(
-                context,
-                'Subscriptions are coming soon.',
-              ),
+            Consumer<PremiumProvider>(
+              builder: (_, premium, _) => premium.isPro
+                  ? SettingsTile(
+                      icon: LucideIcons.gem,
+                      title: 'Subscription',
+                      subtitle: 'Pro — Active',
+                      iconColor: AppColors.premiumBadge,
+                      trailing: _ProActiveBadge(),
+                      onTap: () => _showManageSubscriptionDialog(context),
+                    )
+                  : SettingsTile(
+                      icon: LucideIcons.gem,
+                      title: 'Subscription',
+                      subtitle: 'Upgrade to Pro',
+                      onTap: () => context.push(RoutePaths.paywall),
+                    ),
             ),
 
             const SettingsSectionHeader(title: 'Appearance'),
@@ -153,6 +162,33 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
+  void _showManageSubscriptionDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Manage Subscription'),
+        content: const Text(
+          'To cancel or change your plan, go to your Google Play subscriptions.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.of(context).pop();
+              const url =
+                  'https://play.google.com/store/account/subscriptions';
+              await ShareAppUtils.openExternalUrl(url);
+            },
+            child: const Text('Open Google Play'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showHelpDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -215,6 +251,31 @@ class SettingsPage extends StatelessWidget {
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
+  }
+}
+
+/// Small "PRO" chip shown as trailing on the active subscription tile.
+class _ProActiveBadge extends StatelessWidget {
+  const _ProActiveBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.success.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: const Text(
+        'PRO',
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: AppColors.success,
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
   }
 }
 

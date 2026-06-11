@@ -14,6 +14,8 @@ import 'features/onboarding/providers/onboarding_provider.dart';
 import 'features/onboarding/repository/onboarding_repository.dart';
 import 'features/new_or_edit_scan/providers/scanner_provider.dart';
 import 'features/new_or_edit_scan/repository/scanner_repository.dart';
+import 'features/premium/providers/premium_provider.dart';
+import 'features/premium/repository/premium_repository.dart';
 import 'features/shell/providers/navigation_provider.dart';
 import 'router/app_router.dart';
 
@@ -59,6 +61,11 @@ class App extends StatelessWidget {
 
         // ── Navigation ──
         ChangeNotifierProvider(create: (_) => NavigationProvider()),
+
+        // ── Premium / subscriptions ──
+        ChangeNotifierProvider(
+          create: (_) => PremiumProvider(PremiumRepository())..initialize(),
+        ),
       ],
       child: const RouterApp(),
     );
