@@ -170,7 +170,7 @@ class SettingsPage extends StatelessWidget {
         content: const Text(
           'To cancel or change your plan, go to your Google Play subscriptions.',
         ),
-        actions: [
+        actions: [ 
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Close'),

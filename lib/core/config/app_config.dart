@@ -16,6 +16,8 @@ class AppConfig {
       '893295212479-t7j7q3bof2tvpbdk0d70td1o041feh85.apps.googleusercontent.com';
 
   /// RevenueCat public SDK key for Android (starts with 'goog_').
-  /// Replace this placeholder with your actual key from app.revenuecat.com.
-  static const String revenueCatAndroidKey = 'goog_REPLACE_WITH_YOUR_KEY';
+  static const String revenueCatAndroidKey = 'goog_oJGiPclPByqIZpboNLhtYLmRcWk';
+
+  /// RevenueCat Test Store key — used in debug builds only. Never ship this.
+  static const String revenueCatTestKey = 'test_FLCXImTffPWRYEilYWZqlBiSdMV';
 }

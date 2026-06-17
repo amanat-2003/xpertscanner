@@ -49,7 +49,12 @@ class PremiumProvider extends ChangeNotifier {
   /// the UI can still open the paywall; the RC SDK retries on next call.
   Future<void> initialize() async {
     try {
-      await _repo.initialize(AppConfig.revenueCatAndroidKey);
+      // Use Test Store key in debug builds; real Android key in production.
+      const isDebug = !bool.fromEnvironment('dart.vm.product');
+      final key = isDebug
+          ? AppConfig.revenueCatTestKey
+          : AppConfig.revenueCatAndroidKey;
+      await _repo.initialize(key);
       await _loadOfferings();
       await _refreshCustomerInfo();
     } catch (_) {

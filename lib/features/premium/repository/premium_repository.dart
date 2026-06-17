@@ -47,7 +47,8 @@ class PremiumRepository {
   /// dismisses the billing sheet without completing payment.
   Future<CustomerInfo> purchase(Package pkg) async {
     try {
-      return await Purchases.purchasePackage(pkg);
+      final result = await Purchases.purchase(PurchaseParams.package(pkg));
+      return result.customerInfo;
     } on PlatformException catch (e) {
       throw PurchaseError.fromException(e);
     }
