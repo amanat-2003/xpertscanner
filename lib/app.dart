@@ -65,6 +65,7 @@ class App extends StatelessWidget {
         // ── Premium / subscriptions ──
         ChangeNotifierProvider(
           create: (_) => PremiumProvider(PremiumRepository())..initialize(),
+          // lazy: false,
         ),
       ],
       child: const RouterApp(),
