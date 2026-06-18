@@ -49,21 +49,25 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
             Consumer<PremiumProvider>(
-              builder: (_, premium, _) => premium.isPro
-                  ? SettingsTile(
-                      icon: LucideIcons.gem,
-                      title: 'Subscription',
-                      subtitle: 'Pro — Active',
-                      iconColor: AppColors.premiumBadge,
-                      trailing: _ProActiveBadge(),
-                      onTap: () => _showManageSubscriptionDialog(context),
-                    )
-                  : SettingsTile(
-                      icon: LucideIcons.gem,
-                      title: 'Subscription',
-                      subtitle: 'Upgrade to Pro',
-                      onTap: () => context.push(RoutePaths.paywall),
-                    ),
+              builder: (_, premium, _) {
+                if (premium.isPro) {
+                  return SettingsTile(
+                    icon: LucideIcons.gem,
+                    title: 'Subscription',
+                    subtitle: 'Pro — Active',
+                    iconColor: AppColors.premiumBadge,
+                    trailing: _ProActiveBadge(),
+                    onTap: () => _showManageSubscriptionDialog(context),
+                  );
+                }
+                if (!premium.paywallEnabled) return const SizedBox.shrink();
+                return SettingsTile(
+                  icon: LucideIcons.gem,
+                  title: 'Subscription',
+                  subtitle: 'Upgrade to Pro',
+                  onTap: () => context.push(RoutePaths.paywall),
+                );
+              },
             ),
 
             const SettingsSectionHeader(title: 'Appearance'),

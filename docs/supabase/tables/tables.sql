@@ -30,3 +30,17 @@ create table public.folders (
   constraint folders_user_id_folder_name_key unique (user_id, folder_name),
   constraint folders_user_id_fkey foreign KEY (user_id) references users (user_id) on delete CASCADE
 ) TABLESPACE pg_default;
+
+-- Remote feature-flag config. Public-read, no client writes.
+create table public.app_config (
+  key   text    not null,
+  value boolean not null default false,
+  constraint app_config_pkey primary key (key)
+) tablespace pg_default;
+
+insert into public.app_config (key, value) values ('paywall_enabled', false);
+
+alter table public.app_config enable row level security;
+
+create policy "app_config_public_read"
+  on public.app_config for select using (true);
