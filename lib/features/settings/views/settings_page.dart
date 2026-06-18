@@ -11,8 +11,10 @@ import '../../../core/utils/share_app_utils.dart';
 import '../../../core/utils/snackbar_utils.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../premium/providers/premium_provider.dart';
 import '../widgets/developer_section.dart';
 import '../widgets/settings_tile.dart';
+import '../widgets/theme_mode_selector.dart';
 
 /// Main Settings hub. Sections: Account, Appearance, About, Developer.
 class SettingsPage extends StatelessWidget {
@@ -46,31 +48,33 @@ class SettingsPage extends StatelessWidget {
                 onTap: () => context.push(RoutePaths.account),
               ),
             ),
-            SettingsTile(
-              icon: LucideIcons.gem,
-              title: 'Subscription',
-              subtitle: 'Coming soon',
-              onTap: () => SnackbarUtils.showInfo(
-                context,
-                'Subscriptions are coming soon.',
-              ),
+            Consumer<PremiumProvider>(
+              builder: (_, premium, _) {
+                if (premium.isPro) {
+                  return SettingsTile(
+                    icon: LucideIcons.gem,
+                    title: 'Subscription',
+                    subtitle: 'Pro — Active',
+                    iconColor: AppColors.premiumBadge,
+                    trailing: _ProActiveBadge(),
+                    onTap: () => _showManageSubscriptionDialog(context),
+                  );
+                }
+                if (!premium.paywallEnabled) return const SizedBox.shrink();
+                return SettingsTile(
+                  icon: LucideIcons.gem,
+                  title: 'Subscription',
+                  subtitle: 'Upgrade to Pro',
+                  onTap: () => context.push(RoutePaths.paywall),
+                );
+              },
             ),
 
             const SettingsSectionHeader(title: 'Appearance'),
             Consumer<ThemeProvider>(
-              builder: (_, theme, _) => SettingsTile(
-                icon: theme.themeMode == ThemeMode.dark
-                    ? LucideIcons.moon
-                    : LucideIcons.sun,
-                title: 'Theme',
-                subtitle: theme.themeMode == ThemeMode.dark
-                    ? 'Dark mode'
-                    : 'Light mode',
-                trailing: Switch.adaptive(
-                  value: theme.themeMode == ThemeMode.dark,
-                  onChanged: (_) => theme.toggle(),
-                ),
-                onTap: theme.toggle,
+              builder: (_, theme, _) => _ThemeAppearanceTile(
+                themeMode: theme.themeMode,
+                onChanged: theme.setMode,
               ),
             ),
 
@@ -162,6 +166,33 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
+  void _showManageSubscriptionDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Manage Subscription'),
+        content: const Text(
+          'To cancel or change your plan, go to your Google Play subscriptions.',
+        ),
+        actions: [ 
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.of(context).pop();
+              const url =
+                  'https://play.google.com/store/account/subscriptions';
+              await ShareAppUtils.openExternalUrl(url);
+            },
+            child: const Text('Open Google Play'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showHelpDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -224,5 +255,115 @@ class SettingsPage extends StatelessWidget {
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
+  }
+}
+
+/// Small "PRO" chip shown as trailing on the active subscription tile.
+class _ProActiveBadge extends StatelessWidget {
+  const _ProActiveBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.success.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: const Text(
+        'PRO',
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: AppColors.success,
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemeAppearanceTile extends StatelessWidget {
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onChanged;
+
+  const _ThemeAppearanceTile({
+    required this.themeMode,
+    required this.onChanged,
+  });
+
+  IconData get _icon => switch (themeMode) {
+        ThemeMode.system => Icons.brightness_auto_rounded,
+        ThemeMode.light => Icons.wb_sunny_rounded,
+        ThemeMode.dark => Icons.nightlight_round,
+      };
+
+  String get _label => switch (themeMode) {
+        ThemeMode.system => 'System default',
+        ThemeMode.light => 'Light',
+        ThemeMode.dark => 'Dark',
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? AppColors.accentBlue : AppColors.primary;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: isDark ? AppColors.darkDivider : AppColors.divider,
+          ),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(_icon, size: 20, color: accent),
+              ),
+              const SizedBox(width: 14),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Theme',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ThemeModeSelector(selected: themeMode, onChanged: onChanged),
+        ],
+      ),
+    );
   }
 }

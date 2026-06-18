@@ -1,4 +1,4 @@
-/// Supabase project configuration.
+/// App-wide configuration constants.
 class AppConfig {
   AppConfig._();
 
@@ -14,4 +14,10 @@ class AppConfig {
   /// iOS Client ID for Google Sign-In.
   static const String googleIosClientId =
       '893295212479-t7j7q3bof2tvpbdk0d70td1o041feh85.apps.googleusercontent.com';
+
+  /// RevenueCat public SDK key for Android (starts with 'goog_').
+  static const String revenueCatAndroidKey = 'goog_oJGiPclPByqIZpboNLhtYLmRcWk';
+
+  /// RevenueCat Test Store key — used in debug builds only. Never ship this.
+  static const String revenueCatTestKey = 'test_FLCXImTffPWRYEilYWZqlBiSdMV';
 }

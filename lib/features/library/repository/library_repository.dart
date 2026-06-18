@@ -6,10 +6,10 @@ import '../models/scan_model.dart';
 /// CRUD for scans in Supabase + the matching on-disk directory.
 /// On-disk layout is flat: every scan's images/pdf/thumbnails live at
 /// `file_system/{scan.id}/`, regardless of folder.
-class ScanRepository {
+class LibraryRepository {
   final SupabaseClient _client;
 
-  ScanRepository(this._client);
+  LibraryRepository(this._client);
 
   String? get _currentUserId => _client.auth.currentUser?.id;
 

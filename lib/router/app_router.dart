@@ -8,11 +8,12 @@ import '../features/finder/views/folder_view_page.dart';
 import '../features/finder/views/move_scan_page.dart';
 import '../features/library/models/scan_model.dart';
 import '../features/library/views/scan_detail_page.dart';
-import '../features/new_scan/views/new_scan_page.dart';
+import '../features/new_or_edit_scan/views/new_scan_page.dart';
 import '../features/onboarding/views/onboarding_page.dart';
-import '../features/edit_scan/edit_scan_page_v2.dart';
+import '../features/new_or_edit_scan/views/edit_scan_page.dart';
 import '../features/shell/views/widgets/scan_loading_overlay.dart';
 import '../features/settings/views/account_page.dart';
+import '../features/premium/views/paywall_page.dart';
 import '../features/settings/views/settings_page.dart';
 import '../features/shell/views/main_shell.dart';
 
@@ -64,20 +65,11 @@ class AppRouter {
         ),
 
         // ── Auth ──
-        GoRoute(
-          path: RoutePaths.signIn,
-          builder: (_, _) => const SignInPage(),
-        ),
-        GoRoute(
-          path: RoutePaths.signUp,
-          builder: (_, _) => const SignUpPage(),
-        ),
+        GoRoute(path: RoutePaths.signIn, builder: (_, _) => const SignInPage()),
+        GoRoute(path: RoutePaths.signUp, builder: (_, _) => const SignUpPage()),
 
         // ── Main shell (Library + Finder tabs) ──
-        GoRoute(
-          path: RoutePaths.library,
-          builder: (_, _) => const MainShell(),
-        ),
+        GoRoute(path: RoutePaths.library, builder: (_, _) => const MainShell()),
         GoRoute(path: RoutePaths.finder, builder: (_, _) => const MainShell()),
 
         // ── Scan loading overlay (transparent; Hero source for scan FAB) ──
@@ -97,9 +89,9 @@ class AppRouter {
         GoRoute(
           path: RoutePaths.editScan,
           builder: (_, state) {
-            final args = state.extra
-                as ({ScanModel scan, List<String> imagePaths});
-            return EditScanPageV2(
+            final args =
+                state.extra as ({ScanModel scan, List<String> imagePaths});
+            return EditScanPage(
               initialScan: args.scan,
               tempImagePaths: args.imagePaths,
             );
@@ -110,7 +102,8 @@ class AppRouter {
         GoRoute(
           path: RoutePaths.newScan,
           builder: (_, state) {
-            final args = state.extra as ({List<String> imagePaths, String scanName});
+            final args =
+                state.extra as ({List<String> imagePaths, String scanName});
             return NewScanPage(
               initialImagePaths: args.imagePaths,
               initialScanName: args.scanName,
@@ -143,6 +136,12 @@ class AppRouter {
             final id = state.pathParameters['id']!;
             return FolderViewPage(folderId: id);
           },
+        ),
+
+        // ── Premium paywall ──
+        GoRoute(
+          path: RoutePaths.paywall,
+          builder: (_, _) => const PaywallPage(),
         ),
 
         // ── Settings ──

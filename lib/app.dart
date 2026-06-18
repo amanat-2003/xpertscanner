@@ -9,11 +9,14 @@ import 'features/auth/repository/auth_repository.dart';
 import 'features/finder/providers/finder_provider.dart';
 import 'features/finder/repository/finder_repository.dart';
 import 'features/library/providers/library_provider.dart';
-import 'features/library/repository/scan_repository.dart';
+import 'features/library/repository/library_repository.dart';
 import 'features/onboarding/providers/onboarding_provider.dart';
 import 'features/onboarding/repository/onboarding_repository.dart';
-import 'features/scanner/providers/scanner_provider.dart';
-import 'features/scanner/repository/scanner_repository.dart';
+import 'features/new_or_edit_scan/providers/scanner_provider.dart';
+import 'features/new_or_edit_scan/repository/scanner_repository.dart';
+import 'core/repository/app_config_repository.dart';
+import 'features/premium/providers/premium_provider.dart';
+import 'features/premium/repository/premium_repository.dart';
 import 'features/shell/providers/navigation_provider.dart';
 import 'router/app_router.dart';
 
@@ -43,13 +46,13 @@ class App extends StatelessWidget {
         // ── Library (must be created before Scanner so we can hand the
         //    same ScanRepository to the scanner for in-place edits) ──
         ChangeNotifierProvider(
-          create: (_) => LibraryProvider(ScanRepository(supabase)),
+          create: (_) => LibraryProvider(LibraryRepository(supabase)),
         ),
 
         // ── Scanner ──
         ChangeNotifierProvider(
           create: (_) =>
-              ScannerProvider(ScannerRepository(), ScanRepository(supabase)),
+              ScannerProvider(ScannerRepository()),
         ),
 
         // ── Finder ──
@@ -59,6 +62,15 @@ class App extends StatelessWidget {
 
         // ── Navigation ──
         ChangeNotifierProvider(create: (_) => NavigationProvider()),
+
+        // ── Premium / subscriptions ──
+        ChangeNotifierProvider(
+          create: (_) => PremiumProvider(
+            PremiumRepository(),
+            AppConfigRepository(supabase),
+          )..initialize(),
+          // lazy: false,
+        ),
       ],
       child: const RouterApp(),
     );
