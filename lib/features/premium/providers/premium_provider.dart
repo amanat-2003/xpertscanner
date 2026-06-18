@@ -4,6 +4,7 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/constants/route_paths.dart';
+import '../../../core/repository/app_config_repository.dart';
 import '../models/purchase_error.dart';
 import '../models/subscription_plan.dart';
 import '../repository/premium_repository.dart';
@@ -17,12 +18,14 @@ import '../repository/premium_repository.dart';
 /// immediately (Pro user) or pushes the paywall (free user).
 class PremiumProvider extends ChangeNotifier {
   final PremiumRepository _repo;
+  final AppConfigRepository _configRepo;
 
-  PremiumProvider(this._repo);
+  PremiumProvider(this._repo, this._configRepo);
 
   // ── State ──────────────────────────────────────────────────────────────────
 
   bool _isPro = false;
+  bool _paywallEnabled = false;
   bool _isLoading = false;
   List<SubscriptionPlan> _plans = [];
   SubscriptionPlan? _selectedPlan;
@@ -34,6 +37,7 @@ class PremiumProvider extends ChangeNotifier {
   // ── Public getters ─────────────────────────────────────────────────────────
 
   bool get isPro => _isPro;
+  bool get paywallEnabled => _paywallEnabled;
   bool get isLoading => _isLoading;
   List<SubscriptionPlan> get plans => _plans;
   SubscriptionPlan? get selectedPlan => _selectedPlan;
@@ -48,6 +52,12 @@ class PremiumProvider extends ChangeNotifier {
   /// Failures are silently swallowed — [isPro] stays false (safe default) and
   /// the UI can still open the paywall; the RC SDK retries on next call.
   Future<void> initialize() async {
+    try {
+      _paywallEnabled = await _configRepo.fetchPaywallEnabled();
+    } catch (_) {
+      // Network failure: leave _paywallEnabled = false (free access).
+    }
+
     try {
       // Use Test Store key in debug builds; real Android key in production.
       const isDebug = !bool.fromEnvironment('dart.vm.product');
@@ -131,7 +141,7 @@ class PremiumProvider extends ChangeNotifier {
   /// context.read<PremiumProvider>().requirePro(context, () => _exportPdf());
   /// ```
   void requirePro(BuildContext context, VoidCallback action) {
-    if (_isPro) {
+    if (!_paywallEnabled || _isPro) {
       action();
     } else {
       context.push(RoutePaths.paywall);
