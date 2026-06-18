@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/scan_model.dart';
-import '../repository/scan_repository.dart';
+import '../repository/library_repository.dart';
 
 /// Manages the list of user scans for the Library tab.
 class LibraryProvider extends ChangeNotifier {
-  final ScanRepository _repo;
+  final LibraryRepository _repo;
 
   LibraryProvider(this._repo);
 
@@ -82,7 +82,7 @@ class LibraryProvider extends ChangeNotifier {
   /// Move a scan to a different folder (null = root). Pre-checks for a
   /// name collision in the destination folder so the user gets a friendly
   /// error instead of a Postgres unique-violation.
-  Future<void> moveScan( ScanModel scan, String? newFolderId) async {
+  Future<void> moveScan(ScanModel scan, String? newFolderId) async {
     if (newFolderId == scan.folderId) return;
 
     if (scanNameExists(scan.scanName, folderId: newFolderId)) {
