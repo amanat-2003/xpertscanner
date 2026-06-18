@@ -221,16 +221,21 @@ class ScanActions {
   }
 
   // ── Combined "More" sheet ──
-  static void showMoreSheet(BuildContext context, ScanModel scan) {
+  static void showMoreSheet(
+    BuildContext context,
+    ScanModel scan, {
+    VoidCallback? onRenameOverride,
+    VoidCallback? onDeleteOverride,
+  }) {
     ScanMoreBottomSheet.show(
       context,
       onSharePdf: () => sharePdf(context, scan),
       onSavePdfToDevice: () => savePdfToDevice(context, scan),
       onSaveToGallery: () => saveImagesToGallery(context, scan),
       onEditScan: () => edit(context, scan),
-      onRename: () => rename(context, scan),
+      onRename: onRenameOverride ?? () => rename(context, scan),
       onMove: () => move(context, scan),
-      onDelete: () => delete(context, scan),
+      onDelete: onDeleteOverride ?? () => delete(context, scan),
     );
   }
 }

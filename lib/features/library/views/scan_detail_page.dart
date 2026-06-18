@@ -12,6 +12,7 @@ import '../../../core/utils/file_utils.dart';
 import '../../../core/utils/pdf_export_flow.dart';
 import '../../../core/utils/pdf_generator.dart';
 import '../../../core/utils/scan_actions.dart';
+import '../utils/scan_detail_page_actions.dart';
 import '../../../core/utils/snackbar_utils.dart';
 import '../../../core/widgets/bouncy_tap.dart';
 import '../../../core/widgets/page_indicator.dart';
@@ -112,8 +113,11 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                 ),
                 actions: [
                   BouncyTap(
-                    onTap: () =>
-                        ScanActions.showMoreSheet(context, _currentScan),
+                    onTap: () => ScanDetailPageActions.showMoreSheet(
+                      context,
+                      _currentScan,
+                      _renameScan,
+                    ),
                     child: const Padding(
                       padding:
                           EdgeInsets.only(left: 8, right: 12, top: 8, bottom: 8),
