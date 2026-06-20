@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 import '../constants/route_paths.dart';
 import '../error/error_handler.dart';
 import '../widgets/delete_confirmation_dialog.dart';
+import '../widgets/password_dialog.dart';
 import '../widgets/rename_dialog.dart';
 import '../widgets/save_to_gallery_dialog.dart';
 import '../widgets/scan_more_bottom_sheet.dart';
@@ -140,6 +141,38 @@ class ScanActions {
     }
   }
 
+  // ── Set Password ──
+  static Future<bool> setPassword(BuildContext context, ScanModel scan) async {
+    final hasExisting = scan.password != null && scan.password!.isNotEmpty;
+    final newPass = await PasswordDialog.show(context, hasExisting: hasExisting);
+    
+    if (newPass == null || !context.mounted) return false;
+
+    // Delete all existing PDFs in the scan's pdf folder so next export is fresh
+    await FileUtils.clearPdfDirectory(scan.id);
+
+    try {
+      final updated = scan.copyWith(
+        password: newPass.isEmpty ? null : newPass,
+        clearPassword: newPass.isEmpty,
+        clearPdfFilename: true,
+      );
+      await context.read<LibraryProvider>().updateScan(updated);
+      
+      if (context.mounted) {
+        if (newPass.isEmpty) {
+          SnackbarUtils.showSuccess(context, 'Password removed. PDF cache cleared.');
+        } else {
+          SnackbarUtils.showSuccess(context, 'Password set. Export PDF to apply.');
+        }
+      }
+      return true;
+    } catch (e) {
+      if (context.mounted) ErrorHandler.handle(context, e);
+      return false;
+    }
+  }
+
   // ── Delete ──
   static Future<void> delete(BuildContext context, ScanModel scan) async {
     final confirmed = await DeleteConfirmationDialog.show(context);
@@ -226,9 +259,11 @@ class ScanActions {
     ScanModel scan, {
     VoidCallback? onRenameOverride,
     VoidCallback? onDeleteOverride,
+    VoidCallback? onSetPasswordOverride,
   }) {
     ScanMoreBottomSheet.show(
       context,
+      hasPassword: scan.password != null && scan.password!.isNotEmpty,
       onSharePdf: () => sharePdf(context, scan),
       onSavePdfToDevice: () => savePdfToDevice(context, scan),
       onSaveToGallery: () => saveImagesToGallery(context, scan),
@@ -236,6 +271,7 @@ class ScanActions {
       onRename: onRenameOverride ?? () => rename(context, scan),
       onMove: () => move(context, scan),
       onDelete: onDeleteOverride ?? () => delete(context, scan),
+      onSetPassword: onSetPasswordOverride ?? () => setPassword(context, scan),
     );
   }
 }

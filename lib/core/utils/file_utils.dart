@@ -141,6 +141,15 @@ class FileUtils {
     }
   }
 
+  /// Delete the entire pdf sub-directory for a scan, removing all cached PDFs.
+  static Future<void> clearPdfDirectory(String scanId) async {
+    final dirPath = await scanDirPath(scanId);
+    final pdfDir = Directory('$dirPath/${AppConstants.pdfSubDir}');
+    if (pdfDir.existsSync()) {
+      await pdfDir.delete(recursive: true);
+    }
+  }
+
   /// List image files (jpeg) inside a directory, sorted by name.
   static Future<List<File>> listImages(String directoryPath) async {
     final dir = Directory(directoryPath);

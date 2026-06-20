@@ -24,6 +24,7 @@ class ScanDetailPageActions {
       scan,
       onRenameOverride: renameScan,
       onDeleteOverride: () => _popAndDelete(context, scan),
+      onSetPasswordOverride: () => _setAndPopPassword(context, scan),
     );
   }
 
@@ -41,6 +42,16 @@ class ScanDetailPageActions {
       await provider.deleteScan(scan);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  static Future<void> _setAndPopPassword(BuildContext context, ScanModel scan) async {
+    // 1. Show the password dialog and save the result
+    final success = await ScanActions.setPassword(context, scan);
+
+    // 2. Only pop the scan detail page if the password was actually updated (and context is still valid)
+    if (success && context.mounted) {
+      Navigator.of(context).pop();
     }
   }
 }
