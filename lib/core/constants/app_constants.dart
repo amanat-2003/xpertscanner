@@ -11,6 +11,7 @@ class AppConstants {
 
   // ── Local file-system path segments ──
   static const String fileSystemDir = 'file_system';
+  static const String pickedSignaturesDir = 'picked_signatures';
   static const String tempScannedImagesDir = 'temporary_scanned_images';
   static const String pdfSubDir = 'pdf';
   static const String thumbnailSubDir = 'thumbnail';

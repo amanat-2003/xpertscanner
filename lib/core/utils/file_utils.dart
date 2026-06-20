@@ -47,6 +47,14 @@ class FileUtils {
     return dir;
   }
 
+  /// Returns `applicationDocumentsDirectory/file_system/picked_signatures/`.
+  static Future<Directory> get pickedSignaturesDir async {
+    final fs = await fileSystemDir;
+    final dir = Directory('${fs.path}/${AppConstants.pickedSignaturesDir}');
+    if (!dir.existsSync()) await dir.create(recursive: true);
+    return dir;
+  }
+
   /// Ensure a directory exists, creating it recursively if needed.
   static Future<Directory> ensureDir(String path) async {
     final dir = Directory(path);
