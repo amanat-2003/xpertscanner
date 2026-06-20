@@ -16,6 +16,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
   final VoidCallback onMove;
   final VoidCallback onDelete;
   final VoidCallback onSetPassword;
+  final VoidCallback onSignPdf;
   final VoidCallback onPrintPdf;
   final bool hasPassword;
   final ScrollController? scrollController;
@@ -30,6 +31,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
     required this.onMove,
     required this.onDelete,
     required this.onSetPassword,
+    required this.onSignPdf,
     required this.onPrintPdf,
     required this.hasPassword,
     this.scrollController,
@@ -45,6 +47,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
     required VoidCallback onMove,
     required VoidCallback onDelete,
     required VoidCallback onSetPassword,
+    required VoidCallback onSignPdf,
     required VoidCallback onPrintPdf,
     required bool hasPassword,
   }) {
@@ -68,6 +71,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
             onMove: onMove,
             onDelete: onDelete,
             onSetPassword: onSetPassword,
+            onSignPdf: onSignPdf,
             onPrintPdf: onPrintPdf,
             hasPassword: hasPassword,
             scrollController: controller,
@@ -111,9 +115,8 @@ class ScanMoreBottomSheet extends StatelessWidget {
           _tile(
             LucideIcons.penTool,
             'Sign This Doc',
-            null,
+            onSignPdf,
             context,
-            isDisabled: true,
           ),
           _tile(LucideIcons.printer, 'Print', onPrintPdf, context),
           const Divider(),

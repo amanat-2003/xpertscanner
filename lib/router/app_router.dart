@@ -16,6 +16,8 @@ import '../features/settings/views/account_page.dart';
 import '../features/premium/views/paywall_page.dart';
 import '../features/settings/views/settings_page.dart';
 import '../features/shell/views/main_shell.dart';
+import '../features/signature/screens/signature_specification_page.dart';
+import '../features/signature/screens/scan_placement_page.dart';
 
 /// GoRouter configuration with auth-guard redirect.
 class AppRouter {
@@ -152,6 +154,22 @@ class AppRouter {
         GoRoute(
           path: RoutePaths.account,
           builder: (_, _) => const AccountPage(),
+        ),
+
+        // ── Signature ──
+        GoRoute(
+          path: RoutePaths.signatureSpec,
+          builder: (_, state) {
+            final scan = state.extra as ScanModel;
+            return SignatureSpecificationPage(scan: scan);
+          },
+        ),
+        GoRoute(
+          path: RoutePaths.scanPlacement,
+          builder: (_, state) {
+            final scan = state.extra as ScanModel;
+            return ScanPlacementPage(scan: scan);
+          },
         ),
       ],
     );

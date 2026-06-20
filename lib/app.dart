@@ -18,6 +18,7 @@ import 'core/repository/app_config_repository.dart';
 import 'features/premium/providers/premium_provider.dart';
 import 'features/premium/repository/premium_repository.dart';
 import 'features/shell/providers/navigation_provider.dart';
+import 'features/signature/providers/signature_provider.dart';
 import 'router/app_router.dart';
 
 /// Root widget — sets up MultiProvider and MaterialApp.router.
@@ -58,6 +59,11 @@ class App extends StatelessWidget {
         // ── Finder ──
         ChangeNotifierProvider(
           create: (_) => FinderProvider(FinderRepository(supabase)),
+        ),
+
+        // ── Signature ──
+        ChangeNotifierProvider(
+          create: (_) => SignatureProvider(supabase)..fetchSignature(),
         ),
 
         // ── Navigation ──

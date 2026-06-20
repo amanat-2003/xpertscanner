@@ -281,6 +281,11 @@ class ScanActions {
     }
   }
 
+  // ── Sign PDF ──
+  static void signPdf(BuildContext context, ScanModel scan) {
+    context.push(RoutePaths.signatureSpec, extra: scan);
+  }
+
   // ── Open detail ──
   static void openDetail(BuildContext context, ScanModel scan) {
     context.push(RoutePaths.scanDetail, extra: scan);
@@ -305,6 +310,7 @@ class ScanActions {
       onMove: () => move(context, scan),
       onDelete: onDeleteOverride ?? () => delete(context, scan),
       onSetPassword: onSetPasswordOverride ?? () => setPassword(context, scan),
+      onSignPdf: () => signPdf(context, scan),
       onPrintPdf: () => printPdf(context, scan),
     );
   }
