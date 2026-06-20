@@ -37,8 +37,15 @@ class _SignatureSpecificationPageState extends State<SignatureSpecificationPage>
   void initState() {
     super.initState();
     // Pre-fill if we already have a signature loaded
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final sig = context.read<SignatureProvider>().currentSignature;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final provider = context.read<SignatureProvider>();
+      if (provider.currentSignature == null && !provider.isLoading) {
+        await provider.fetchSignature();
+      }
+      
+      if (!mounted) return;
+      
+      final sig = provider.currentSignature;
       if (sig != null) {
         _nameController.text = sig.fullName;
         if (sig.initials != null) {
@@ -62,7 +69,10 @@ class _SignatureSpecificationPageState extends State<SignatureSpecificationPage>
   Future<void> _pickImage(bool isStamp) async {
     try {
       final result = await FilePicker.pickFiles(
-        type: FileType.image,
+        type: FileType.custom,
+        allowedExtensions: [
+          'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'bmp', 'gif', 'tiff', 'tif'
+        ],
         allowMultiple: false,
       );
 
