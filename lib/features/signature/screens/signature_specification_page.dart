@@ -33,34 +33,52 @@ class _SignatureSpecificationPageState extends State<SignatureSpecificationPage>
   String? _companyStampPath;
   bool _isSaving = false;
 
+  bool _hasLoadedInitialData = false;
+  late final SignatureProvider _signatureProvider;
+
   @override
   void initState() {
     super.initState();
-    // Pre-fill if we already have a signature loaded
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final provider = context.read<SignatureProvider>();
-      if (provider.currentSignature == null && !provider.isLoading) {
-        await provider.fetchSignature();
-      }
-      
-      if (!mounted) return;
-      
-      final sig = provider.currentSignature;
+    _signatureProvider = context.read<SignatureProvider>();
+    _signatureProvider.addListener(_onSignatureUpdated);
+    
+    // Initial check
+    _onSignatureUpdated();
+
+    // Fetch if it hasn't started
+    if (_signatureProvider.currentSignature == null && !_signatureProvider.isLoading) {
+      _signatureProvider.fetchSignature();
+    }
+  }
+
+  void _onSignatureUpdated() {
+    if (_hasLoadedInitialData) return;
+    
+    if (!_signatureProvider.isLoading) {
+      final sig = _signatureProvider.currentSignature;
       if (sig != null) {
         _nameController.text = sig.fullName;
         if (sig.initials != null) {
           _initialsController.text = sig.initials!;
         }
+        if (mounted) {
+          setState(() {
+            _signatureImagePath = sig.localSignatureImagePath;
+            _companyStampPath = sig.localCompanyStampPath;
+          });
+        }
+      }
+      if (mounted) {
         setState(() {
-          _signatureImagePath = sig.localSignatureImagePath;
-          _companyStampPath = sig.localCompanyStampPath;
+          _hasLoadedInitialData = true;
         });
       }
-    });
+    }
   }
 
   @override
   void dispose() {
+    _signatureProvider.removeListener(_onSignatureUpdated);
     _nameController.dispose();
     _initialsController.dispose();
     super.dispose();
@@ -234,8 +252,10 @@ class _SignatureSpecificationPageState extends State<SignatureSpecificationPage>
       appBar: AppBar(
         title: const Text('Signature Details'),
       ),
-      body: SafeArea(
-        child: Form(
+      body: !_hasLoadedInitialData
+          ? const Center(child: CircularProgressIndicator())
+          : SafeArea(
+              child: Form(
           key: _formKey,
           child: ListView(
             padding: const EdgeInsets.all(24.0),
