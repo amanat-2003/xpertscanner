@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:printing/printing.dart';
 
 import '../constants/route_paths.dart';
 import '../error/error_handler.dart';
@@ -50,6 +51,38 @@ class ScanActions {
       await File(path).copy(tempFile.path);
       await Share.shareXFiles([XFile(tempFile.path)]);
       tempFile.deleteSync();
+    } catch (e) {
+      if (context.mounted) ErrorHandler.handle(context, e);
+    }
+  }
+
+  // ── Print PDF ──
+  /// Runs the [PdfExportFlow.prepare] pipeline to obtain a PDF at the
+  /// user-selected quality, reads it into bytes, and triggers the OS native
+  /// print dialog via `printing` package.
+  static Future<void> printPdf(BuildContext context, ScanModel scan) async {
+    final path = await PdfExportFlow.prepare(context, scan);
+    if (path == null || !context.mounted) return;
+
+    try {
+      final file = File(path);
+      if (!file.existsSync()) return;
+
+      final bytes = await file.readAsBytes();
+      if (!context.mounted) return;
+
+      // The layoutPdf returns immediately on some platforms but waits on others
+      // for the print dialog to close. The Future catches underlying native errors.
+      Printing.layoutPdf(
+        onLayout: (format) async => bytes,
+        name: scan.scanName,
+      ).catchError((dynamic e) {
+        if (context.mounted) {
+          ErrorHandler.handle(context, Exception('Printing failed: $e'));
+        }
+        return false;
+      });
+
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
@@ -272,6 +305,7 @@ class ScanActions {
       onMove: () => move(context, scan),
       onDelete: onDeleteOverride ?? () => delete(context, scan),
       onSetPassword: onSetPasswordOverride ?? () => setPassword(context, scan),
+      onPrintPdf: () => printPdf(context, scan),
     );
   }
 }
