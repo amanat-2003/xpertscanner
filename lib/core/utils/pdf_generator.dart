@@ -89,14 +89,10 @@ class _PdfGenPayload {
 class PdfGenerator {
   PdfGenerator._();
 
-  /// Build output filename from timestamp + quality suffix.
-  /// Max → "_original", everything else → "_compressed_LEVEL".
+  /// Build deterministic output filename based on quality.
+  /// Example: "_quality_high.pdf"
   static String buildPdfFilename(PdfQuality quality) {
-    final timestamp = DateTime.now().millisecondsSinceEpoch;
-    final suffix = quality == PdfQuality.max
-        ? AppConstants.pdfOriginalSuffix
-        : '${AppConstants.pdfCompressedSuffix}_${quality.label.toLowerCase()}';
-    return '$timestamp$suffix.pdf';
+    return '_quality_${quality.label.toLowerCase()}.pdf';
   }
 
   /// Compress images on the main thread before handing paths to the isolate.

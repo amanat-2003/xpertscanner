@@ -9,8 +9,6 @@ import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/file_utils.dart';
-import '../../../core/utils/pdf_export_flow.dart';
-import '../../../core/utils/pdf_generator.dart';
 import '../../../core/utils/scan_actions.dart';
 import '../utils/scan_detail_page_actions.dart';
 import '../../../core/utils/snackbar_utils.dart';
@@ -307,7 +305,9 @@ class _SharePdfButton extends StatelessWidget {
       (s) => s.id == scan.id,
       orElse: () => scan,
     );
-    final quality = PdfExportFlow.qualityFromFilename(liveScan.pdfFilename);
+    final label = liveScan.pdfQualityLevel != null
+        ? liveScan.pdfQualityLevel![0].toUpperCase() + liveScan.pdfQualityLevel!.substring(1).toLowerCase()
+        : null;
 
     return BouncyTap(
       onTap: () => ScanActions.sharePdf(context, liveScan),
@@ -337,7 +337,7 @@ class _SharePdfButton extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              quality?.label ?? 'Default · High',
+              label ?? 'Default · High',
               style: TextStyle(
                 fontSize: 11,
                 color: accentColor.withValues(alpha: 0.65),

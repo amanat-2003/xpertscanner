@@ -249,7 +249,7 @@ class _EditScanPageState extends State<EditScanPage> {
           folderId: _folderId,
           noOfPages: pageNames.length,
           pageNamesInOrder: pageNames,
-          pdfFilename: widget.initialScan.pdfFilename,
+          pdfQualityLevel: widget.initialScan.pdfQualityLevel,
           createdAt: widget.initialScan.createdAt,
           updatedAt: DateTime.now(),
         ),

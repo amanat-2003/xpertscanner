@@ -188,8 +188,9 @@ class ScanActions {
       final updated = scan.copyWith(
         password: newPass.isEmpty ? null : newPass,
         clearPassword: newPass.isEmpty,
-        clearPdfFilename: true,
+        clearPdfQualityLevel: true,
       );
+      if (!context.mounted) return false;
       await context.read<LibraryProvider>().updateScan(updated);
       
       if (context.mounted) {
