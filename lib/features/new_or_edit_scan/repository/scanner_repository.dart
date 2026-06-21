@@ -68,9 +68,9 @@ class ScannerRepository {
       final source = File(rawPath);
       if (!source.existsSync()) continue;
 
-      // Preserve order via zero-padded index naming.
+      // Preserve order via index naming.
       final ext = source.path.split('.').last;
-      final destName = 'scan_${i.toString().padLeft(3, '0')}.$ext';
+      final destName = '${i + 1}.$ext';
       final destPath = '${stagingDir.path}/$destName';
 
       final moved = await FileUtils.moveFile(source.path, destPath);
@@ -127,7 +127,7 @@ class ScannerRepository {
 
       final ext = source.path.split('.').last;
       final index = existingCount + i;
-      final destName = 'scan_${index.toString().padLeft(3, '0')}.$ext';
+      final destName = '${index + 1}.$ext';
       final destPath = '${stagingDir.path}/$destName';
 
       final moved = await FileUtils.moveFile(source.path, destPath);
