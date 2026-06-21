@@ -60,26 +60,6 @@ class AuthProvider extends ChangeNotifier {
 
   // ── Actions ──
 
-  Future<bool> signInWithEmail({
-    required String email,
-    required String password,
-  }) async {
-    return _guardedAction(() async {
-      await _repo.signInWithEmail(email: email, password: password);
-      await _loadUserProfile();
-    });
-  }
-
-  Future<bool> signUpWithEmail({
-    required String email,
-    required String password,
-  }) async {
-    return _guardedAction(() async {
-      await _repo.signUpWithEmail(email: email, password: password);
-      await _loadUserProfile();
-    });
-  }
-
   Future<bool> signInWithGoogle() async {
     return _guardedAction(() async {
       await _repo.signInWithGoogle();
