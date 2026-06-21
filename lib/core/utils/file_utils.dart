@@ -47,6 +47,14 @@ class FileUtils {
     return dir;
   }
 
+  /// Returns `applicationDocumentsDirectory/picked_signatures/`.
+  static Future<Directory> get pickedSignaturesDir async {
+    final root = await appDocDir;
+    final dir = Directory('${root.path}/${AppConstants.pickedSignaturesDir}');
+    if (!dir.existsSync()) await dir.create(recursive: true);
+    return dir;
+  }
+
   /// Ensure a directory exists, creating it recursively if needed.
   static Future<Directory> ensureDir(String path) async {
     final dir = Directory(path);
@@ -138,6 +146,15 @@ class FileUtils {
     if (dir.existsSync()) {
       await dir.delete(recursive: true);
       await dir.create(); // re-create empty directory
+    }
+  }
+
+  /// Delete the entire pdf sub-directory for a scan, removing all cached PDFs.
+  static Future<void> clearPdfDirectory(String scanId) async {
+    final dirPath = await scanDirPath(scanId);
+    final pdfDir = Directory('$dirPath/${AppConstants.pdfSubDir}');
+    if (pdfDir.existsSync()) {
+      await pdfDir.delete(recursive: true);
     }
   }
 

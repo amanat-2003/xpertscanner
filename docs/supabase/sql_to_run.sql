@@ -19,6 +19,7 @@ CREATE TABLE public.scans (
   no_of_pages         INT NOT NULL DEFAULT 0,
   page_names_in_order TEXT[] NOT NULL DEFAULT '{}'::TEXT[],
   pdf_filename        TEXT,
+  password            TEXT,
   created_at          TIMESTAMPTZ DEFAULT now(),
   updated_at          TIMESTAMPTZ DEFAULT now()
 );

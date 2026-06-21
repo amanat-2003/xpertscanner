@@ -15,6 +15,10 @@ class ScanMoreBottomSheet extends StatelessWidget {
   final VoidCallback onRename;
   final VoidCallback onMove;
   final VoidCallback onDelete;
+  final VoidCallback onSetPassword;
+  final VoidCallback onSignPdf;
+  final VoidCallback onPrintPdf;
+  final bool hasPassword;
   final ScrollController? scrollController;
 
   const ScanMoreBottomSheet({
@@ -26,6 +30,10 @@ class ScanMoreBottomSheet extends StatelessWidget {
     required this.onRename,
     required this.onMove,
     required this.onDelete,
+    required this.onSetPassword,
+    required this.onSignPdf,
+    required this.onPrintPdf,
+    required this.hasPassword,
     this.scrollController,
   });
 
@@ -38,6 +46,10 @@ class ScanMoreBottomSheet extends StatelessWidget {
     required VoidCallback onRename,
     required VoidCallback onMove,
     required VoidCallback onDelete,
+    required VoidCallback onSetPassword,
+    required VoidCallback onSignPdf,
+    required VoidCallback onPrintPdf,
+    required bool hasPassword,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -58,6 +70,10 @@ class ScanMoreBottomSheet extends StatelessWidget {
             onRename: onRename,
             onMove: onMove,
             onDelete: onDelete,
+            onSetPassword: onSetPassword,
+            onSignPdf: onSignPdf,
+            onPrintPdf: onPrintPdf,
+            hasPassword: hasPassword,
             scrollController: controller,
           ),
         ),
@@ -91,20 +107,18 @@ class ScanMoreBottomSheet extends StatelessWidget {
           _tile(LucideIcons.folderInput, 'Move', onMove, context),
           const Divider(),
           _tile(
-            LucideIcons.lock,
-            'Set Password',
-            null,
+            hasPassword ? LucideIcons.unlock : LucideIcons.lock,
+            hasPassword ? 'Remove/Update Password' : 'Set Password',
+            onSetPassword,
             context,
-            isDisabled: true,
           ),
           _tile(
             LucideIcons.penTool,
             'Sign This Doc',
-            null,
+            onSignPdf,
             context,
-            isDisabled: true,
           ),
-          _tile(LucideIcons.printer, 'Print', null, context, isDisabled: true),
+          _tile(LucideIcons.printer, 'Print', onPrintPdf, context),
           const Divider(),
           _tile(
             LucideIcons.trash2,

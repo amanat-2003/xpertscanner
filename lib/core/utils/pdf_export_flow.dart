@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:ares_defence_labs_lock_smith_pdf/ares_defence_labs_lock_smith_pdf.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -140,6 +141,20 @@ class PdfExportFlow {
       }
 
       final newPath = result.data!;
+      
+      if (scan.password != null && scan.password!.isNotEmpty) {
+        statusNotifier.value = 'Encrypting PDF…';
+        final encryptedPath = newPath.replaceAll('.pdf', '_encrypted.pdf');
+        await AresDefenceLabsLocksmithPdf.protectPdf(
+          inputPath: newPath,
+          outputPath: encryptedPath,
+          password: scan.password!,
+        );
+        final oldFile = File(newPath);
+        if (oldFile.existsSync()) oldFile.deleteSync();
+        File(encryptedPath).renameSync(newPath);
+      }
+
       await _deleteOldPdfAndPersist(context, scan, scanDirPath, newPath);
       if (!context.mounted) return null;
       return newPath;
