@@ -8,10 +8,12 @@ import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:printing/printing.dart';
 
 import '../constants/route_paths.dart';
 import '../error/error_handler.dart';
 import '../widgets/delete_confirmation_dialog.dart';
+import '../widgets/password_dialog.dart';
 import '../widgets/rename_dialog.dart';
 import '../widgets/save_to_gallery_dialog.dart';
 import '../widgets/scan_more_bottom_sheet.dart';
@@ -49,6 +51,38 @@ class ScanActions {
       await File(path).copy(tempFile.path);
       await Share.shareXFiles([XFile(tempFile.path)]);
       tempFile.deleteSync();
+    } catch (e) {
+      if (context.mounted) ErrorHandler.handle(context, e);
+    }
+  }
+
+  // ── Print PDF ──
+  /// Runs the [PdfExportFlow.prepare] pipeline to obtain a PDF at the
+  /// user-selected quality, reads it into bytes, and triggers the OS native
+  /// print dialog via `printing` package.
+  static Future<void> printPdf(BuildContext context, ScanModel scan) async {
+    final path = await PdfExportFlow.prepare(context, scan);
+    if (path == null || !context.mounted) return;
+
+    try {
+      final file = File(path);
+      if (!file.existsSync()) return;
+
+      final bytes = await file.readAsBytes();
+      if (!context.mounted) return;
+
+      // The layoutPdf returns immediately on some platforms but waits on others
+      // for the print dialog to close. The Future catches underlying native errors.
+      Printing.layoutPdf(
+        onLayout: (format) async => bytes,
+        name: scan.scanName,
+      ).catchError((dynamic e) {
+        if (context.mounted) {
+          ErrorHandler.handle(context, Exception('Printing failed: $e'));
+        }
+        return false;
+      });
+
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
@@ -140,6 +174,38 @@ class ScanActions {
     }
   }
 
+  // ── Set Password ──
+  static Future<bool> setPassword(BuildContext context, ScanModel scan) async {
+    final hasExisting = scan.password != null && scan.password!.isNotEmpty;
+    final newPass = await PasswordDialog.show(context, hasExisting: hasExisting);
+    
+    if (newPass == null || !context.mounted) return false;
+
+    // Delete all existing PDFs in the scan's pdf folder so next export is fresh
+    await FileUtils.clearPdfDirectory(scan.id);
+
+    try {
+      final updated = scan.copyWith(
+        password: newPass.isEmpty ? null : newPass,
+        clearPassword: newPass.isEmpty,
+        clearPdfFilename: true,
+      );
+      await context.read<LibraryProvider>().updateScan(updated);
+      
+      if (context.mounted) {
+        if (newPass.isEmpty) {
+          SnackbarUtils.showSuccess(context, 'Password removed. PDF cache cleared.');
+        } else {
+          SnackbarUtils.showSuccess(context, 'Password set. Export PDF to apply.');
+        }
+      }
+      return true;
+    } catch (e) {
+      if (context.mounted) ErrorHandler.handle(context, e);
+      return false;
+    }
+  }
+
   // ── Delete ──
   static Future<void> delete(BuildContext context, ScanModel scan) async {
     final confirmed = await DeleteConfirmationDialog.show(context);
@@ -215,22 +281,37 @@ class ScanActions {
     }
   }
 
+  // ── Sign PDF ──
+  static void signPdf(BuildContext context, ScanModel scan) {
+    context.push(RoutePaths.signatureSpec, extra: scan);
+  }
+
   // ── Open detail ──
   static void openDetail(BuildContext context, ScanModel scan) {
     context.push(RoutePaths.scanDetail, extra: scan);
   }
 
   // ── Combined "More" sheet ──
-  static void showMoreSheet(BuildContext context, ScanModel scan) {
+  static void showMoreSheet(
+    BuildContext context,
+    ScanModel scan, {
+    VoidCallback? onRenameOverride,
+    VoidCallback? onDeleteOverride,
+    VoidCallback? onSetPasswordOverride,
+  }) {
     ScanMoreBottomSheet.show(
       context,
+      hasPassword: scan.password != null && scan.password!.isNotEmpty,
       onSharePdf: () => sharePdf(context, scan),
       onSavePdfToDevice: () => savePdfToDevice(context, scan),
       onSaveToGallery: () => saveImagesToGallery(context, scan),
       onEditScan: () => edit(context, scan),
-      onRename: () => rename(context, scan),
+      onRename: onRenameOverride ?? () => rename(context, scan),
       onMove: () => move(context, scan),
-      onDelete: () => delete(context, scan),
+      onDelete: onDeleteOverride ?? () => delete(context, scan),
+      onSetPassword: onSetPasswordOverride ?? () => setPassword(context, scan),
+      onSignPdf: () => signPdf(context, scan),
+      onPrintPdf: () => printPdf(context, scan),
     );
   }
 }

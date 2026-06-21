@@ -6,6 +6,7 @@ create table public.scans (
   no_of_pages integer not null default 0,
   page_names_in_order text[] not null default '{}'::text[],
   pdf_filename text null,
+  password text null,
   created_at timestamp with time zone null default now(),
   updated_at timestamp with time zone null default now(),
   constraint scans_pkey primary key (id),

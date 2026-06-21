@@ -12,6 +12,7 @@ import '../../../core/utils/file_utils.dart';
 import '../../../core/utils/pdf_export_flow.dart';
 import '../../../core/utils/pdf_generator.dart';
 import '../../../core/utils/scan_actions.dart';
+import '../utils/scan_detail_page_actions.dart';
 import '../../../core/utils/snackbar_utils.dart';
 import '../../../core/widgets/bouncy_tap.dart';
 import '../../../core/widgets/page_indicator.dart';
@@ -33,6 +34,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
   late final PageController _pageController;
   late ScanModel _currentScan;
   int _currentPage = 0;
+  bool _isZoomed = false;
   String? _scanDirPath;
 
   @override
@@ -112,8 +114,11 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                 ),
                 actions: [
                   BouncyTap(
-                    onTap: () =>
-                        ScanActions.showMoreSheet(context, _currentScan),
+                    onTap: () => ScanDetailPageActions.showMoreSheet(
+                      context,
+                      _currentScan,
+                      _renameScan,
+                    ),
                     child: const Padding(
                       padding:
                           EdgeInsets.only(left: 8, right: 12, top: 8, bottom: 8),
@@ -143,13 +148,15 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                         type: MaterialType.transparency,
                         child: PageView.builder(
                           controller: _pageController,
+                          physics: _isZoomed
+                              ? const NeverScrollableScrollPhysics()
+                              : null,
                           itemCount: pageCount,
-                          onPageChanged: (i) =>
-                              setState(() => _currentPage = i),
+                          onPageChanged: (i) => setState(() {
+                            _currentPage = i;
+                            _isZoomed = false;
+                          }),
                           itemBuilder: (_, i) {
-                            final imagePath =
-                                '$_scanDirPath/${_currentScan.pageNamesInOrder[i]}';
-                            final file = File(imagePath);
                             return Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
@@ -157,17 +164,13 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                               ),
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(16),
-                                child: file.existsSync()
-                                    ? Image.file(file, fit: BoxFit.contain)
-                                    : Center(
-                                        child: Icon(
-                                          LucideIcons.imageOff,
-                                          size: 64,
-                                          color: isDark
-                                              ? AppColors.darkTextHint
-                                              : AppColors.textHint,
-                                        ),
-                                      ),
+                                child: _ZoomableImage(
+                                  imagePath:
+                                      '$_scanDirPath/${_currentScan.pageNamesInOrder[i]}',
+                                  isDark: isDark,
+                                  onZoomChanged: (zoomed) =>
+                                      setState(() => _isZoomed = zoomed),
+                                ),
                               ),
                             );
                           },
@@ -231,6 +234,56 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                 ],
               ),
       ),
+    );
+  }
+}
+
+class _ZoomableImage extends StatefulWidget {
+  final String imagePath;
+  final bool isDark;
+  final ValueChanged<bool> onZoomChanged;
+
+  const _ZoomableImage({
+    required this.imagePath,
+    required this.isDark,
+    required this.onZoomChanged,
+  });
+
+  @override
+  State<_ZoomableImage> createState() => _ZoomableImageState();
+}
+
+class _ZoomableImageState extends State<_ZoomableImage> {
+  final _controller = TransformationController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final file = File(widget.imagePath);
+    return InteractiveViewer(
+      transformationController: _controller,
+      minScale: 1.0,
+      maxScale: 4.0,
+      onInteractionUpdate: (_) =>
+          widget.onZoomChanged(_controller.value.getMaxScaleOnAxis() > 1.01),
+      onInteractionEnd: (_) =>
+          widget.onZoomChanged(_controller.value.getMaxScaleOnAxis() > 1.01),
+      child: file.existsSync()
+          ? Image.file(file, fit: BoxFit.contain)
+          : Center(
+              child: Icon(
+                LucideIcons.imageOff,
+                size: 64,
+                color: widget.isDark
+                    ? AppColors.darkTextHint
+                    : AppColors.textHint,
+              ),
+            ),
     );
   }
 }

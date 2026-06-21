@@ -28,4 +28,8 @@ class RoutePaths {
 
   // ── Premium ──
   static const String paywall = '/paywall';
+
+  // ── Signature ──
+  static const String signatureSpec = '/signature-spec';
+  static const String scanPlacement = '/scan-placement';
 }
