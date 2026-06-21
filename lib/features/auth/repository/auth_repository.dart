@@ -22,36 +22,6 @@ class AuthRepository {
   /// Stream of auth state changes (sign-in, sign-out, token refresh).
   Stream<AuthState> get onAuthStateChange => _client.auth.onAuthStateChange;
 
-  // ── Email / Password ──
-
-  Future<AuthResponse> signUpWithEmail({
-    required String email,
-    required String password,
-  }) async {
-    final response = await _client.auth.signUp(
-      email: email,
-      password: password,
-    );
-    if (response.user != null) {
-      await _upsertUserProfile(response.user!, 'email');
-    }
-    return response;
-  }
-
-  Future<AuthResponse> signInWithEmail({
-    required String email,
-    required String password,
-  }) async {
-    final response = await _client.auth.signInWithPassword(
-      email: email,
-      password: password,
-    );
-    if (response.user != null) {
-      await _upsertUserProfile(response.user!, 'email');
-    }
-    return response;
-  }
-
   // ── Google Sign-In ──
 
   Future<AuthResponse> signInWithGoogle() async {

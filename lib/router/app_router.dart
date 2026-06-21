@@ -3,7 +3,6 @@ import '../core/constants/route_paths.dart';
 import '../core/logger/app_logger.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/auth/views/sign_in_page.dart';
-import '../features/auth/views/sign_up_page.dart';
 import '../features/finder/views/folder_view_page.dart';
 import '../features/finder/views/move_scan_page.dart';
 import '../features/library/models/scan_model.dart';
@@ -33,7 +32,6 @@ class AppRouter {
         final isAuthenticated = authProvider.isAuthenticated;
         final isAuthRoute =
             state.matchedLocation == RoutePaths.signIn ||
-            state.matchedLocation == RoutePaths.signUp ||
             state.matchedLocation == RoutePaths.onboarding;
 
         // Custom standard print with color
@@ -68,7 +66,6 @@ class AppRouter {
 
         // ── Auth ──
         GoRoute(path: RoutePaths.signIn, builder: (_, _) => const SignInPage()),
-        GoRoute(path: RoutePaths.signUp, builder: (_, _) => const SignUpPage()),
 
         // ── Main shell (Library + Finder tabs) ──
         GoRoute(path: RoutePaths.library, builder: (_, _) => const MainShell()),
