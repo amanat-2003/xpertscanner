@@ -9,7 +9,7 @@ class ScanModel {
   final String? folderId;
   final int noOfPages;
   final List<String> pageNamesInOrder;
-  final String? pdfFilename;
+  final String? pdfQualityLevel;
   final String? password;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -21,7 +21,7 @@ class ScanModel {
     this.folderId,
     required this.noOfPages,
     required this.pageNamesInOrder,
-    this.pdfFilename,
+    this.pdfQualityLevel,
     this.password,
     required this.createdAt,
     required this.updatedAt,
@@ -35,7 +35,7 @@ class ScanModel {
       folderId: json['folder_id'] as String?,
       noOfPages: json['no_of_pages'] as int,
       pageNamesInOrder: (json['page_names_in_order'] as List).cast<String>(),
-      pdfFilename: json['pdf_filename'] as String?,
+      pdfQualityLevel: json['pdf_quality_level'] as String?,
       password: json['password'] as String?,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
@@ -50,7 +50,7 @@ class ScanModel {
       'folder_id': folderId,
       'no_of_pages': noOfPages,
       'page_names_in_order': pageNamesInOrder,
-      'pdf_filename': pdfFilename,
+      'pdf_quality_level': pdfQualityLevel,
       'password': password,
     };
   }
@@ -63,10 +63,10 @@ class ScanModel {
     String? scanName,
     int? noOfPages,
     List<String>? pageNamesInOrder,
-    String? pdfFilename,
+    String? pdfQualityLevel,
     String? password,
     bool clearPassword = false,
-    bool clearPdfFilename = false,
+    bool clearPdfQualityLevel = false,
   }) {
     return ScanModel(
       id: id,
@@ -75,7 +75,7 @@ class ScanModel {
       folderId: folderId,
       noOfPages: noOfPages ?? this.noOfPages,
       pageNamesInOrder: pageNamesInOrder ?? this.pageNamesInOrder,
-      pdfFilename: clearPdfFilename ? null : (pdfFilename ?? this.pdfFilename),
+      pdfQualityLevel: clearPdfQualityLevel ? null : (pdfQualityLevel ?? this.pdfQualityLevel),
       password: clearPassword ? null : (password ?? this.password),
       createdAt: createdAt,
       updatedAt: DateTime.now(),

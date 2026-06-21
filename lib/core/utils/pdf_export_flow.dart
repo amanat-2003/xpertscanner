@@ -67,7 +67,12 @@ class PdfExportFlow {
     final scanDirPath = await FileUtils.scanDirPath(scan.id);
     if (!context.mounted) return null;
 
-    final currentQuality = qualityFromFilename(scan.pdfFilename);
+    final currentQuality = scan.pdfQualityLevel != null
+        ? PdfQuality.values.cast<PdfQuality?>().firstWhere(
+            (q) => q!.label.toLowerCase() == scan.pdfQualityLevel!.toLowerCase(),
+            orElse: () => null,
+          )
+        : null;
     final quality = await showModalBottomSheet<PdfQuality>(
       context: context,
       isScrollControlled: true,
@@ -79,8 +84,8 @@ class PdfExportFlow {
     if (quality == null || !context.mounted) return null;
 
     // Fast path: reuse existing PDF at the chosen quality.
-    if (currentQuality == quality && scan.pdfFilename != null) {
-      final pdfPath = '$scanDirPath/pdf/${scan.pdfFilename}';
+    if (currentQuality == quality && scan.pdfQualityLevel != null) {
+      final pdfPath = '$scanDirPath/pdf/_quality_${quality.label.toLowerCase()}.pdf';
       if (File(pdfPath).existsSync()) return pdfPath;
     }
 
@@ -155,7 +160,8 @@ class PdfExportFlow {
         File(encryptedPath).renameSync(newPath);
       }
 
-      await _deleteOldPdfAndPersist(context, scan, scanDirPath, newPath);
+      if (!context.mounted) return null;
+      await _deleteOldPdfAndPersist(context, scan, scanDirPath, newPath, quality);
       if (!context.mounted) return null;
       return newPath;
     } catch (e) {
@@ -175,30 +181,25 @@ class PdfExportFlow {
     ScanModel scan,
     String scanDirPath,
     String newPath,
+    PdfQuality newQuality,
   ) async {
-    final newFilename = newPath.split('/').last;
-
-    if (scan.pdfFilename != null && scan.pdfFilename != newFilename) {
-      final oldFile = File('$scanDirPath/pdf/${scan.pdfFilename}');
-      if (oldFile.existsSync()) oldFile.deleteSync();
+    final pdfDir = Directory('$scanDirPath/pdf');
+    if (pdfDir.existsSync()) {
+      for (var file in pdfDir.listSync()) {
+        if (file.path != newPath) {
+          try {
+            file.deleteSync();
+          } catch (_) {}
+        }
+      }
     }
 
-    final updated = scan.copyWith(pdfFilename: newFilename);
+    final updated = scan.copyWith(pdfQualityLevel: newQuality.label.toLowerCase());
     if (!context.mounted) return;
     await context.read<LibraryProvider>().updateScan(updated);
   }
 
-  /// Infer the [PdfQuality] embedded in a PDF filename suffix. Returns null
-  /// for filenames that don't match any known suffix (e.g. PDFs produced by
-  /// an older app version).
-  static PdfQuality? qualityFromFilename(String? filename) {
-    if (filename == null) return null;
-    if (filename.contains('_original')) return PdfQuality.max;
-    if (filename.contains('_compressed_min')) return PdfQuality.min;
-    if (filename.contains('_compressed_low')) return PdfQuality.low;
-    if (filename.contains('_compressed_high')) return PdfQuality.high;
-    return null;
-  }
+
 
   /// Sanitise a user-facing Scan name into a filesystem-safe basename for
   /// the system save dialog's pre-filled filename field. Strips the

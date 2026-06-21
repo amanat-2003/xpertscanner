@@ -34,7 +34,7 @@ class LibraryRepository {
       'folder_id': metadata['folder_id'],
       'no_of_pages': metadata['no_of_pages'],
       'page_names_in_order': metadata['page_names_in_order'],
-      'pdf_filename': metadata['pdf_filename'],
+      'pdf_quality_level': metadata['pdf_quality_level'],
       'password': metadata['password'],
     };
 
@@ -84,7 +84,7 @@ class LibraryRepository {
           'folder_id': scan.folderId,
           'no_of_pages': scan.noOfPages,
           'page_names_in_order': scan.pageNamesInOrder,
-          'pdf_filename': scan.pdfFilename,
+          'pdf_quality_level': scan.pdfQualityLevel,
           'password': scan.password,
           'updated_at': DateTime.now().toIso8601String(),
         })

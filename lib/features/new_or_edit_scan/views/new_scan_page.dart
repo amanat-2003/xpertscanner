@@ -228,7 +228,8 @@ class _NewScanPageState extends State<NewScanPage> {
         'folder_id': _folderId,
         'no_of_pages': pageNames.length,
         'page_names_in_order': pageNames,
-        'pdf_filename': null,
+        'pdf_quality_level': null,
+        'password': null,
       });
 
       if (mounted) {

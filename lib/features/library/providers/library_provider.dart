@@ -102,7 +102,7 @@ class LibraryProvider extends ChangeNotifier {
         folderId: newFolderId,
         noOfPages: scan.noOfPages,
         pageNamesInOrder: scan.pageNamesInOrder,
-        pdfFilename: scan.pdfFilename,
+        pdfQualityLevel: scan.pdfQualityLevel,
         createdAt: scan.createdAt,
         updatedAt: DateTime.now(),
       );
