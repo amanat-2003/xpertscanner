@@ -19,6 +19,8 @@ import 'features/premium/providers/premium_provider.dart';
 import 'features/premium/repository/premium_repository.dart';
 import 'features/shell/providers/navigation_provider.dart';
 import 'features/signature/providers/signature_provider.dart';
+import 'features/backup/providers/backup_provider.dart';
+import 'features/backup/repositories/backup_repository.dart';
 import 'router/app_router.dart';
 
 /// Root widget — sets up MultiProvider and MaterialApp.router.
@@ -68,6 +70,9 @@ class App extends StatelessWidget {
 
         // ── Navigation ──
         ChangeNotifierProvider(create: (_) => NavigationProvider()),
+
+        // ── Backup ──
+        ChangeNotifierProvider(create: (_) => BackupProvider(BackupRepository())),
 
         // ── Premium / subscriptions ──
         ChangeNotifierProvider(
