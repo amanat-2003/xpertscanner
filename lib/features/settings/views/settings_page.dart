@@ -11,6 +11,7 @@ import '../../../core/utils/share_app_utils.dart';
 import '../../../core/utils/snackbar_utils.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../backup/widgets/backup_tile.dart';
 import '../../premium/providers/premium_provider.dart';
 import '../widgets/developer_section.dart';
 import '../widgets/settings_tile.dart';
@@ -69,6 +70,9 @@ class SettingsPage extends StatelessWidget {
                 );
               },
             ),
+
+            const SettingsSectionHeader(title: 'Cloud Backup'),
+            const BackupTile(),
 
             const SettingsSectionHeader(title: 'Appearance'),
             Consumer<ThemeProvider>(
