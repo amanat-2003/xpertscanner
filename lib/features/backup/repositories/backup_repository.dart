@@ -1,5 +1,7 @@
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter_background_service/flutter_background_service.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/logger/app_logger.dart';
 
 class BackupRepository {
   late final GoogleSignIn _googleSignIn;
@@ -29,4 +31,40 @@ class BackupRepository {
   
   /// Helper to get the current account directly if needed
   GoogleSignInAccount? get currentAccount => _googleSignIn.currentUser;
+
+  /// Triggers a background upload of the given file.
+  Future<void> uploadScanInBackground(String filePath, String fileName) async {
+    logger.logBlue('BackupRepository: Initiating background upload for $fileName');
+    final account = currentAccount ?? await signInSilently();
+    if (account == null) {
+      logger.logRed('BackupRepository: User not signed in to Google Drive');
+      throw Exception('User not signed in to Google Drive');
+    }
+    
+    final auth = await account.authentication;
+    final token = auth.accessToken;
+    
+    if (token == null) {
+      logger.logRed('BackupRepository: Failed to get Google Drive access token');
+      throw Exception('Failed to get Google Drive access token');
+    }
+
+    final service = FlutterBackgroundService();
+    
+    // Ensure the service is started
+    if (!await service.isRunning()) {
+      logger.logYellow('BackupRepository: Background service not running, starting it now...');
+      await service.startService();
+      // Give the isolate a moment to spin up and register its event listeners
+      await Future.delayed(const Duration(milliseconds: 500));
+    }
+    
+    logger.logBlue('BackupRepository: Invoking start_upload on service');
+    service.invoke('start_upload', {
+      'filePath': filePath,
+      'fileName': fileName,
+      'token': token,
+      'appDataFolder': AppConfig.gdBackupScope == GDriveScope.appData,
+    });
+  }
 }

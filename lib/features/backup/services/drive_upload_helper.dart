@@ -1,0 +1,86 @@
+import 'dart:io';
+import 'package:googleapis/drive/v3.dart' as drive;
+import 'package:http/http.dart' as http;
+import '../../../core/logger/app_logger.dart';
+
+class DriveUploadHelper {
+  final http.Client _authClient;
+  late final drive.DriveApi _driveApi;
+
+  DriveUploadHelper(this._authClient) {
+    _driveApi = drive.DriveApi(_authClient);
+  }
+
+  /// Checks if a file exists and returns its ID, or null if it doesn't exist.
+  /// If [appDataFolder] is true, it queries the appDataFolder space.
+  Future<String?> checkIfFileExists(String fileName, {bool appDataFolder = false}) async {
+    try {
+      final space = appDataFolder ? 'appDataFolder' : 'drive';
+      final fileList = await _driveApi.files.list(
+        q: "name = '$fileName' and trashed = false",
+        spaces: space,
+        $fields: 'files(id, name)',
+      );
+      if (fileList.files != null && fileList.files!.isNotEmpty) {
+        logger.logBlue('DriveUploadHelper: File found, returning ID: ${fileList.files!.first.id}');
+        return fileList.files!.first.id;
+      }
+      logger.logBlue('DriveUploadHelper: File not found.');
+      return null;
+    } catch (e) {
+      logger.logRed('DriveUploadHelper: Error checking file existence: $e');
+      return null;
+    }
+  }
+
+  /// Uploads or updates the file, reporting progress via [onProgress]
+  Future<void> uploadOrUpdateFile({
+    required String filePath,
+    required String fileName,
+    String? existingFileId,
+    bool appDataFolder = false,
+    required void Function(double progress) onProgress,
+  }) async {
+    try {
+      final file = File(filePath);
+      final totalBytes = await file.length();
+      
+      // Create a stream that intercepts bytes read to calculate progress
+      int bytesSent = 0;
+      final stream = file.openRead().map((chunk) {
+        bytesSent += chunk.length;
+        if (totalBytes > 0) {
+          onProgress(bytesSent / totalBytes);
+        }
+        return chunk;
+      });
+
+      logger.logBlue('DriveUploadHelper: Initiating media upload...');
+      final media = drive.Media(stream, totalBytes);
+      final driveFile = drive.File()..name = fileName;
+      
+      if (existingFileId == null && appDataFolder) {
+        driveFile.parents = ['appDataFolder'];
+      }
+
+      if (existingFileId != null) {
+        logger.logBlue('DriveUploadHelper: Updating existing file in Drive');
+        await _driveApi.files.update(
+          driveFile,
+          existingFileId,
+          uploadMedia: media,
+        );
+      } else {
+        logger.logBlue('DriveUploadHelper: Creating new file in Drive');
+        await _driveApi.files.create(
+          driveFile,
+          uploadMedia: media,
+        );
+      }
+      logger.logGreen('DriveUploadHelper: Upload completed successfully');
+    } catch (e) {
+      logger.logRed('DriveUploadHelper: Upload failed: $e');
+      rethrow;
+    }
+  }
+}

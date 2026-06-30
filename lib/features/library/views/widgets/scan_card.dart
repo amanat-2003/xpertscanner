@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/bouncy_tap.dart';
 import '../../../../core/widgets/scan_thumbnail_v2.dart';
+import '../../../backup/widgets/sync_button.dart';
 import '../../../finder/providers/finder_provider.dart';
 import '../../models/scan_model.dart';
 
@@ -105,6 +106,9 @@ class ScanCard extends StatelessWidget {
                           ],
                         ),
                       ),
+                      // ── Sync button ──
+                      SyncButton(scan: scan),
+                      const SizedBox(width: 8),
                       // ── More button ──
                       BouncyTap(
                         onTap: onMore,

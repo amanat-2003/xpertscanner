@@ -37,6 +37,16 @@ class PermissionUtils {
     );
   }
 
+  /// Request notification permission. Returns true if granted.
+  static Future<bool> requestNotifications(BuildContext context) async {
+    return _requestPermission(
+      context,
+      Permission.notification,
+      'Notifications',
+      'Notifications are needed to show background backup progress.',
+    );
+  }
+
   static Future<bool> _requestPermission(
     BuildContext context,
     Permission permission,
