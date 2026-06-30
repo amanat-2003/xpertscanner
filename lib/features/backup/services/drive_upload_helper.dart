@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:http/http.dart' as http;
+import '../../../core/config/app_config.dart';
 import '../../../core/logger/app_logger.dart';
 
 class DriveUploadHelper {
@@ -11,13 +12,43 @@ class DriveUploadHelper {
     _driveApi = drive.DriveApi(_authClient);
   }
 
+  /// Gets or creates the folder named after the package name in the root of the user's Drive.
+  Future<String> getOrCreatePackageFolder() async {
+    final folderName = AppConfig.backupFolderName;
+    
+    final fileList = await _driveApi.files.list(
+      q: "mimeType = 'application/vnd.google-apps.folder' and name = '$folderName' and trashed = false",
+      spaces: 'drive',
+      $fields: 'files(id, name)',
+    );
+    
+    if (fileList.files != null && fileList.files!.isNotEmpty) {
+      return fileList.files!.first.id!;
+    }
+    
+    logger.logBlue('DriveUploadHelper: Creating folder $folderName');
+    final newFolder = drive.File()
+      ..name = folderName
+      ..mimeType = 'application/vnd.google-apps.folder';
+      
+    final createdFolder = await _driveApi.files.create(newFolder);
+    return createdFolder.id!;
+  }
+
   /// Checks if a file exists and returns its ID, or null if it doesn't exist.
   /// If [appDataFolder] is true, it queries the appDataFolder space.
   Future<String?> checkIfFileExists(String fileName, {bool appDataFolder = false}) async {
     try {
       final space = appDataFolder ? 'appDataFolder' : 'drive';
+      String query = "name = '$fileName' and trashed = false";
+      
+      if (!appDataFolder) {
+        final folderId = await getOrCreatePackageFolder();
+        query += " and '$folderId' in parents";
+      }
+
       final fileList = await _driveApi.files.list(
-        q: "name = '$fileName' and trashed = false",
+        q: query,
         spaces: space,
         $fields: 'files(id, name)',
       );
@@ -44,6 +75,7 @@ class DriveUploadHelper {
     try {
       final file = File(filePath);
       final totalBytes = await file.length();
+      logger.logBlue('DriveUploadHelper: Zip file size on disk is $totalBytes bytes');
       
       // Create a stream that intercepts bytes read to calculate progress
       int bytesSent = 0;
@@ -59,8 +91,13 @@ class DriveUploadHelper {
       final media = drive.Media(stream, totalBytes);
       final driveFile = drive.File()..name = fileName;
       
-      if (existingFileId == null && appDataFolder) {
-        driveFile.parents = ['appDataFolder'];
+      if (existingFileId == null) {
+        if (appDataFolder) {
+          driveFile.parents = ['appDataFolder'];
+        } else {
+          final folderId = await getOrCreatePackageFolder();
+          driveFile.parents = [folderId];
+        }
       }
 
       if (existingFileId != null) {

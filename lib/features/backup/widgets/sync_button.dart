@@ -96,6 +96,9 @@ class _SyncButtonState extends State<SyncButton> {
     try {
       final repo = BackupRepository();
       
+      // Ensure the service is started NOW while the app is guaranteed to be in the foreground!
+      await repo.ensureServiceStarted();
+      
       final scanDir = await FileUtils.scanDirPath(widget.scan.id);
       final zipPath = '$scanDir.zip';
       

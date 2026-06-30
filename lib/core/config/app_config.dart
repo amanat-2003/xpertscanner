@@ -25,4 +25,7 @@ class AppConfig {
 
   /// Controls whether cloud backup uses the hidden AppData folder or visible My Drive.
   static const GDriveScope gdBackupScope = GDriveScope.file;
+
+  /// The folder name to use in Google Drive when gdBackupScope is GDriveScope.file.
+  static const String backupFolderName = 'xpertscanner_internal_storage';
 }
