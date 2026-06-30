@@ -32,6 +32,19 @@ class BackupRepository {
   /// Helper to get the current account directly if needed
   GoogleSignInAccount? get currentAccount => _googleSignIn.currentUser;
 
+  /// Ensures the background service is running. This MUST be called while the app
+  /// is still in the foreground (e.g. immediately on button tap) to avoid Android 12+
+  /// Background Service Launch restrictions.
+  Future<void> ensureServiceStarted() async {
+    final service = FlutterBackgroundService();
+    if (!await service.isRunning()) {
+      logger.logYellow('BackupRepository: Background service not running, starting it now...');
+      await service.startService();
+      // Give the isolate a moment to spin up and register its event listeners
+      await Future.delayed(const Duration(milliseconds: 500));
+    }
+  }
+
   /// Triggers a background upload of the given file.
   Future<void> uploadScanInBackground(String filePath, String fileName) async {
     logger.logBlue('BackupRepository: Initiating background upload for $fileName');
@@ -50,14 +63,6 @@ class BackupRepository {
     }
 
     final service = FlutterBackgroundService();
-    
-    // Ensure the service is started
-    if (!await service.isRunning()) {
-      logger.logYellow('BackupRepository: Background service not running, starting it now...');
-      await service.startService();
-      // Give the isolate a moment to spin up and register its event listeners
-      await Future.delayed(const Duration(milliseconds: 500));
-    }
     
     logger.logBlue('BackupRepository: Invoking start_upload on service');
     service.invoke('start_upload', {

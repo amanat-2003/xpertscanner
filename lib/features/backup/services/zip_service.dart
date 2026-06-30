@@ -20,19 +20,29 @@ class ZipService {
   }
 
   static void _createZipIsolate(ZipServiceArgs args) {
-    final encoder = ZipFileEncoder();
-    encoder.create(args.targetZipPath);
+    final archive = Archive();
 
     final dir = Directory(args.sourceDir);
     if (dir.existsSync()) {
       final entities = dir.listSync(recursive: false);
       for (final entity in entities) {
         if (entity is File) {
-          encoder.addFile(entity);
+          final isImage = entity.path.endsWith('.jpeg') || 
+                          entity.path.endsWith('.jpg') || 
+                          entity.path.endsWith('.png');
+          if (isImage) {
+            final fileName = entity.uri.pathSegments.last;
+            final bytes = entity.readAsBytesSync();
+            archive.addFile(ArchiveFile(fileName, bytes.length, bytes));
+          }
         }
       }
     }
-    encoder.close();
+    
+    final zipData = ZipEncoder().encode(archive);
+    if (zipData != null) {
+      File(args.targetZipPath).writeAsBytesSync(zipData);
+    }
   }
 
   /// Deletes the local ZIP file after it has been synced.
