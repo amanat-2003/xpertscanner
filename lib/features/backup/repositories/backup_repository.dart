@@ -2,6 +2,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/logger/app_logger.dart';
+import '../services/drive_upload_helper.dart';
 
 class BackupRepository {
   late final GoogleSignIn _googleSignIn;
@@ -71,5 +72,31 @@ class BackupRepository {
       'token': token,
       'appDataFolder': AppConfig.gdBackupScope == GDriveScope.appData,
     });
+  }
+
+  /// Deletes a scan from Google Drive in the foreground.
+  Future<void> deleteScanFromDrive(String fileName) async {
+    logger.logBlue('BackupRepository: Initiating drive deletion for $fileName');
+    final account = currentAccount ?? await signInSilently();
+    if (account == null) {
+      logger.logYellow('BackupRepository: User not signed in to Google Drive, skipping deletion.');
+      return;
+    }
+    
+    final auth = await account.authentication;
+    final token = auth.accessToken;
+    
+    if (token == null) {
+      logger.logRed('BackupRepository: Failed to get Google Drive access token');
+      throw Exception('Failed to get Google Drive access token');
+    }
+
+    final authClient = TokenAuthClient(token);
+    final helper = DriveUploadHelper(authClient);
+    
+    await helper.deleteFileIfPresent(
+      fileName,
+      appDataFolder: AppConfig.gdBackupScope == GDriveScope.appData,
+    );
   }
 }

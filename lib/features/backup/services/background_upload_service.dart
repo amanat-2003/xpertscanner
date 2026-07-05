@@ -3,22 +3,9 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:http/http.dart' as http;
 import '../../../core/logger/app_logger.dart';
 import 'drive_upload_helper.dart';
 
-class TokenAuthClient extends http.BaseClient {
-  final String token;
-  final http.Client _client = http.Client();
-
-  TokenAuthClient(this.token);
-
-  @override
-  Future<http.StreamedResponse> send(http.BaseRequest request) {
-    request.headers['Authorization'] = 'Bearer $token';
-    return _client.send(request);
-  }
-}
 
 Future<void> initializeBackgroundService() async {
   final service = FlutterBackgroundService();

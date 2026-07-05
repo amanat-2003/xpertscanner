@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../../core/logger/app_logger.dart';
 import '../models/backup_status.dart';
 import '../repositories/backup_repository.dart';
 
@@ -71,6 +72,17 @@ class BackupProvider extends ChangeNotifier {
   Future<void> switchAccount() async {
     await disconnect();
     await connect();
+  }
+
+  /// Attempts to delete a scan from Drive in the foreground.
+  /// Fails silently to ensure it doesn't block local deletion.
+  Future<void> deleteScanFromDrive(String scanId) async {
+    try {
+      final fileName = '$scanId.zip';
+      await _repository.deleteScanFromDrive(fileName);
+    } catch (e) {
+      logger.logRed('BackupProvider: Failed to delete scan $scanId from Drive: $e');
+    }
   }
 
   void _setStatus(BackupStatus newStatus) {
