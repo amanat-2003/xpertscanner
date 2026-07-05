@@ -120,4 +120,34 @@ class DriveUploadHelper {
       rethrow;
     }
   }
+
+  /// Checks if a file exists and if so, deletes it from Google Drive.
+  Future<void> deleteFileIfPresent(String fileName, {bool appDataFolder = false}) async {
+    try {
+      final existingFileId = await checkIfFileExists(fileName, appDataFolder: appDataFolder);
+      if (existingFileId != null) {
+        logger.logBlue('DriveUploadHelper: Deleting file $fileName with ID $existingFileId');
+        await _driveApi.files.delete(existingFileId);
+        logger.logGreen('DriveUploadHelper: Successfully deleted $fileName from Drive');
+      } else {
+        logger.logBlue('DriveUploadHelper: File $fileName not found in Drive, skipping deletion');
+      }
+    } catch (e) {
+      logger.logRed('DriveUploadHelper: Failed to delete file $fileName: $e');
+      rethrow;
+    }
+  }
+}
+
+class TokenAuthClient extends http.BaseClient {
+  final String token;
+  final http.Client _client = http.Client();
+
+  TokenAuthClient(this.token);
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    request.headers['Authorization'] = 'Bearer $token';
+    return _client.send(request);
+  }
 }

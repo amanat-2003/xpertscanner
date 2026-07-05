@@ -40,9 +40,7 @@ class ZipService {
     }
     
     final zipData = ZipEncoder().encode(archive);
-    if (zipData != null) {
-      File(args.targetZipPath).writeAsBytesSync(zipData);
-    }
+    File(args.targetZipPath).writeAsBytesSync(zipData);
   }
 
   /// Deletes the local ZIP file after it has been synced.
