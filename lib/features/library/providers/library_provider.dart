@@ -103,6 +103,10 @@ class LibraryProvider extends ChangeNotifier {
         noOfPages: scan.noOfPages,
         pageNamesInOrder: scan.pageNamesInOrder,
         pdfQualityLevel: scan.pdfQualityLevel,
+        password: scan.password,
+        scanGdBackupId: scan.scanGdBackupId,
+        lastBackedUpAt: scan.lastBackedUpAt,
+        scanContentUpdatedAt: scan.scanContentUpdatedAt,
         createdAt: scan.createdAt,
         updatedAt: DateTime.now(),
       );

@@ -36,6 +36,8 @@ class LibraryRepository {
       'page_names_in_order': metadata['page_names_in_order'],
       'pdf_quality_level': metadata['pdf_quality_level'],
       'password': metadata['password'],
+      if (metadata.containsKey('scan_content_updated_at'))
+        'scan_content_updated_at': metadata['scan_content_updated_at'],
     };
 
     final data = await _client
@@ -87,6 +89,8 @@ class LibraryRepository {
           'pdf_quality_level': scan.pdfQualityLevel,
           'password': scan.password,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
+          if (scan.scanContentUpdatedAt != null)
+            'scan_content_updated_at': scan.scanContentUpdatedAt!.toUtc().toIso8601String(),
         })
         .eq('id', scan.id);
   }

@@ -230,6 +230,7 @@ class _NewScanPageState extends State<NewScanPage> {
         'page_names_in_order': pageNames,
         'pdf_quality_level': null,
         'password': null,
+        'scan_content_updated_at': DateTime.now().toUtc().toIso8601String(),
       });
 
       if (mounted) {
