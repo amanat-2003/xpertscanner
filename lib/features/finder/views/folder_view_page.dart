@@ -246,6 +246,7 @@ class FolderViewPage extends StatelessWidget {
           (_, i) {
             final scan = scansInFolder[i];
             return ScanTileGallery(
+              key: ValueKey(scan.id),
               scan: scan,
               onTap: () => ScanActions.openDetail(context, scan),
               onLongPress: () => ScanActions.showMoreSheet(context, scan),
@@ -269,6 +270,7 @@ class FolderViewPage extends StatelessWidget {
         itemBuilder: (_, i) {
           final scan = scansInFolder[i];
           return ScanTileList(
+            key: ValueKey(scan.id),
             scan: scan,
             onTap: () => ScanActions.openDetail(context, scan),
             onLongPress: () => ScanActions.showMoreSheet(context, scan),
