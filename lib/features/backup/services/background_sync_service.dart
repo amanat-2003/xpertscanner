@@ -4,16 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../../../core/logger/app_logger.dart';
-import 'drive_upload_helper.dart';
+import 'drive_sync_helper.dart';
 
 
 Future<void> initializeBackgroundService() async {
   final service = FlutterBackgroundService();
 
   const AndroidNotificationChannel channel = AndroidNotificationChannel(
-    'upload_channel',
-    'Upload Service',
-    description: 'This channel is used for background upload notifications.',
+    'sync_channel',
+    'Sync Service',
+    description: 'This channel is used for background sync notifications.',
     importance: Importance.low, // low importance to prevent sound/vibration on progress
   );
 
@@ -37,8 +37,8 @@ Future<void> initializeBackgroundService() async {
       onStart: onStart,
       autoStart: false,
       isForegroundMode: true,
-      notificationChannelId: 'upload_channel',
-      initialNotificationTitle: 'Upload Service',
+      notificationChannelId: 'sync_channel',
+      initialNotificationTitle: 'Sync Service',
       initialNotificationContent: 'Initializing',
       foregroundServiceNotificationId: 888,
     ),
@@ -64,7 +64,7 @@ void onStart(ServiceInstance service) async {
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
-  logger.logBlue('BackgroundUploadService: Isolate started and listening');
+  logger.logBlue('BackgroundSyncService: Isolate started and listening');
 
   service.on('start_upload').listen((event) async {
     if (event == null) return;
@@ -72,7 +72,7 @@ void onStart(ServiceInstance service) async {
     final String filePath = event['filePath'];
     final String fileName = event['fileName'];
     
-    logger.logBlue('BackgroundUploadService: Received start_upload for $fileName');
+    logger.logBlue('BackgroundSyncService: Received start_upload for $fileName');
     final String token = event['token'];
     final bool appDataFolder = event['appDataFolder'] ?? false;
     
@@ -84,8 +84,8 @@ void onStart(ServiceInstance service) async {
         body: 'Preparing upload...',
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
-            'upload_channel',
-            'Upload Service',
+            'sync_channel',
+            'Sync Service',
             icon: '@mipmap/ic_launcher',
             ongoing: true,
             onlyAlertOnce: true,
@@ -98,15 +98,15 @@ void onStart(ServiceInstance service) async {
 
       // 2. Setup Google Drive Helper
       final authClient = TokenAuthClient(token);
-      final helper = DriveUploadHelper(authClient);
+      final helper = DriveSyncHelper(authClient);
 
       // 3. Check if file exists
-      logger.logBlue('BackgroundUploadService: Checking if file exists in Drive');
+      logger.logBlue('BackgroundSyncService: Checking if file exists in Drive');
       final existingFileId = await helper.checkIfFileExists(fileName, appDataFolder: appDataFolder);
       if (existingFileId != null) {
-        logger.logBlue('BackgroundUploadService: File exists with ID: $existingFileId, updating...');
+        logger.logBlue('BackgroundSyncService: File exists with ID: $existingFileId, updating...');
       } else {
-        logger.logBlue('BackgroundUploadService: File does not exist, creating new...');
+        logger.logBlue('BackgroundSyncService: File does not exist, creating new...');
       }
 
       // 4. Upload with progress
@@ -131,8 +131,8 @@ void onStart(ServiceInstance service) async {
             body: '$percentage% complete',
             notificationDetails: NotificationDetails(
               android: AndroidNotificationDetails(
-                'upload_channel',
-                'Upload Service',
+                'sync_channel',
+                'Sync Service',
                 icon: '@mipmap/ic_launcher',
                 ongoing: true,
                 onlyAlertOnce: true,
@@ -146,7 +146,7 @@ void onStart(ServiceInstance service) async {
       );
 
       // 5. Success
-      logger.logGreen('BackgroundUploadService: Upload complete for $fileName');
+      logger.logGreen('BackgroundSyncService: Upload complete for $fileName');
       service.invoke('upload_complete', {
         'fileName': fileName, 
         'success': true,
@@ -158,8 +158,8 @@ void onStart(ServiceInstance service) async {
         body: '$fileName backed up successfully.',
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
-            'upload_channel',
-            'Upload Service',
+            'sync_channel',
+            'Sync Service',
             icon: '@mipmap/ic_launcher',
           ),
         ),
@@ -167,7 +167,7 @@ void onStart(ServiceInstance service) async {
 
     } catch (e) {
       // Failure
-      logger.logRed('BackgroundUploadService: Upload failed for $fileName: $e');
+      logger.logRed('BackgroundSyncService: Upload failed for $fileName: $e');
       service.invoke('upload_complete', {'fileName': fileName, 'success': false, 'error': e.toString()});
       flutterLocalNotificationsPlugin.show(
         id: 888,
@@ -175,8 +175,8 @@ void onStart(ServiceInstance service) async {
         body: 'Failed to back up $fileName.',
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
-            'upload_channel',
-            'Upload Service',
+            'sync_channel',
+            'Sync Service',
             icon: '@mipmap/ic_launcher',
           ),
         ),
@@ -194,7 +194,7 @@ void onStart(ServiceInstance service) async {
     final String savePath = event['savePath'];
     final String fileName = event['fileName'];
     
-    logger.logBlue('BackgroundUploadService: Received start_download for $fileName');
+    logger.logBlue('BackgroundSyncService: Received start_download for $fileName');
     final String token = event['token'];
     
     try {
@@ -204,8 +204,8 @@ void onStart(ServiceInstance service) async {
         body: 'Preparing download...',
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
-            'upload_channel',
-            'Upload Service',
+            'sync_channel',
+            'Sync Service',
             icon: '@mipmap/ic_launcher',
             ongoing: true,
             onlyAlertOnce: true,
@@ -217,7 +217,7 @@ void onStart(ServiceInstance service) async {
       );
 
       final authClient = TokenAuthClient(token);
-      final helper = DriveUploadHelper(authClient);
+      final helper = DriveSyncHelper(authClient);
 
       await helper.downloadFile(
         fileId: fileId,
@@ -236,8 +236,8 @@ void onStart(ServiceInstance service) async {
             body: '$percentage% complete',
             notificationDetails: NotificationDetails(
               android: AndroidNotificationDetails(
-                'upload_channel',
-                'Upload Service',
+                'sync_channel',
+                'Sync Service',
                 icon: '@mipmap/ic_launcher',
                 ongoing: true,
                 onlyAlertOnce: true,
@@ -250,7 +250,7 @@ void onStart(ServiceInstance service) async {
         },
       );
 
-      logger.logGreen('BackgroundUploadService: Download complete for $fileName');
+      logger.logGreen('BackgroundSyncService: Download complete for $fileName');
       service.invoke('download_complete', {'fileName': fileName, 'success': true});
       flutterLocalNotificationsPlugin.show(
         id: 889,
@@ -258,15 +258,15 @@ void onStart(ServiceInstance service) async {
         body: '$fileName downloaded successfully.',
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
-            'upload_channel',
-            'Upload Service',
+            'sync_channel',
+            'Sync Service',
             icon: '@mipmap/ic_launcher',
           ),
         ),
       );
 
     } catch (e) {
-      logger.logRed('BackgroundUploadService: Download failed for $fileName: $e');
+      logger.logRed('BackgroundSyncService: Download failed for $fileName: $e');
       service.invoke('download_complete', {'fileName': fileName, 'success': false, 'error': e.toString()});
       flutterLocalNotificationsPlugin.show(
         id: 889,
@@ -274,8 +274,8 @@ void onStart(ServiceInstance service) async {
         body: 'Failed to download $fileName.',
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
-            'upload_channel',
-            'Upload Service',
+            'sync_channel',
+            'Sync Service',
             icon: '@mipmap/ic_launcher',
           ),
         ),

@@ -4,11 +4,11 @@ import 'package:http/http.dart' as http;
 import '../../../core/config/app_config.dart';
 import '../../../core/logger/app_logger.dart';
 
-class DriveUploadHelper {
+class DriveSyncHelper {
   final http.Client _authClient;
   late final drive.DriveApi _driveApi;
 
-  DriveUploadHelper(this._authClient) {
+  DriveSyncHelper(this._authClient) {
     _driveApi = drive.DriveApi(_authClient);
   }
 
@@ -26,7 +26,7 @@ class DriveUploadHelper {
       return fileList.files!.first.id!;
     }
     
-    logger.logBlue('DriveUploadHelper: Creating folder $folderName');
+    logger.logBlue('DriveSyncHelper: Creating folder $folderName');
     final newFolder = drive.File()
       ..name = folderName
       ..mimeType = 'application/vnd.google-apps.folder';
@@ -53,13 +53,13 @@ class DriveUploadHelper {
         $fields: 'files(id, name)',
       );
       if (fileList.files != null && fileList.files!.isNotEmpty) {
-        logger.logBlue('DriveUploadHelper: File found, returning ID: ${fileList.files!.first.id}');
+        logger.logBlue('DriveSyncHelper: File found, returning ID: ${fileList.files!.first.id}');
         return fileList.files!.first.id;
       }
-      logger.logBlue('DriveUploadHelper: File not found.');
+      logger.logBlue('DriveSyncHelper: File not found.');
       return null;
     } catch (e) {
-      logger.logRed('DriveUploadHelper: Error checking file existence: $e');
+      logger.logRed('DriveSyncHelper: Error checking file existence: $e');
       return null;
     }
   }
@@ -75,7 +75,7 @@ class DriveUploadHelper {
     try {
       final file = File(filePath);
       final totalBytes = await file.length();
-      logger.logBlue('DriveUploadHelper: Zip file size on disk is $totalBytes bytes');
+      logger.logBlue('DriveSyncHelper: Zip file size on disk is $totalBytes bytes');
       
       // Create a stream that intercepts bytes read to calculate progress
       int bytesSent = 0;
@@ -87,7 +87,7 @@ class DriveUploadHelper {
         return chunk;
       });
 
-      logger.logBlue('DriveUploadHelper: Initiating media upload...');
+      logger.logBlue('DriveSyncHelper: Initiating media upload...');
       final media = drive.Media(stream, totalBytes);
       final driveFile = drive.File()..name = fileName;
       
@@ -101,25 +101,25 @@ class DriveUploadHelper {
       }
 
       if (existingFileId != null) {
-        logger.logBlue('DriveUploadHelper: Updating existing file in Drive');
+        logger.logBlue('DriveSyncHelper: Updating existing file in Drive');
         final updatedFile = await _driveApi.files.update(
           driveFile,
           existingFileId,
           uploadMedia: media,
         );
-        logger.logGreen('DriveUploadHelper: Upload completed successfully');
+        logger.logGreen('DriveSyncHelper: Upload completed successfully');
         return updatedFile.id!;
       } else {
-        logger.logBlue('DriveUploadHelper: Creating new file in Drive');
+        logger.logBlue('DriveSyncHelper: Creating new file in Drive');
         final createdFile = await _driveApi.files.create(
           driveFile,
           uploadMedia: media,
         );
-        logger.logGreen('DriveUploadHelper: Upload completed successfully');
+        logger.logGreen('DriveSyncHelper: Upload completed successfully');
         return createdFile.id!;
       }
     } catch (e) {
-      logger.logRed('DriveUploadHelper: Upload failed: $e');
+      logger.logRed('DriveSyncHelper: Upload failed: $e');
       rethrow;
     }
   }
@@ -129,14 +129,14 @@ class DriveUploadHelper {
     try {
       final existingFileId = await checkIfFileExists(fileName, appDataFolder: appDataFolder);
       if (existingFileId != null) {
-        logger.logBlue('DriveUploadHelper: Deleting file $fileName with ID $existingFileId');
+        logger.logBlue('DriveSyncHelper: Deleting file $fileName with ID $existingFileId');
         await _driveApi.files.delete(existingFileId);
-        logger.logGreen('DriveUploadHelper: Successfully deleted $fileName from Drive');
+        logger.logGreen('DriveSyncHelper: Successfully deleted $fileName from Drive');
       } else {
-        logger.logBlue('DriveUploadHelper: File $fileName not found in Drive, skipping deletion');
+        logger.logBlue('DriveSyncHelper: File $fileName not found in Drive, skipping deletion');
       }
     } catch (e) {
-      logger.logRed('DriveUploadHelper: Failed to delete file $fileName: $e');
+      logger.logRed('DriveSyncHelper: Failed to delete file $fileName: $e');
       rethrow;
     }
   }
@@ -148,16 +148,16 @@ class DriveUploadHelper {
     required void Function(double progress) onProgress,
   }) async {
     try {
-      logger.logBlue('DriveUploadHelper: Fetching metadata to get file size for $fileId');
+      logger.logBlue('DriveSyncHelper: Fetching metadata to get file size for $fileId');
       final fileMeta = await _driveApi.files.get(
         fileId,
         $fields: 'size',
       ) as drive.File;
       
       final totalBytes = int.tryParse(fileMeta.size ?? '0') ?? 0;
-      logger.logBlue('DriveUploadHelper: File size is $totalBytes bytes');
+      logger.logBlue('DriveSyncHelper: File size is $totalBytes bytes');
 
-      logger.logBlue('DriveUploadHelper: Initiating media download for $fileId');
+      logger.logBlue('DriveSyncHelper: Initiating media download for $fileId');
       final drive.Media fileMedia = await _driveApi.files.get(
         fileId,
         downloadOptions: drive.DownloadOptions.fullMedia,
@@ -177,9 +177,9 @@ class DriveUploadHelper {
 
       await sink.flush();
       await sink.close();
-      logger.logGreen('DriveUploadHelper: Download completed successfully to $savePath');
+      logger.logGreen('DriveSyncHelper: Download completed successfully to $savePath');
     } catch (e) {
-      logger.logRed('DriveUploadHelper: Download failed: $e');
+      logger.logRed('DriveSyncHelper: Download failed: $e');
       rethrow;
     }
   }

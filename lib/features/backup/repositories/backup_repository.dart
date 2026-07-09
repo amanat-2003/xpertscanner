@@ -2,7 +2,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/logger/app_logger.dart';
-import '../services/drive_upload_helper.dart';
+import '../services/drive_sync_helper.dart';
 
 class BackupRepository {
   late final GoogleSignIn _googleSignIn;
@@ -120,7 +120,7 @@ class BackupRepository {
     }
 
     final authClient = TokenAuthClient(token);
-    final helper = DriveUploadHelper(authClient);
+    final helper = DriveSyncHelper(authClient);
     
     await helper.deleteFileIfPresent(
       fileName,
