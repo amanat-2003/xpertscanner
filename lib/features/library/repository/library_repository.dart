@@ -52,7 +52,7 @@ class LibraryRepository {
         .from(AppConstants.scansTable)
         .update({
           'scan_name': newName,
-          'updated_at': DateTime.now().toIso8601String(),
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
         })
         .eq('id', scanId);
   }
@@ -64,7 +64,7 @@ class LibraryRepository {
         .from(AppConstants.scansTable)
         .update({
           'folder_id': newFolderId,
-          'updated_at': DateTime.now().toIso8601String(),
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
         })
         .eq('id', scanId);
   }
@@ -86,8 +86,19 @@ class LibraryRepository {
           'page_names_in_order': scan.pageNamesInOrder,
           'pdf_quality_level': scan.pdfQualityLevel,
           'password': scan.password,
-          'updated_at': DateTime.now().toIso8601String(),
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
         })
         .eq('id', scan.id);
+  }
+
+  /// Update backup metadata after successful upload/download.
+  Future<void> updateBackupMetadata(String scanId, String? gdBackupId, DateTime lastBackedUpAt) async {
+    await _client
+        .from(AppConstants.scansTable)
+        .update({
+          'scan_gd_backup_id': gdBackupId,
+          'last_backed_up_at': lastBackedUpAt.toUtc().toIso8601String(),
+        })
+        .eq('id', scanId);
   }
 }

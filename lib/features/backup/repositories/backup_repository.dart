@@ -74,6 +74,34 @@ class BackupRepository {
     });
   }
 
+  /// Triggers a background download of the given file.
+  Future<void> downloadScanInBackground(String gdBackupId, String savePath, String fileName) async {
+    logger.logBlue('BackupRepository: Initiating background download for $fileName');
+    final account = currentAccount ?? await signInSilently();
+    if (account == null) {
+      logger.logRed('BackupRepository: User not signed in to Google Drive');
+      throw Exception('User not signed in to Google Drive');
+    }
+    
+    final auth = await account.authentication;
+    final token = auth.accessToken;
+    
+    if (token == null) {
+      logger.logRed('BackupRepository: Failed to get Google Drive access token');
+      throw Exception('Failed to get Google Drive access token');
+    }
+
+    final service = FlutterBackgroundService();
+    
+    logger.logBlue('BackupRepository: Invoking start_download on service');
+    service.invoke('start_download', {
+      'fileId': gdBackupId,
+      'savePath': savePath,
+      'fileName': fileName,
+      'token': token,
+    });
+  }
+
   /// Deletes a scan from Google Drive in the foreground.
   Future<void> deleteScanFromDrive(String fileName) async {
     logger.logBlue('BackupRepository: Initiating drive deletion for $fileName');
