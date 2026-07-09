@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_doc_scanner/flutter_doc_scanner.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:uuid/uuid.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/file_utils.dart';
 
@@ -68,9 +69,9 @@ class ScannerRepository {
       final source = File(rawPath);
       if (!source.existsSync()) continue;
 
-      // Preserve order via index naming.
+      // Generate unique name via UUID.
       final ext = source.path.split('.').last;
-      final destName = '${i + 1}.$ext';
+      final destName = '${const Uuid().v4()}.$ext';
       final destPath = '${stagingDir.path}/$destName';
 
       final moved = await FileUtils.moveFile(source.path, destPath);
@@ -81,8 +82,7 @@ class ScannerRepository {
   }
 
   /// Scan additional pages and append them to the staging area.
-  /// [existingCount] is used to continue the naming sequence.
-  Future<List<String>> scanAdditionalPages(int existingCount) async {
+  Future<List<String>> scanAdditionalPages() async {
     List<String> tempPaths = [];
 
     if (await _isEmulator()) {
@@ -126,8 +126,7 @@ class ScannerRepository {
       if (!source.existsSync()) continue;
 
       final ext = source.path.split('.').last;
-      final index = existingCount + i;
-      final destName = '${index + 1}.$ext';
+      final destName = '${const Uuid().v4()}.$ext';
       final destPath = '${stagingDir.path}/$destName';
 
       final moved = await FileUtils.moveFile(source.path, destPath);

@@ -117,7 +117,7 @@ class _EditScanPageState extends State<EditScanPage> {
   Future<void> _addPages() async {
     setState(() => _isScanning = true);
     try {
-      final newPaths = await _scanner.scanAdditionalPages(_imagePaths.length);
+      final newPaths = await _scanner.scanAdditionalPages();
       if (!mounted) return;
       setState(() => _imagePaths.addAll(newPaths));
     } catch (e) {
