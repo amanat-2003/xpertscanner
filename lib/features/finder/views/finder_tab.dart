@@ -439,6 +439,7 @@ class _FinderTabState extends State<FinderTab> {
             if (index < folders.length) {
               final folder = folders[index];
               return FolderTile(
+                key: ValueKey(folder.id),
                 folder: folder,
                 onTap: () => context.push('${RoutePaths.folderView}/${folder.id}'),
                 onLongPress: () {
@@ -466,6 +467,7 @@ class _FinderTabState extends State<FinderTab> {
                 child: SizedBox.shrink(),
               ),
               child: ScanTileGallery(
+                key: ValueKey(scan.id),
                 scan: scan,
                 onTap: () => ScanActions.openDetail(context, scan),
                 onLongPress: () {
@@ -496,6 +498,7 @@ class _FinderTabState extends State<FinderTab> {
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               child: _FolderListDragTarget(
+                key: ValueKey(folder.id),
                 folder: folder,
                 onTap: () => context.push('${RoutePaths.folderView}/${folder.id}'),
                 onLongPress: () {
@@ -517,12 +520,14 @@ class _FinderTabState extends State<FinderTab> {
               child: Material(
                 color: Colors.transparent,
                 child: ScanTileList(
+                  key: ValueKey(scan.id),
                   scan: scan,
                   onTap: () {},
                 ),
               ),
             ),
             child: ScanTileList(
+              key: ValueKey(scan.id),
               scan: scan,
               onTap: () => ScanActions.openDetail(context, scan),
               onLongPress: () {
