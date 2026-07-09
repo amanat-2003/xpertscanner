@@ -241,6 +241,18 @@ class _EditScanPageState extends State<EditScanPage> {
 
       await FileUtils.clearTempScannedImages();
 
+      bool contentChanged = false;
+      if (pageNames.length != widget.initialScan.pageNamesInOrder.length) {
+        contentChanged = true;
+      } else {
+        for (int i = 0; i < pageNames.length; i++) {
+          if (pageNames[i] != widget.initialScan.pageNamesInOrder[i]) {
+            contentChanged = true;
+            break;
+          }
+        }
+      }
+
       await library.updateScan(
         ScanModel(
           id: widget.initialScan.id,
@@ -250,6 +262,10 @@ class _EditScanPageState extends State<EditScanPage> {
           noOfPages: pageNames.length,
           pageNamesInOrder: pageNames,
           pdfQualityLevel: widget.initialScan.pdfQualityLevel,
+          password: widget.initialScan.password,
+          scanGdBackupId: widget.initialScan.scanGdBackupId,
+          lastBackedUpAt: widget.initialScan.lastBackedUpAt,
+          scanContentUpdatedAt: contentChanged ? DateTime.now() : widget.initialScan.scanContentUpdatedAt,
           createdAt: widget.initialScan.createdAt,
           updatedAt: DateTime.now(),
         ),
