@@ -17,7 +17,7 @@ class FolderModel {
       id: json['id'] as String,
       folderName: json['folder_name'] as String,
       userId: json['user_id'] as String,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      createdAt: DateTime.parse(json['created_at'] as String).toUtc(),
     );
   }
 

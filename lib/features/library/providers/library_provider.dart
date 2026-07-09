@@ -146,10 +146,11 @@ class LibraryProvider extends ChangeNotifier {
     final result = <String, List<ScanModel>>{};
 
     for (final scan in _scans) {
+      final localCreatedAt = scan.createdAt.toLocal();
       final day = DateTime(
-        scan.createdAt.year,
-        scan.createdAt.month,
-        scan.createdAt.day,
+        localCreatedAt.year,
+        localCreatedAt.month,
+        localCreatedAt.day,
       );
       final diffDays = today.difference(day).inDays;
 
@@ -159,13 +160,13 @@ class LibraryProvider extends ChangeNotifier {
       } else if (day == yesterday) {
         label = 'Yesterday';
       } else if (diffDays >= 2 && diffDays <= 6) {
-        label = DateFormat('EEEE').format(scan.createdAt);
+        label = DateFormat('EEEE').format(localCreatedAt);
       } else if (diffDays >= 7 && diffDays <= 13) {
         label = 'Last week';
-      } else if (scan.createdAt.year == today.year) {
-        label = DateFormat('MMMM d').format(scan.createdAt);
+      } else if (localCreatedAt.year == today.year) {
+        label = DateFormat('MMMM d').format(localCreatedAt);
       } else {
-        label = DateFormat('MMMM d, y').format(scan.createdAt);
+        label = DateFormat('MMMM d, y').format(localCreatedAt);
       }
       result.putIfAbsent(label, () => []).add(scan);
     }
