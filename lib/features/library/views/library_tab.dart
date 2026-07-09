@@ -191,6 +191,7 @@ class _LibraryTabState extends State<LibraryTab> {
                       final scan = item as ScanModel;
                       final isFirst = library.scans.first.id == scan.id;
                       return ScanCard(
+                        key: ValueKey(scan.id),
                         scan: scan,
                         isExpanded: isFirst,
                         onTap: () => ScanActions.openDetail(context, scan),
