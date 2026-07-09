@@ -61,7 +61,7 @@ class ScanTileList extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${scan.noOfPages} page${scan.noOfPages == 1 ? '' : 's'}  ·  ${DateFormat('MMM d').format(scan.createdAt)}',
+                      '${scan.noOfPages} page${scan.noOfPages == 1 ? '' : 's'}  ·  ${DateFormat('MMM d').format(scan.createdAt.toLocal())}',
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark
