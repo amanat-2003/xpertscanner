@@ -43,6 +43,36 @@ class ZipService {
     File(args.targetZipPath).writeAsBytesSync(zipData);
   }
 
+  /// Extracts a ZIP file into the [targetDir].
+  /// Runs on a background isolate to avoid blocking the UI thread.
+  static Future<void> extractScanImagesZip(String sourceZipPath, String targetDir) async {
+    logger.logBlue('ZipService: Spawning isolate to extract $sourceZipPath into $targetDir');
+    await compute(_extractZipIsolate, ZipServiceArgs(sourceZipPath, targetDir));
+    logger.logGreen('ZipService: Successfully extracted zip to $targetDir');
+  }
+
+  static void _extractZipIsolate(ZipServiceArgs args) {
+    final zipFile = File(args.sourceDir); // Here sourceDir is actually the zip path
+    if (!zipFile.existsSync()) return;
+
+    final bytes = zipFile.readAsBytesSync();
+    final archive = ZipDecoder().decodeBytes(bytes);
+
+    final dir = Directory(args.targetZipPath); // Here targetZipPath is actually the target dir
+    if (!dir.existsSync()) {
+      dir.createSync(recursive: true);
+    }
+
+    for (final file in archive) {
+      if (file.isFile) {
+        final data = file.content as List<int>;
+        File('${dir.path}/${file.name}')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(data);
+      }
+    }
+  }
+
   /// Deletes the local ZIP file after it has been synced.
   static Future<void> deleteSyncedScanZipLocally(String targetZipPath) async {
     logger.logBlue('ZipService: Deleting local zip at $targetZipPath');

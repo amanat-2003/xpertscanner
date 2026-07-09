@@ -1,8 +1,12 @@
+import 'dart:io';
+
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/file_utils.dart';
+import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/bouncy_tap.dart';
 import '../../../../core/widgets/scan_thumbnail_v2.dart';
 import '../../../backup/widgets/sync_button.dart';
@@ -11,7 +15,7 @@ import '../../models/scan_model.dart';
 
 /// Premium scan card with Hero transition, drop shadow, and bouncy micro-interactions.
 /// When [isExpanded] (the featured/first card), the leading thumbnail is larger.
-class ScanCard extends StatelessWidget {
+class ScanCard extends StatefulWidget {
   final ScanModel scan;
   final bool isExpanded;
   final VoidCallback onSharePdf;
@@ -32,21 +36,84 @@ class ScanCard extends StatelessWidget {
   });
 
   @override
+  State<ScanCard> createState() => _ScanCardState();
+}
+
+class _ScanCardState extends State<ScanCard> {
+  SyncState? _initialSyncState;
+  final GlobalKey<SyncButtonState> _syncButtonKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _computeSyncState();
+  }
+
+  @override
+  void didUpdateWidget(ScanCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.scan.updatedAt != oldWidget.scan.updatedAt ||
+        widget.scan.lastBackedUpAt != oldWidget.scan.lastBackedUpAt ||
+        widget.scan.scanContentUpdatedAt != oldWidget.scan.scanContentUpdatedAt) {
+      _computeSyncState();
+    }
+  }
+
+  Future<void> _computeSyncState() async {
+    final scanDir = await FileUtils.scanDirPath(widget.scan.id);
+    final exists = Directory(scanDir).existsSync();
+    
+    SyncState state;
+    if (!exists) {
+      state = SyncState.remote;
+    } else {
+      final updated = widget.scan.scanContentUpdatedAt ?? widget.scan.updatedAt;
+      final backedUp = widget.scan.lastBackedUpAt;
+      
+      if (backedUp == null || updated.isAfter(backedUp)) {
+        state = SyncState.local;
+      } else {
+        state = SyncState.synced;
+      }
+    }
+    
+    if (mounted) {
+      setState(() {
+        _initialSyncState = state;
+      });
+    }
+  }
+
+  void _handleAction(VoidCallback? action) {
+    if (action == null) return;
+    
+    final currentState = _syncButtonKey.currentState?.syncState ?? _initialSyncState;
+    if (currentState == SyncState.remote) {
+      _syncButtonKey.currentState?.startDownload();
+    } else if (currentState == SyncState.synced || currentState == SyncState.local) {
+      action();
+    } else {
+      SnackbarUtils.showInfo(context, 'Sync in progress, please wait.');
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_initialSyncState == null) {
+      return const SizedBox.shrink();
+    }
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentBlue : AppColors.primary;
-    final folderName =
-        context.watch<FinderProvider>().folderNameFor(scan.folderId);
+    final folderName = context.watch<FinderProvider>().folderNameFor(widget.scan.folderId);
 
     return Hero(
-      tag: 'scan-card-${scan.id}',
-      // Material(transparency) prevents text from showing yellow underlines
-      // during the Hero flight animation.
+      tag: 'scan-card-${widget.scan.id}',
       child: Material(
         type: MaterialType.transparency,
         child: BouncyTap(
           scaleFactor: 0.97,
-          onTap: onTap,
+          onTap: widget.onTap != null ? () => _handleAction(widget.onTap!) : null,
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             decoration: BoxDecoration(
@@ -65,15 +132,13 @@ class ScanCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ── Header ──
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Featured card gets a larger square thumbnail (100×100).
                       ScanThumbnailV2(
-                        scan: scan,
-                        width: isExpanded ? 100 : 56,
-                        height: isExpanded ? 100 : 72,
+                        scan: widget.scan,
+                        width: widget.isExpanded ? 100 : 56,
+                        height: widget.isExpanded ? 100 : 72,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       const SizedBox(width: 12),
@@ -82,78 +147,66 @@ class ScanCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              scan.scanName,
+                              widget.scan.scanName,
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
-                                color: isDark
-                                    ? AppColors.darkTextPrimary
-                                    : AppColors.textPrimary,
+                                color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${scan.noOfPages} page${scan.noOfPages == 1 ? '' : 's'}  ·  ${DateFormat('MMM d').format(scan.createdAt)}',
+                              '${widget.scan.noOfPages} page${widget.scan.noOfPages == 1 ? '' : 's'}  ·  ${DateFormat('MMM d').format(widget.scan.createdAt)}',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: isDark
-                                    ? AppColors.darkTextSecondary
-                                    : AppColors.textSecondary,
+                                color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      // ── Sync button ──
-                      SyncButton(scan: scan),
+                      SyncButton(
+                        key: _syncButtonKey,
+                        scan: widget.scan,
+                        initialSyncState: _initialSyncState!,
+                      ),
                       const SizedBox(width: 8),
-                      // ── More button ──
                       BouncyTap(
-                        onTap: onMore,
+                        onTap: () => _handleAction(widget.onMore),
                         child: Container(
                           width: 32,
                           height: 32,
                           decoration: BoxDecoration(
-                            color:
-                                (isDark
-                                        ? AppColors.darkSurfaceVar
-                                        : AppColors.surfaceVariant)
-                                    .withValues(alpha: 0.6),
+                            color: (isDark ? AppColors.darkSurfaceVar : AppColors.surfaceVariant).withValues(alpha: 0.6),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Icon(
                             LucideIcons.moreHorizontal,
                             size: 18,
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.textSecondary,
+                            color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
                           ),
                         ),
                       ),
                     ],
                   ),
 
-                  if (isExpanded && folderName != null) ...[
+                  if (widget.isExpanded && folderName != null) ...[
                     const SizedBox(height: 10),
                     Row(
                       children: [
                         Icon(
                           LucideIcons.folder,
                           size: 14,
-                          color: isDark
-                              ? AppColors.darkTextHint
-                              : AppColors.textHint,
+                          color: isDark ? AppColors.darkTextHint : AppColors.textHint,
                         ),
                         const SizedBox(width: 5),
                         Text(
                           folderName,
                           style: TextStyle(
                             fontSize: 12,
-                            color: isDark
-                                ? AppColors.darkTextHint
-                                : AppColors.textHint,
+                            color: isDark ? AppColors.darkTextHint : AppColors.textHint,
                           ),
                         ),
                       ],
@@ -162,7 +215,6 @@ class ScanCard extends StatelessWidget {
 
                   const SizedBox(height: 12),
 
-                  // ── Action chips ──
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -171,25 +223,19 @@ class ScanCard extends StatelessWidget {
                         icon: LucideIcons.share2,
                         label: 'Share PDF',
                         color: accentColor,
-                        onTap: () {
-                          onSharePdf();
-                        },
+                        onTap: () => _handleAction(widget.onSharePdf),
                       ),
                       _ActionChip(
                         icon: LucideIcons.download,
                         label: 'Save Images',
                         color: accentColor,
-                        onTap: () {
-                          onSaveToGallery();
-                        },
+                        onTap: () => _handleAction(widget.onSaveToGallery),
                       ),
                       _ActionChip(
                         icon: LucideIcons.trash2,
                         label: 'Delete',
                         color: AppColors.error,
-                        onTap: () {
-                          onDelete();
-                        },
+                        onTap: widget.onDelete, // Delete is allowed even if remote
                       ),
                     ],
                   ),
@@ -203,7 +249,6 @@ class ScanCard extends StatelessWidget {
   }
 }
 
-/// Small tappable chip for scan actions.
 class _ActionChip extends StatelessWidget {
   final IconData icon;
   final String label;

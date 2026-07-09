@@ -110,7 +110,7 @@ void onStart(ServiceInstance service) async {
       }
 
       // 4. Upload with progress
-      await helper.uploadOrUpdateFile(
+      final fileId = await helper.uploadOrUpdateFile(
         filePath: filePath,
         fileName: fileName,
         existingFileId: existingFileId,
@@ -147,7 +147,11 @@ void onStart(ServiceInstance service) async {
 
       // 5. Success
       logger.logGreen('BackgroundUploadService: Upload complete for $fileName');
-      service.invoke('upload_complete', {'fileName': fileName, 'success': true});
+      service.invoke('upload_complete', {
+        'fileName': fileName, 
+        'success': true,
+        'fileId': fileId,
+      });
       flutterLocalNotificationsPlugin.show(
         id: 888,
         title: 'Upload Complete',
@@ -179,6 +183,104 @@ void onStart(ServiceInstance service) async {
       );
     } finally {
       // Stop the foreground service once done
+      service.stopSelf();
+    }
+  });
+
+  service.on('start_download').listen((event) async {
+    if (event == null) return;
+    
+    final String fileId = event['fileId'];
+    final String savePath = event['savePath'];
+    final String fileName = event['fileName'];
+    
+    logger.logBlue('BackgroundUploadService: Received start_download for $fileName');
+    final String token = event['token'];
+    
+    try {
+      flutterLocalNotificationsPlugin.show(
+        id: 889,
+        title: 'Downloading Scan',
+        body: 'Preparing download...',
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'upload_channel',
+            'Upload Service',
+            icon: '@mipmap/ic_launcher',
+            ongoing: true,
+            onlyAlertOnce: true,
+            showProgress: true,
+            maxProgress: 100,
+            progress: 0,
+          ),
+        ),
+      );
+
+      final authClient = TokenAuthClient(token);
+      final helper = DriveUploadHelper(authClient);
+
+      await helper.downloadFile(
+        fileId: fileId,
+        savePath: savePath,
+        onProgress: (progress) {
+          final percentage = (progress * 100).toInt();
+          
+          service.invoke('download_progress', {
+            'fileName': fileName, 
+            'progress': progress
+          });
+          
+          flutterLocalNotificationsPlugin.show(
+            id: 889,
+            title: 'Downloading Scan',
+            body: '$percentage% complete',
+            notificationDetails: NotificationDetails(
+              android: AndroidNotificationDetails(
+                'upload_channel',
+                'Upload Service',
+                icon: '@mipmap/ic_launcher',
+                ongoing: true,
+                onlyAlertOnce: true,
+                showProgress: true,
+                maxProgress: 100,
+                progress: percentage,
+              ),
+            ),
+          );
+        },
+      );
+
+      logger.logGreen('BackgroundUploadService: Download complete for $fileName');
+      service.invoke('download_complete', {'fileName': fileName, 'success': true});
+      flutterLocalNotificationsPlugin.show(
+        id: 889,
+        title: 'Download Complete',
+        body: '$fileName downloaded successfully.',
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'upload_channel',
+            'Upload Service',
+            icon: '@mipmap/ic_launcher',
+          ),
+        ),
+      );
+
+    } catch (e) {
+      logger.logRed('BackgroundUploadService: Download failed for $fileName: $e');
+      service.invoke('download_complete', {'fileName': fileName, 'success': false, 'error': e.toString()});
+      flutterLocalNotificationsPlugin.show(
+        id: 889,
+        title: 'Download Failed',
+        body: 'Failed to download $fileName.',
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'upload_channel',
+            'Upload Service',
+            icon: '@mipmap/ic_launcher',
+          ),
+        ),
+      );
+    } finally {
       service.stopSelf();
     }
   });

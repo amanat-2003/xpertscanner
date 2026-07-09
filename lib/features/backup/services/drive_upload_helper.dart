@@ -65,7 +65,7 @@ class DriveUploadHelper {
   }
 
   /// Uploads or updates the file, reporting progress via [onProgress]
-  Future<void> uploadOrUpdateFile({
+  Future<String> uploadOrUpdateFile({
     required String filePath,
     required String fileName,
     String? existingFileId,
@@ -102,19 +102,22 @@ class DriveUploadHelper {
 
       if (existingFileId != null) {
         logger.logBlue('DriveUploadHelper: Updating existing file in Drive');
-        await _driveApi.files.update(
+        final updatedFile = await _driveApi.files.update(
           driveFile,
           existingFileId,
           uploadMedia: media,
         );
+        logger.logGreen('DriveUploadHelper: Upload completed successfully');
+        return updatedFile.id!;
       } else {
         logger.logBlue('DriveUploadHelper: Creating new file in Drive');
-        await _driveApi.files.create(
+        final createdFile = await _driveApi.files.create(
           driveFile,
           uploadMedia: media,
         );
+        logger.logGreen('DriveUploadHelper: Upload completed successfully');
+        return createdFile.id!;
       }
-      logger.logGreen('DriveUploadHelper: Upload completed successfully');
     } catch (e) {
       logger.logRed('DriveUploadHelper: Upload failed: $e');
       rethrow;
@@ -134,6 +137,49 @@ class DriveUploadHelper {
       }
     } catch (e) {
       logger.logRed('DriveUploadHelper: Failed to delete file $fileName: $e');
+      rethrow;
+    }
+  }
+
+  /// Downloads a file from Google Drive and reports progress via [onProgress]
+  Future<void> downloadFile({
+    required String fileId,
+    required String savePath,
+    required void Function(double progress) onProgress,
+  }) async {
+    try {
+      logger.logBlue('DriveUploadHelper: Fetching metadata to get file size for $fileId');
+      final fileMeta = await _driveApi.files.get(
+        fileId,
+        $fields: 'size',
+      ) as drive.File;
+      
+      final totalBytes = int.tryParse(fileMeta.size ?? '0') ?? 0;
+      logger.logBlue('DriveUploadHelper: File size is $totalBytes bytes');
+
+      logger.logBlue('DriveUploadHelper: Initiating media download for $fileId');
+      final drive.Media fileMedia = await _driveApi.files.get(
+        fileId,
+        downloadOptions: drive.DownloadOptions.fullMedia,
+      ) as drive.Media;
+
+      int bytesReceived = 0;
+      final saveFile = File(savePath);
+      final sink = saveFile.openWrite();
+
+      await for (final chunk in fileMedia.stream) {
+        sink.add(chunk);
+        bytesReceived += chunk.length;
+        if (totalBytes > 0) {
+          onProgress(bytesReceived / totalBytes);
+        }
+      }
+
+      await sink.flush();
+      await sink.close();
+      logger.logGreen('DriveUploadHelper: Download completed successfully to $savePath');
+    } catch (e) {
+      logger.logRed('DriveUploadHelper: Download failed: $e');
       rethrow;
     }
   }

@@ -13,6 +13,9 @@ class ScanModel {
   final String? password;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final String? scanGdBackupId;
+  final DateTime? lastBackedUpAt;
+  final DateTime? scanContentUpdatedAt;
 
   const ScanModel({
     required this.id,
@@ -25,6 +28,9 @@ class ScanModel {
     this.password,
     required this.createdAt,
     required this.updatedAt,
+    this.scanGdBackupId,
+    this.lastBackedUpAt,
+    this.scanContentUpdatedAt,
   });
 
   factory ScanModel.fromJson(Map<String, dynamic> json) {
@@ -37,8 +43,15 @@ class ScanModel {
       pageNamesInOrder: (json['page_names_in_order'] as List).cast<String>(),
       pdfQualityLevel: json['pdf_quality_level'] as String?,
       password: json['password'] as String?,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+      createdAt: DateTime.parse(json['created_at'] as String).toUtc(),
+      updatedAt: DateTime.parse(json['updated_at'] as String).toUtc(),
+      scanGdBackupId: json['scan_gd_backup_id'] as String?,
+      lastBackedUpAt: json['last_backed_up_at'] != null 
+          ? DateTime.parse(json['last_backed_up_at'] as String).toUtc() 
+          : null,
+      scanContentUpdatedAt: json['scan_content_updated_at'] != null 
+          ? DateTime.parse(json['scan_content_updated_at'] as String).toUtc() 
+          : null,
     );
   }
 
@@ -52,6 +65,9 @@ class ScanModel {
       'page_names_in_order': pageNamesInOrder,
       'pdf_quality_level': pdfQualityLevel,
       'password': password,
+      'scan_gd_backup_id': scanGdBackupId,
+      'last_backed_up_at': lastBackedUpAt?.toIso8601String(),
+      'scan_content_updated_at': scanContentUpdatedAt?.toIso8601String(),
     };
   }
 
@@ -67,6 +83,9 @@ class ScanModel {
     String? password,
     bool clearPassword = false,
     bool clearPdfQualityLevel = false,
+    String? scanGdBackupId,
+    DateTime? lastBackedUpAt,
+    DateTime? scanContentUpdatedAt,
   }) {
     return ScanModel(
       id: id,
@@ -78,7 +97,10 @@ class ScanModel {
       pdfQualityLevel: clearPdfQualityLevel ? null : (pdfQualityLevel ?? this.pdfQualityLevel),
       password: clearPassword ? null : (password ?? this.password),
       createdAt: createdAt,
-      updatedAt: DateTime.now(),
+      updatedAt: DateTime.now().toUtc(),
+      scanGdBackupId: scanGdBackupId ?? this.scanGdBackupId,
+      lastBackedUpAt: lastBackedUpAt ?? this.lastBackedUpAt,
+      scanContentUpdatedAt: scanContentUpdatedAt ?? this.scanContentUpdatedAt,
     );
   }
 }
