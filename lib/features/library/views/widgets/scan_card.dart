@@ -43,7 +43,7 @@ class ScanCard extends StatefulWidget {
 
 class _ScanCardState extends State<ScanCard> {
   SyncState _syncState = SyncState.calculating;
-  double _progress = 0.0;
+  double? _progress;
   List<StreamSubscription> _syncSubscriptions = [];
 
   @override
@@ -96,7 +96,7 @@ class _ScanCardState extends State<ScanCard> {
         if (mounted) {
           setState(() {
             _syncState = success ? SyncState.synced : SyncState.local;
-            _progress = 0.0;
+            _progress = null;
           });
           if (!success) {
             SnackbarUtils.showError(context, 'Backup failed: ${error ?? "Unknown error"}');
@@ -107,7 +107,7 @@ class _ScanCardState extends State<ScanCard> {
         if (mounted) {
           setState(() {
             _syncState = success ? SyncState.synced : SyncState.remote;
-            _progress = 0.0;
+            _progress = null;
           });
           if (!success) {
             SnackbarUtils.showError(context, 'Download failed: ${error ?? "Unknown error"}');
@@ -150,7 +150,7 @@ class _ScanCardState extends State<ScanCard> {
 
     setState(() {
       _syncState = SyncState.uploading;
-      _progress = 0.0;
+      _progress = null;
     });
 
     try {
@@ -167,7 +167,7 @@ class _ScanCardState extends State<ScanCard> {
   Future<void> _startDownload() async {
     setState(() {
       _syncState = SyncState.downloading;
-      _progress = 0.0;
+      _progress = null;
     });
 
     try {

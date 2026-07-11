@@ -13,13 +13,13 @@ enum SyncState {
 
 class SyncButton extends StatelessWidget {
   final SyncState syncState;
-  final double progress;
+  final double? progress;
   final VoidCallback? onTap;
 
   const SyncButton({
     super.key,
     required this.syncState,
-    this.progress = 0.0,
+    this.progress,
     this.onTap,
   });
 
