@@ -6,8 +6,10 @@ import '../../../core/utils/file_utils.dart';
 import '../../../core/utils/permission_utils.dart';
 import '../../../core/logger/app_logger.dart';
 import '../../../core/utils/snackbar_utils.dart';
+import 'package:provider/provider.dart';
 import '../../library/models/scan_model.dart';
 import '../../library/repository/library_repository.dart';
+import '../../library/providers/library_provider.dart';
 import '../repositories/backup_repository.dart';
 import '../services/zip_service.dart';
 
@@ -155,8 +157,17 @@ class SyncHelper {
           final fileId = event['fileId'] as String?;
           if (fileId != null) {
             try {
+              final now = DateTime.now().toUtc();
               await LibraryRepository(Supabase.instance.client)
-                  .updateBackupMetadata(scan.id, fileId, DateTime.now());
+                  .updateBackupMetadata(scan.id, fileId, now);
+                  
+              if (context.mounted) {
+                final newScan = scan.copyWith(
+                  scanGdBackupId: fileId,
+                  lastBackedUpAt: now,
+                );
+                context.read<LibraryProvider>().syncScanInMemory(newScan);
+              }
             } catch (e) {
               logger.logRed('SyncHelper: Failed to update backup metadata: $e');
             }
@@ -182,8 +193,17 @@ class SyncHelper {
             await ZipService.extractScanImagesZip(zipPath, scanDir);
             await ZipService.deleteSyncedScanZipLocally(zipPath);
 
+            final now = DateTime.now().toUtc();
             await LibraryRepository(Supabase.instance.client)
-                .updateBackupMetadata(scan.id, scan.scanGdBackupId, DateTime.now());
+                .updateBackupMetadata(scan.id, scan.scanGdBackupId, now);
+                
+            if (context.mounted) {
+              final newScan = scan.copyWith(
+                lastBackedUpAt: now,
+                scanContentUpdatedAt: now,
+              );
+              context.read<LibraryProvider>().syncScanInMemory(newScan);
+            }
           } catch (e) {
             logger.logRed('SyncHelper: Failed during download complete side effects: $e');
           }
