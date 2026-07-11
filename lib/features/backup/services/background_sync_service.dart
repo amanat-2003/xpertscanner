@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../../../core/logger/app_logger.dart';
-import 'drive_sync_helper.dart';
+import 'sync_queue_manager.dart';
 
 
 Future<void> initializeBackgroundService() async {
@@ -66,222 +66,23 @@ void onStart(ServiceInstance service) async {
 
   logger.logBlue('BackgroundSyncService: Isolate started and listening');
 
-  service.on('start_upload').listen((event) async {
+  final queueManager = SyncQueueManager(
+    service: service,
+    notificationsPlugin: flutterLocalNotificationsPlugin,
+  );
+
+  service.on('enqueue_task').listen((event) {
     if (event == null) return;
     
-    final String filePath = event['filePath'];
-    final String fileName = event['fileName'];
+    final type = event['type'] as String;
+    final scanId = event['scanId'] as String;
     
-    logger.logBlue('BackgroundSyncService: Received start_upload for $fileName');
-    final String token = event['token'];
-    final bool appDataFolder = event['appDataFolder'] ?? false;
+    final action = type == 'upload' ? SyncAction.upload : SyncAction.download;
     
-    try {
-      // 1. Show starting notification
-      flutterLocalNotificationsPlugin.show(
-        id: 888,
-        title: 'Uploading Scan',
-        body: 'Preparing upload...',
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'sync_channel',
-            'Sync Service',
-            icon: '@mipmap/ic_launcher',
-            ongoing: true,
-            onlyAlertOnce: true,
-            showProgress: true,
-            maxProgress: 100,
-            progress: 0,
-          ),
-        ),
-      );
-
-      // 2. Setup Google Drive Helper
-      final authClient = TokenAuthClient(token);
-      final helper = DriveSyncHelper(authClient);
-
-      // 3. Check if file exists
-      logger.logBlue('BackgroundSyncService: Checking if file exists in Drive');
-      final existingFileId = await helper.checkIfFileExists(fileName, appDataFolder: appDataFolder);
-      if (existingFileId != null) {
-        logger.logBlue('BackgroundSyncService: File exists with ID: $existingFileId, updating...');
-      } else {
-        logger.logBlue('BackgroundSyncService: File does not exist, creating new...');
-      }
-
-      // 4. Upload with progress
-      final fileId = await helper.uploadOrUpdateFile(
-        filePath: filePath,
-        fileName: fileName,
-        existingFileId: existingFileId,
-        appDataFolder: appDataFolder,
-        onProgress: (progress) {
-          final percentage = (progress * 100).toInt();
-          
-          // Stream progress back to UI
-          service.invoke('upload_progress', {
-            'fileName': fileName, 
-            'progress': progress
-          });
-          
-          // Update notification
-          flutterLocalNotificationsPlugin.show(
-            id: 888,
-            title: 'Uploading Scan',
-            body: '$percentage% complete',
-            notificationDetails: NotificationDetails(
-              android: AndroidNotificationDetails(
-                'sync_channel',
-                'Sync Service',
-                icon: '@mipmap/ic_launcher',
-                ongoing: true,
-                onlyAlertOnce: true,
-                showProgress: true,
-                maxProgress: 100,
-                progress: percentage,
-              ),
-            ),
-          );
-        },
-      );
-
-      // 5. Success
-      logger.logGreen('BackgroundSyncService: Upload complete for $fileName');
-      service.invoke('upload_complete', {
-        'fileName': fileName, 
-        'success': true,
-        'fileId': fileId,
-      });
-      flutterLocalNotificationsPlugin.show(
-        id: 888,
-        title: 'Upload Complete',
-        body: '$fileName backed up successfully.',
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'sync_channel',
-            'Sync Service',
-            icon: '@mipmap/ic_launcher',
-          ),
-        ),
-      );
-
-    } catch (e) {
-      // Failure
-      logger.logRed('BackgroundSyncService: Upload failed for $fileName: $e');
-      service.invoke('upload_complete', {'fileName': fileName, 'success': false, 'error': e.toString()});
-      flutterLocalNotificationsPlugin.show(
-        id: 888,
-        title: 'Upload Failed',
-        body: 'Failed to back up $fileName.',
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'sync_channel',
-            'Sync Service',
-            icon: '@mipmap/ic_launcher',
-          ),
-        ),
-      );
-    } finally {
-      // Stop the foreground service once done
-      service.stopSelf();
-    }
-  });
-
-  service.on('start_download').listen((event) async {
-    if (event == null) return;
-    
-    final String fileId = event['fileId'];
-    final String savePath = event['savePath'];
-    final String fileName = event['fileName'];
-    
-    logger.logBlue('BackgroundSyncService: Received start_download for $fileName');
-    final String token = event['token'];
-    
-    try {
-      flutterLocalNotificationsPlugin.show(
-        id: 889,
-        title: 'Downloading Scan',
-        body: 'Preparing download...',
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'sync_channel',
-            'Sync Service',
-            icon: '@mipmap/ic_launcher',
-            ongoing: true,
-            onlyAlertOnce: true,
-            showProgress: true,
-            maxProgress: 100,
-            progress: 0,
-          ),
-        ),
-      );
-
-      final authClient = TokenAuthClient(token);
-      final helper = DriveSyncHelper(authClient);
-
-      await helper.downloadFile(
-        fileId: fileId,
-        savePath: savePath,
-        onProgress: (progress) {
-          final percentage = (progress * 100).toInt();
-          
-          service.invoke('download_progress', {
-            'fileName': fileName, 
-            'progress': progress
-          });
-          
-          flutterLocalNotificationsPlugin.show(
-            id: 889,
-            title: 'Downloading Scan',
-            body: '$percentage% complete',
-            notificationDetails: NotificationDetails(
-              android: AndroidNotificationDetails(
-                'sync_channel',
-                'Sync Service',
-                icon: '@mipmap/ic_launcher',
-                ongoing: true,
-                onlyAlertOnce: true,
-                showProgress: true,
-                maxProgress: 100,
-                progress: percentage,
-              ),
-            ),
-          );
-        },
-      );
-
-      logger.logGreen('BackgroundSyncService: Download complete for $fileName');
-      service.invoke('download_complete', {'fileName': fileName, 'success': true});
-      flutterLocalNotificationsPlugin.show(
-        id: 889,
-        title: 'Download Complete',
-        body: '$fileName downloaded successfully.',
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'sync_channel',
-            'Sync Service',
-            icon: '@mipmap/ic_launcher',
-          ),
-        ),
-      );
-
-    } catch (e) {
-      logger.logRed('BackgroundSyncService: Download failed for $fileName: $e');
-      service.invoke('download_complete', {'fileName': fileName, 'success': false, 'error': e.toString()});
-      flutterLocalNotificationsPlugin.show(
-        id: 889,
-        title: 'Download Failed',
-        body: 'Failed to download $fileName.',
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'sync_channel',
-            'Sync Service',
-            icon: '@mipmap/ic_launcher',
-          ),
-        ),
-      );
-    } finally {
-      service.stopSelf();
-    }
+    queueManager.addTask(SyncTask(
+      scanId: scanId,
+      action: action,
+      payload: event,
+    ));
   });
 }

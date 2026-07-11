@@ -61,7 +61,7 @@ class BackupRepository {
   }
 
   /// Triggers a background upload of the given file.
-  Future<void> uploadScanInBackground(String filePath, String fileName) async {
+  Future<void> uploadScanInBackground(String scanId, String filePath, String fileName) async {
     logger.logBlue('BackupRepository: Initiating background upload for $fileName');
     final account = currentAccount ?? await signInSilently();
     if (account == null) {
@@ -79,8 +79,10 @@ class BackupRepository {
 
     final service = FlutterBackgroundService();
     
-    logger.logBlue('BackupRepository: Invoking start_upload on service');
-    service.invoke('start_upload', {
+    logger.logBlue('BackupRepository: Invoking enqueue_task (upload) on service');
+    service.invoke('enqueue_task', {
+      'type': 'upload',
+      'scanId': scanId,
       'filePath': filePath,
       'fileName': fileName,
       'token': token,
@@ -89,7 +91,7 @@ class BackupRepository {
   }
 
   /// Triggers a background download of the given file.
-  Future<void> downloadScanInBackground(String gdBackupId, String savePath, String fileName) async {
+  Future<void> downloadScanInBackground(String scanId, String gdBackupId, String savePath, String fileName) async {
     logger.logBlue('BackupRepository: Initiating background download for $fileName');
     final account = currentAccount ?? await signInSilently();
     if (account == null) {
@@ -107,8 +109,10 @@ class BackupRepository {
 
     final service = FlutterBackgroundService();
     
-    logger.logBlue('BackupRepository: Invoking start_download on service');
-    service.invoke('start_download', {
+    logger.logBlue('BackupRepository: Invoking enqueue_task (download) on service');
+    service.invoke('enqueue_task', {
+      'type': 'download',
+      'scanId': scanId,
       'fileId': gdBackupId,
       'savePath': savePath,
       'fileName': fileName,

@@ -6,6 +6,8 @@ enum SyncState {
   calculating,
   local,
   remote,
+  uploadQueued,
+  downloadQueued,
   uploading,
   downloading,
   synced,
@@ -44,6 +46,14 @@ class SyncButton extends StatelessWidget {
           strokeWidth: 2,
           color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
         ),
+      );
+    }
+
+    if (syncState == SyncState.uploadQueued || syncState == SyncState.downloadQueued) {
+      return Icon(
+        Icons.hourglass_empty,
+        size: 16,
+        color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
       );
     }
 

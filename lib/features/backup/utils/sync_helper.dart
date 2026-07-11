@@ -32,7 +32,7 @@ class SyncHelper {
       
       final fileName = '${scan.id}.zip';
       logger.logBlue('SyncHelper: Triggering upload for $fileName');
-      await repo.uploadScanInBackground(zipPath, fileName);
+      await repo.uploadScanInBackground(scan.id, zipPath, fileName);
     } catch (e) {
       logger.logRed('SyncHelper: Failed to start upload: $e');
       if (context.mounted) {
@@ -64,7 +64,7 @@ class SyncHelper {
       
       final fileName = '${scan.id}.zip';
       logger.logBlue('SyncHelper: Triggering download for $fileName');
-      await repo.downloadScanInBackground(gdBackupId, zipPath, fileName);
+      await repo.downloadScanInBackground(scan.id, gdBackupId, zipPath, fileName);
     } catch (e) {
       logger.logRed('SyncHelper: Failed to start download: $e');
       if (context.mounted) {
@@ -76,6 +76,9 @@ class SyncHelper {
 
   static List<StreamSubscription> listenToSyncEvents({
     required ScanModel scan,
+    required BuildContext context,
+    required void Function(bool isQueued) onUploadQueued,
+    required void Function(bool isQueued) onDownloadQueued,
     required void Function(double progress) onUploadProgress,
     required void Function(double progress) onDownloadProgress,
     required void Function(bool success, String? error) onUploadComplete,
@@ -84,11 +87,42 @@ class SyncHelper {
     final service = FlutterBackgroundService();
     final subscriptions = <StreamSubscription>[];
 
+    // Queue Updated
+    subscriptions.add(service.on('queue_updated').listen((event) {
+      if (event == null) return;
+      final queuedIds = List<String>.from(event['queuedIds'] ?? []);
+      final actions = List<String>.from(event['actions'] ?? []);
+      
+      final index = queuedIds.indexOf(scan.id);
+      if (index != -1) {
+        final action = actions[index];
+        if (action == 'upload') {
+          onUploadQueued(true);
+        } else if (action == 'download') {
+          onDownloadQueued(true);
+        }
+      } else {
+        onUploadQueued(false);
+        onDownloadQueued(false);
+      }
+    }));
+
+    // Duplicate Rejected
+    subscriptions.add(service.on('duplicate_task_rejected').listen((event) {
+      if (event == null) return;
+      final scanId = event['scanId'] as String?;
+      if (scanId == scan.id) {
+        if (context.mounted) {
+          SnackbarUtils.showInfo(context, 'Scan is already in the queue. Please wait.');
+        }
+      }
+    }));
+
     // Upload Progress
     subscriptions.add(service.on('upload_progress').listen((event) {
       if (event == null) return;
-      final fileName = event['fileName'] as String?;
-      if (fileName == '${scan.id}.zip') {
+      final scanId = event['scanId'] as String?;
+      if (scanId == scan.id) {
         onUploadProgress((event['progress'] as num).toDouble());
       }
     }));
@@ -96,8 +130,8 @@ class SyncHelper {
     // Download Progress
     subscriptions.add(service.on('download_progress').listen((event) {
       if (event == null) return;
-      final fileName = event['fileName'] as String?;
-      if (fileName == '${scan.id}.zip') {
+      final scanId = event['scanId'] as String?;
+      if (scanId == scan.id) {
         onDownloadProgress((event['progress'] as num).toDouble());
       }
     }));
@@ -105,8 +139,8 @@ class SyncHelper {
     // Upload Complete
     subscriptions.add(service.on('upload_complete').listen((event) async {
       if (event == null) return;
-      final fileName = event['fileName'] as String?;
-      if (fileName == '${scan.id}.zip') {
+      final scanId = event['scanId'] as String?;
+      if (scanId == scan.id) {
         final success = event['success'] as bool? ?? false;
         
         try {
@@ -137,8 +171,8 @@ class SyncHelper {
     // Download Complete
     subscriptions.add(service.on('download_complete').listen((event) async {
       if (event == null) return;
-      final fileName = event['fileName'] as String?;
-      if (fileName == '${scan.id}.zip') {
+      final scanId = event['scanId'] as String?;
+      if (scanId == scan.id) {
         final success = event['success'] as bool? ?? false;
         
         if (success) {

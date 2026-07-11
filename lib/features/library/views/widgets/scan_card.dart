@@ -59,7 +59,10 @@ class _ScanCardState extends State<ScanCard> {
     if (widget.scan.updatedAt != oldWidget.scan.updatedAt ||
         widget.scan.lastBackedUpAt != oldWidget.scan.lastBackedUpAt ||
         widget.scan.scanContentUpdatedAt != oldWidget.scan.scanContentUpdatedAt) {
-      if (_syncState != SyncState.uploading && _syncState != SyncState.downloading) {
+      if (_syncState != SyncState.uploading && 
+          _syncState != SyncState.downloading &&
+          _syncState != SyncState.uploadQueued &&
+          _syncState != SyncState.downloadQueued) {
         _computeSyncState();
       }
     }
@@ -76,6 +79,23 @@ class _ScanCardState extends State<ScanCard> {
   void _setupSyncListeners() {
     _syncSubscriptions = SyncHelper.listenToSyncEvents(
       scan: widget.scan,
+      context: context,
+      onUploadQueued: (isQueued) {
+        if (mounted && isQueued && _syncState != SyncState.uploading) {
+          setState(() {
+            _syncState = SyncState.uploadQueued;
+            _progress = null;
+          });
+        }
+      },
+      onDownloadQueued: (isQueued) {
+        if (mounted && isQueued && _syncState != SyncState.downloading) {
+          setState(() {
+            _syncState = SyncState.downloadQueued;
+            _progress = null;
+          });
+        }
+      },
       onUploadProgress: (progress) {
         if (mounted) {
           setState(() {
@@ -149,7 +169,7 @@ class _ScanCardState extends State<ScanCard> {
     }
 
     setState(() {
-      _syncState = SyncState.uploading;
+      _syncState = SyncState.uploadQueued;
       _progress = null;
     });
 
@@ -166,7 +186,7 @@ class _ScanCardState extends State<ScanCard> {
 
   Future<void> _startDownload() async {
     setState(() {
-      _syncState = SyncState.downloading;
+      _syncState = SyncState.downloadQueued;
       _progress = null;
     });
 
@@ -190,6 +210,8 @@ class _ScanCardState extends State<ScanCard> {
       _startDownload();
     } else if (_syncState == SyncState.synced || _syncState == SyncState.local) {
       action();
+    } else if (_syncState == SyncState.uploadQueued || _syncState == SyncState.downloadQueued) {
+      SnackbarUtils.showInfo(context, 'Scan is currently queued for sync.');
     } else {
       SnackbarUtils.showInfo(context, 'Sync in progress, please wait.');
     }
