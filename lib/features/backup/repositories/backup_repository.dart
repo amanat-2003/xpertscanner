@@ -7,25 +7,37 @@ import '../../../core/logger/app_logger.dart';
 import '../services/drive_sync_helper.dart';
 
 class BackupRepository {
-  late final GoogleSignIn _googleSignIn;
+  static GoogleSignIn? _googleSignInInstance;
+  static Future<GoogleSignInAccount?>? _signInSilentlyFuture;
 
-  BackupRepository() {
-    final scope = AppConfig.gdBackupScope == GDriveScope.appData
-        ? 'https://www.googleapis.com/auth/drive.appdata'
-        : 'https://www.googleapis.com/auth/drive.file';
+  static GoogleSignIn get _googleSignIn {
+    if (_googleSignInInstance == null) {
+      final scope = AppConfig.gdBackupScope == GDriveScope.appData
+          ? 'https://www.googleapis.com/auth/drive.appdata'
+          : 'https://www.googleapis.com/auth/drive.file';
 
-    _googleSignIn = GoogleSignIn(
-      serverClientId: AppConfig.googleWebClientId,
-      scopes: [scope],
-    );
+      _googleSignInInstance = GoogleSignIn(
+        serverClientId: AppConfig.googleWebClientId,
+        scopes: [scope],
+      );
+    }
+    return _googleSignInInstance!;
   }
+
+  BackupRepository();
 
   Future<GoogleSignInAccount?> signIn() async {
     return await _googleSignIn.signIn();
   }
 
-  Future<GoogleSignInAccount?> signInSilently() async {
-    return await _googleSignIn.signInSilently();
+  Future<GoogleSignInAccount?> signInSilently() {
+    if (_signInSilentlyFuture != null) {
+      return _signInSilentlyFuture!;
+    }
+    _signInSilentlyFuture = _googleSignIn.signInSilently().whenComplete(() {
+      _signInSilentlyFuture = null;
+    });
+    return _signInSilentlyFuture!;
   }
 
   Future<void> signOut() async {
