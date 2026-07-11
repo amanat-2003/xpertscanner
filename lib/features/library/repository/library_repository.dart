@@ -38,6 +38,8 @@ class LibraryRepository {
       'password': metadata['password'],
       if (metadata.containsKey('scan_content_updated_at'))
         'scan_content_updated_at': metadata['scan_content_updated_at'],
+      if (metadata.containsKey('thumbnail_gd_backup_id'))
+        'thumbnail_gd_backup_id': metadata['thumbnail_gd_backup_id'],
     };
 
     final data = await _client
@@ -91,6 +93,8 @@ class LibraryRepository {
           'updated_at': DateTime.now().toUtc().toIso8601String(),
           if (scan.scanContentUpdatedAt != null)
             'scan_content_updated_at': scan.scanContentUpdatedAt!.toUtc().toIso8601String(),
+          if (scan.thumbnailGdBackupId != null)
+            'thumbnail_gd_backup_id': scan.thumbnailGdBackupId,
         })
         .eq('id', scan.id);
   }

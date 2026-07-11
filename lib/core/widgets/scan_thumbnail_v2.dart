@@ -6,6 +6,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 import '../utils/file_utils.dart';
+import '../../features/backup/repositories/backup_repository.dart';
 import '../../features/library/models/scan_model.dart';
 
 /// Stateful thumbnail widget — caches the resolution Future and only re-reads
@@ -62,14 +63,35 @@ class _ScanThumbnailV2State extends State<ScanThumbnailV2> {
     try {
       final scanDir = await FileUtils.scanDirPath(widget.scan.id);
 
+      // 1. Local active scan
       final thumb = File('$scanDir/${AppConstants.thumbnailSubDir}/thumb.jpg');
       if (thumb.existsSync()) return thumb;
 
+      // 2. Remote thumbnail cache
+      final cacheDir = await FileUtils.remoteThumbnailsCacheDir;
+      final cachedThumb = File('${cacheDir.path}/${widget.scan.id}.jpg');
+      if (cachedThumb.existsSync()) {
+        return cachedThumb;
+      }
+
+      // Download from GD if not in cache
+      if (widget.scan.thumbnailGdBackupId != null) {
+        try {
+          final backupRepo = BackupRepository();
+          await backupRepo.downloadThumbnail(widget.scan.thumbnailGdBackupId!, cachedThumb.path);
+          if (cachedThumb.existsSync()) {
+            return cachedThumb;
+          }
+        } catch (_) {}
+      }
+
+      // 3. Actual image files from scan
       if (widget.pageIndex < widget.scan.pageNamesInOrder.length) {
         final page = File('$scanDir/${widget.scan.pageNamesInOrder[widget.pageIndex]}');
         if (page.existsSync()) return page;
       }
     } catch (_) {}
+    // 4. Placeholder
     return null;
   }
 

@@ -7,6 +7,7 @@ import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/file_utils.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/snackbar_utils.dart';
 import '../../../core/utils/thumbnail_generator.dart';
 import '../../../core/utils/uuid_generator.dart';
@@ -18,6 +19,7 @@ import '../../../core/widgets/remove_pages_sheet.dart';
 import '../../../core/widgets/scan_page_thumbnail.dart';
 import '../../finder/providers/finder_provider.dart';
 import '../../library/providers/library_provider.dart';
+import '../../backup/repositories/backup_repository.dart';
 import '../repository/scanner_repository.dart';
 
 /// Page shown right after a new scan. Owns the scan session entirely in local
@@ -219,6 +221,13 @@ class _NewScanPageState extends State<NewScanPage> {
 
       final pageNames = await _moveImagesFromTempToScanDirectory(destPath);
       await _generateThumbnail(destPath, pageNames.first);
+      
+      final thumbPath = '$destPath/${AppConstants.thumbnailSubDir}/thumb.jpg';
+      String? thumbnailGdBackupId;
+      if (File(thumbPath).existsSync()) {
+        final backupRepo = BackupRepository();
+        thumbnailGdBackupId = await backupRepo.uploadThumbnail(scanId, thumbPath);
+      }
 
       await FileUtils.clearTempScannedImages();
 
@@ -231,6 +240,7 @@ class _NewScanPageState extends State<NewScanPage> {
         'pdf_quality_level': null,
         'password': null,
         'scan_content_updated_at': DateTime.now().toUtc().toIso8601String(),
+        'thumbnail_gd_backup_id': thumbnailGdBackupId,
       });
 
       if (mounted) {

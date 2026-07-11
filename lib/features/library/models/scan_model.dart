@@ -16,6 +16,7 @@ class ScanModel {
   final String? scanGdBackupId;
   final DateTime? lastBackedUpAt;
   final DateTime? scanContentUpdatedAt;
+  final String? thumbnailGdBackupId;
 
   const ScanModel({
     required this.id,
@@ -31,6 +32,7 @@ class ScanModel {
     this.scanGdBackupId,
     this.lastBackedUpAt,
     this.scanContentUpdatedAt,
+    this.thumbnailGdBackupId,
   });
 
   factory ScanModel.fromJson(Map<String, dynamic> json) {
@@ -52,6 +54,7 @@ class ScanModel {
       scanContentUpdatedAt: json['scan_content_updated_at'] != null 
           ? DateTime.parse(json['scan_content_updated_at'] as String).toUtc() 
           : null,
+      thumbnailGdBackupId: json['thumbnail_gd_backup_id'] as String?,
     );
   }
 
@@ -68,6 +71,7 @@ class ScanModel {
       'scan_gd_backup_id': scanGdBackupId,
       'last_backed_up_at': lastBackedUpAt?.toIso8601String(),
       'scan_content_updated_at': scanContentUpdatedAt?.toIso8601String(),
+      'thumbnail_gd_backup_id': thumbnailGdBackupId,
     };
   }
 
@@ -86,6 +90,7 @@ class ScanModel {
     String? scanGdBackupId,
     DateTime? lastBackedUpAt,
     DateTime? scanContentUpdatedAt,
+    String? thumbnailGdBackupId,
   }) {
     return ScanModel(
       id: id,
@@ -101,6 +106,7 @@ class ScanModel {
       scanGdBackupId: scanGdBackupId ?? this.scanGdBackupId,
       lastBackedUpAt: lastBackedUpAt ?? this.lastBackedUpAt,
       scanContentUpdatedAt: scanContentUpdatedAt ?? this.scanContentUpdatedAt,
+      thumbnailGdBackupId: thumbnailGdBackupId ?? this.thumbnailGdBackupId,
     );
   }
 }
