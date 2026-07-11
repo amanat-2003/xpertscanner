@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../../core/constants/app_constants.dart';
 import '../models/scan_model.dart';
 import '../repository/library_repository.dart';
 
@@ -18,22 +19,54 @@ class LibraryProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
+  bool _isFetchingMore = false;
+  bool get isFetchingMore => _isFetchingMore;
+
+  bool _hasMoreScans = true;
+  bool get hasMoreScans => _hasMoreScans;
+
+  static const int _pageSize = AppConstants.scansPaginationLimit;
+
   String? _error;
   String? get error => _error;
 
-  /// Load all scans from Supabase.
+  /// Pull-to-refresh or initial load for scans.
   Future<void> loadScans() async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      _scans = await _repo.fetchScans();
+      final fetched = await _repo.fetchScans(limit: _pageSize);
+      _scans = fetched;
+      _hasMoreScans = fetched.length == _pageSize;
     } catch (e) {
       _error = e.toString();
     }
 
     _isLoading = false;
+    _isFetchingMore = false;
+    notifyListeners();
+  }
+
+  /// Fetch the next page of scans.
+  Future<void> loadMoreScans() async {
+    if (_isFetchingMore || !_hasMoreScans || _scans.isEmpty) return;
+
+    _isFetchingMore = true;
+    notifyListeners();
+
+    try {
+      final cursor = _scans.last.createdAt;
+      final fetched = await _repo.fetchScans(cursor: cursor, limit: _pageSize);
+      
+      _scans.addAll(fetched);
+      _hasMoreScans = fetched.length == _pageSize;
+    } catch (e) {
+      _error = e.toString();
+    }
+
+    _isFetchingMore = false;
     notifyListeners();
   }
 

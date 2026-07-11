@@ -13,14 +13,21 @@ class LibraryRepository {
 
   String? get _currentUserId => _client.auth.currentUser?.id;
 
-  Future<List<ScanModel>> fetchScans() async {
+  Future<List<ScanModel>> fetchScans({DateTime? cursor, int limit = AppConstants.scansPaginationLimit}) async {
     if (_currentUserId == null) return [];
 
-    final data = await _client
+    var query = _client
         .from(AppConstants.scansTable)
         .select()
-        .eq('user_id', _currentUserId!)
-        .order('created_at', ascending: false);
+        .eq('user_id', _currentUserId!);
+
+    if (cursor != null) {
+      query = query.lt('created_at', cursor.toUtc().toIso8601String());
+    }
+
+    final data = await query
+        .order('created_at', ascending: false)
+        .limit(limit);
 
     return data.map((json) => ScanModel.fromJson(json)).toList();
   }

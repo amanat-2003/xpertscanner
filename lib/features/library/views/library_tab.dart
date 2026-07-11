@@ -126,6 +126,9 @@ class _LibraryTabState extends State<LibraryTab> {
         return NotificationListener<ScrollNotification>(
           onNotification: (n) {
             nav.onScroll(n);
+            if (n.metrics.pixels >= n.metrics.maxScrollExtent - 200) {
+              library.loadMoreScans();
+            }
             return false;
           },
           child: CustomRefreshIndicator(
@@ -182,8 +185,18 @@ class _LibraryTabState extends State<LibraryTab> {
                     bottom: MediaQuery.of(context).padding.bottom + 100,
                   ),
                   sliver: SliverList.builder(
-                    itemCount: flatItems.length,
+                    itemCount: flatItems.length + (library.isFetchingMore ? 1 : 0),
                     itemBuilder: (_, i) {
+                      if (i == flatItems.length) {
+                        return const Column(
+                          children: [
+                            ShimmerScanCard(),
+                            ShimmerScanCard(),
+                            ShimmerScanCard(),
+                          ],
+                        );
+                      }
+
                       final item = flatItems[i];
                       if (item is String) {
                         return _DateHeader(label: item);

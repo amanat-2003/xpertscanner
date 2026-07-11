@@ -33,4 +33,7 @@ class AppConstants {
   // ── PDF filename suffixes ──
   static const String pdfOriginalSuffix = '_original';
   static const String pdfCompressedSuffix = '_compressed';
+
+  // ── Pagination ──
+  static const int scansPaginationLimit = 5;
 }
