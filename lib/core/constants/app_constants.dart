@@ -36,4 +36,7 @@ class AppConstants {
 
   // ── Pagination ──
   static const int scansPaginationLimit = 20;
+
+  // ── Auto Download ──
+  static const int autoDownloadLimit = 10;
 }

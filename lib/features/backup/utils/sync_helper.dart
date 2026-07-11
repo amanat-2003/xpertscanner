@@ -104,6 +104,34 @@ class SyncHelper {
     }
   }
 
+  static Future<void> autoStartDownload(ScanModel scan) async {
+    logger.logBlue('SyncHelper: autoStartDownload triggered for scan ${scan.id}');
+    final gdBackupId = scan.scanGdBackupId;
+    if (gdBackupId == null) {
+      return;
+    }
+
+    final status = await Permission.notification.status;
+    if (!status.isGranted) {
+      logger.logYellow('SyncHelper: Notification permission not granted, download might be killed by OS.');
+    }
+
+    try {
+      final repo = BackupRepository();
+      await repo.ensureServiceStarted();
+      
+      final scanDir = await FileUtils.scanDirPath(scan.id);
+      final zipPath = '$scanDir.zip';
+      
+      final fileName = '${scan.id}.zip';
+      logger.logBlue('SyncHelper: Triggering auto-download for $fileName');
+      await repo.downloadScanInBackground(scan.id, gdBackupId, zipPath, fileName);
+    } catch (e) {
+      logger.logRed('SyncHelper: Failed to start auto-download: $e');
+      // Suppress UI error for auto-download
+    }
+  }
+
   static List<StreamSubscription> listenToSyncEvents({
     required ScanModel scan,
     required BuildContext context,
