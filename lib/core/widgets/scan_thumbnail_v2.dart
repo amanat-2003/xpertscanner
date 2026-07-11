@@ -6,6 +6,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 import '../utils/file_utils.dart';
+import '../widgets/shimmer_box.dart';
 import '../../features/backup/repositories/backup_repository.dart';
 import '../../features/library/models/scan_model.dart';
 
@@ -110,29 +111,48 @@ class _ScanThumbnailV2State extends State<ScanThumbnailV2> {
         child: FutureBuilder<File?>(
           future: _resolveFuture,
           builder: (context, snapshot) {
+            Widget content;
             if (snapshot.connectionState != ConnectionState.done) {
-              return const SizedBox.shrink();
-            }
-            final file = snapshot.data;
-            if (file == null) {
-              return Center(
-                child: Icon(
-                  LucideIcons.image,
-                  size: 24,
-                  color: isDark ? AppColors.darkTextHint : AppColors.textHint,
-                ),
+              content = ShimmerBox(
+                key: const ValueKey('shimmer'),
+                width: widget.width ?? double.infinity,
+                height: widget.height ?? double.infinity,
+                borderRadius: BorderRadius.zero,
               );
+            } else {
+              final file = snapshot.data;
+              if (file == null) {
+                content = Center(
+                  key: const ValueKey('placeholder'),
+                  child: Icon(
+                    LucideIcons.image,
+                    size: 24,
+                    color: isDark ? AppColors.darkTextHint : AppColors.textHint,
+                  ),
+                );
+              } else {
+                final cacheW = widget.width != null
+                    ? (widget.width! * MediaQuery.of(context).devicePixelRatio).round()
+                    : 400;
+                content = SizedBox(
+                  key: ValueKey(file.path),
+                  width: double.infinity,
+                  height: double.infinity,
+                  child: Image(
+                    image: ResizeImage.resizeIfNeeded(
+                      cacheW,
+                      null,
+                      _TimestampedFileImage(file, widget.scan.updatedAt),
+                    ),
+                    fit: widget.fit,
+                  ),
+                );
+              }
             }
-            final cacheW = widget.width != null
-                ? (widget.width! * MediaQuery.of(context).devicePixelRatio).round()
-                : 400;
-            return Image(
-              image: ResizeImage.resizeIfNeeded(
-                cacheW,
-                null,
-                _TimestampedFileImage(file, widget.scan.updatedAt),
-              ),
-              fit: widget.fit,
+
+            return AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              child: content,
             );
           },
         ),
