@@ -15,26 +15,38 @@ import '../../../backup/utils/sync_helper.dart';
 import '../../../finder/providers/finder_provider.dart';
 import '../../models/scan_model.dart';
 
+enum ScanCardDisplayMode { card, list, gallery }
+
 /// Premium scan card with Hero transition, drop shadow, and bouncy micro-interactions.
-/// When [isExpanded] (the featured/first card), the leading thumbnail is larger.
+/// Supports multiple display modes: card, list, gallery.
 class ScanCard extends StatefulWidget {
   final ScanModel scan;
+  final ScanCardDisplayMode displayMode;
+  final String heroTagPrefix;
   final bool isExpanded;
-  final VoidCallback onSharePdf;
-  final VoidCallback onSaveToGallery;
-  final VoidCallback onDelete;
-  final VoidCallback onMore;
+  
+  // Required for card mode, optional for others (usually handled by onMore bottom sheet)
+  final VoidCallback? onSharePdf;
+  final VoidCallback? onSaveToGallery;
+  final VoidCallback? onDelete;
+  
+  // Handled uniformly
+  final VoidCallback? onMore;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   const ScanCard({
     super.key,
     required this.scan,
+    this.displayMode = ScanCardDisplayMode.card,
+    this.heroTagPrefix = '',
     this.isExpanded = false,
-    required this.onSharePdf,
-    required this.onSaveToGallery,
-    required this.onDelete,
-    required this.onMore,
+    this.onSharePdf,
+    this.onSaveToGallery,
+    this.onDelete,
+    this.onMore,
     this.onTap,
+    this.onLongPress,
   });
 
   @override
@@ -219,12 +231,23 @@ class _ScanCardState extends State<ScanCard> {
 
   @override
   Widget build(BuildContext context) {
+    switch (widget.displayMode) {
+      case ScanCardDisplayMode.card:
+        return _buildCardMode(context);
+      case ScanCardDisplayMode.list:
+        return _buildListMode(context);
+      case ScanCardDisplayMode.gallery:
+        return _buildGalleryMode(context);
+    }
+  }
+
+  Widget _buildCardMode(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentBlue : AppColors.primary;
     final folderName = context.watch<FinderProvider>().folderNameFor(widget.scan.folderId);
 
     return Hero(
-      tag: 'scan-card-${widget.scan.id}',
+      tag: '${widget.heroTagPrefix}scan-card-${widget.scan.id}',
       child: Material(
         type: MaterialType.transparency,
         child: BouncyTap(
@@ -335,25 +358,182 @@ class _ScanCardState extends State<ScanCard> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      _ActionChip(
-                        icon: LucideIcons.share2,
-                        label: 'Share PDF',
-                        color: accentColor,
-                        onTap: () => _handleAction(widget.onSharePdf),
+                      if (widget.onSharePdf != null)
+                        _ActionChip(
+                          icon: LucideIcons.share2,
+                          label: 'Share PDF',
+                          color: accentColor,
+                          onTap: () => _handleAction(widget.onSharePdf),
+                        ),
+                      if (widget.onSaveToGallery != null)
+                        _ActionChip(
+                          icon: LucideIcons.download,
+                          label: 'Save Images',
+                          color: accentColor,
+                          onTap: () => _handleAction(widget.onSaveToGallery),
+                        ),
+                      if (widget.onDelete != null)
+                        _ActionChip(
+                          icon: LucideIcons.trash2,
+                          label: 'Delete',
+                          color: AppColors.error,
+                          onTap: widget.onDelete!, // Delete is allowed even if remote
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildListMode(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Hero(
+      tag: '${widget.heroTagPrefix}scan-card-${widget.scan.id}',
+      child: Material(
+        type: MaterialType.transparency,
+        child: BouncyTap(
+          onTap: widget.onTap != null ? () => _handleAction(widget.onTap!) : null,
+          child: GestureDetector(
+            onLongPress: widget.onLongPress,
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkCard : AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDark ? AppColors.darkDivider : AppColors.divider,
+                ),
+              ),
+              child: Row(
+                children: [
+                  ScanThumbnailV2(scan: widget.scan, width: 48, height: 64),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.scan.scanName,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? AppColors.darkTextPrimary
+                                : AppColors.textPrimary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${widget.scan.noOfPages} page${widget.scan.noOfPages == 1 ? '' : 's'}  ·  ${DateFormat('MMM d').format(widget.scan.createdAt.toLocal())}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SyncButton(
+                    syncState: _syncState,
+                    progress: _progress,
+                    onTap: _startSync,
+                  ),
+                  if (widget.onMore != null)
+                    BouncyTap(
+                      onTap: () => _handleAction(widget.onMore),
+                      child: const Padding(
+                        padding: EdgeInsets.all(6),
+                        child: Icon(LucideIcons.moreVertical, size: 20),
                       ),
-                      _ActionChip(
-                        icon: LucideIcons.download,
-                        label: 'Save Images',
-                        color: accentColor,
-                        onTap: () => _handleAction(widget.onSaveToGallery),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGalleryMode(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Hero(
+      tag: '${widget.heroTagPrefix}scan-card-${widget.scan.id}',
+      child: Material(
+        type: MaterialType.transparency,
+        child: BouncyTap(
+          onTap: widget.onTap != null ? () => _handleAction(widget.onTap!) : null,
+          child: GestureDetector(
+            onLongPress: widget.onLongPress,
+            child: Container(
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkCard : AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDark ? AppColors.darkDivider : AppColors.divider,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: ScanThumbnailV2(
+                          scan: widget.scan,
+                          borderRadius: BorderRadius.zero,
+                          fit: BoxFit.cover,
+                        ),
                       ),
-                      _ActionChip(
-                        icon: LucideIcons.trash2,
-                        label: 'Delete',
-                        color: AppColors.error,
-                        onTap: widget.onDelete, // Delete is allowed even if remote
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
+                        child: Text(
+                          widget.scan.scanName,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: isDark
+                                ? AppColors.darkTextPrimary
+                                : AppColors.textPrimary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ],
+                  ),
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.3),
+                        shape: BoxShape.circle,
+                      ),
+                      child: SyncButton(
+                        syncState: _syncState,
+                        progress: _progress,
+                        onTap: _startSync,
+                      ),
+                    ),
                   ),
                 ],
               ),

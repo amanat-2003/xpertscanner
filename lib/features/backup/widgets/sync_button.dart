@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/bouncy_tap.dart';
 
@@ -49,12 +50,30 @@ class SyncButton extends StatelessWidget {
       );
     }
 
-    if (syncState == SyncState.uploadQueued || syncState == SyncState.downloadQueued) {
+    final Color queueColor = isDark ? AppColors.accentBlue : AppColors.primary;
+
+    if (syncState == SyncState.uploadQueued) {
       return Icon(
-        Icons.hourglass_empty,
-        size: 16,
-        color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
-      );
+        Icons.cloud_upload,
+        size: 18,
+        color: queueColor,
+      )
+      .animate(onPlay: (controller) => controller.repeat(reverse: true))
+      .fade(duration: 500.ms, begin: 0.4, end: 1.0)
+      .scale(duration: 500.ms, begin: const Offset(0.85, 0.85), end: const Offset(1.15, 1.15))
+      .moveY(begin: 1.5, end: -1.5, duration: 500.ms, curve: Curves.easeInOut);
+    }
+
+    if (syncState == SyncState.downloadQueued) {
+      return Icon(
+        Icons.cloud_download,
+        size: 18,
+        color: queueColor,
+      )
+      .animate(onPlay: (controller) => controller.repeat(reverse: true))
+      .fade(duration: 500.ms, begin: 0.4, end: 1.0)
+      .scale(duration: 500.ms, begin: const Offset(0.85, 0.85), end: const Offset(1.15, 1.15))
+      .moveY(begin: -1.5, end: 1.5, duration: 500.ms, curve: Curves.easeInOut);
     }
 
     if (syncState == SyncState.synced) {
