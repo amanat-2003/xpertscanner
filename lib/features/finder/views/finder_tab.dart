@@ -552,6 +552,7 @@ class _FolderListDragTarget extends StatelessWidget {
   final void Function(ScanModel scan) onScanDropped;
 
   const _FolderListDragTarget({
+    super.key,
     required this.folder,
     required this.onTap,
     required this.onScanDropped,
