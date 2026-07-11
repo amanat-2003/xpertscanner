@@ -42,7 +42,7 @@ class ScanCard extends StatefulWidget {
 }
 
 class _ScanCardState extends State<ScanCard> {
-  SyncState? _syncState;
+  SyncState _syncState = SyncState.calculating;
   double _progress = 0.0;
   List<StreamSubscription> _syncSubscriptions = [];
 
@@ -184,7 +184,9 @@ class _ScanCardState extends State<ScanCard> {
   void _handleAction(VoidCallback? action) {
     if (action == null) return;
     
-    if (_syncState == SyncState.remote) {
+    if (_syncState == SyncState.calculating) {
+      SnackbarUtils.showInfo(context, 'Calculating sync state, please wait.');
+    } else if (_syncState == SyncState.remote) {
       _startDownload();
     } else if (_syncState == SyncState.synced || _syncState == SyncState.local) {
       action();
@@ -195,10 +197,6 @@ class _ScanCardState extends State<ScanCard> {
 
   @override
   Widget build(BuildContext context) {
-    if (_syncState == null) {
-      return const SizedBox.shrink();
-    }
-
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentBlue : AppColors.primary;
     final folderName = context.watch<FinderProvider>().folderNameFor(widget.scan.folderId);
@@ -264,7 +262,7 @@ class _ScanCardState extends State<ScanCard> {
                         ),
                       ),
                       SyncButton(
-                        syncState: _syncState!,
+                        syncState: _syncState,
                         progress: _progress,
                         onTap: _startSync,
                       ),

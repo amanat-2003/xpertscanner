@@ -3,6 +3,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/bouncy_tap.dart';
 
 enum SyncState {
+  calculating,
   local,
   remote,
   uploading,
@@ -23,6 +24,17 @@ class SyncButton extends StatelessWidget {
   });
 
   Widget _buildIcon(bool isDark) {
+    if (syncState == SyncState.calculating) {
+      return SizedBox(
+        width: 14,
+        height: 14,
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
+        ),
+      );
+    }
+
     if (syncState == SyncState.uploading || syncState == SyncState.downloading) {
       return SizedBox(
         width: 14,
