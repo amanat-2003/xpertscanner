@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/file_utils.dart';
 import '../models/scan_model.dart';
 import '../repository/library_repository.dart';
 import '../../backup/utils/sync_helper.dart';
@@ -42,6 +44,7 @@ class LibraryProvider extends ChangeNotifier {
       _scans = fetched;
       _hasMoreScans = fetched.length == _pageSize;
       _triggerAutoUploads(fetched);
+      _triggerAutoDownloads();
     } catch (e) {
       _error = e.toString();
     }
@@ -221,6 +224,18 @@ class LibraryProvider extends ChangeNotifier {
       if (scan.scanContentUpdatedAt != null) {
         if (scan.lastBackedUpAt == null || scan.scanContentUpdatedAt!.isAfter(scan.lastBackedUpAt!)) {
           SyncHelper.autoStartUpload(scan);
+        }
+      }
+    }
+  }
+
+  Future<void> _triggerAutoDownloads() async {
+    final topScans = _scans.take(AppConstants.autoDownloadLimit).toList();
+    for (final scan in topScans) {
+      if (scan.scanGdBackupId != null) {
+        final scanDir = await FileUtils.scanDirPath(scan.id);
+        if (!Directory(scanDir).existsSync()) {
+          SyncHelper.autoStartDownload(scan);
         }
       }
     }
