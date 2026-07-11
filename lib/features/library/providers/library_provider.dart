@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_constants.dart';
 import '../models/scan_model.dart';
 import '../repository/library_repository.dart';
+import '../../backup/utils/sync_helper.dart';
 
 /// Manages the list of user scans for the Library tab.
 class LibraryProvider extends ChangeNotifier {
@@ -40,6 +41,7 @@ class LibraryProvider extends ChangeNotifier {
       final fetched = await _repo.fetchScans(limit: _pageSize);
       _scans = fetched;
       _hasMoreScans = fetched.length == _pageSize;
+      _triggerAutoUploads(fetched);
     } catch (e) {
       _error = e.toString();
     }
@@ -62,6 +64,7 @@ class LibraryProvider extends ChangeNotifier {
       
       _scans.addAll(fetched);
       _hasMoreScans = fetched.length == _pageSize;
+      _triggerAutoUploads(fetched);
     } catch (e) {
       _error = e.toString();
     }
@@ -88,6 +91,7 @@ class LibraryProvider extends ChangeNotifier {
     try {
       final scan = await _repo.insertScan(metadata);
       _scans.insert(0, scan);
+      _triggerAutoUploads([scan]);
       notifyListeners();
     } catch (e) {
       _error = e.toString();
@@ -160,6 +164,7 @@ class LibraryProvider extends ChangeNotifier {
     final index = _scans.indexWhere((s) => s.id == scan.id);
     if (index != -1) {
       _scans[index] = scan;
+      _triggerAutoUploads([scan]);
       notifyListeners();
     }
   }
@@ -209,5 +214,15 @@ class LibraryProvider extends ChangeNotifier {
     }
 
     return result;
+  }
+
+  void _triggerAutoUploads(List<ScanModel> scansToUpload) {
+    for (final scan in scansToUpload) {
+      if (scan.scanContentUpdatedAt != null) {
+        if (scan.lastBackedUpAt == null || scan.scanContentUpdatedAt!.isAfter(scan.lastBackedUpAt!)) {
+          SyncHelper.autoStartUpload(scan);
+        }
+      }
+    }
   }
 }

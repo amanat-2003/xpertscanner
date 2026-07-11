@@ -4,6 +4,7 @@ import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/utils/file_utils.dart';
 import '../../../core/utils/permission_utils.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../../../core/logger/app_logger.dart';
 import '../../../core/utils/snackbar_utils.dart';
 import 'package:provider/provider.dart';
@@ -41,6 +42,33 @@ class SyncHelper {
         SnackbarUtils.showError(context, 'Failed to start upload: $e');
       }
       rethrow;
+    }
+  }
+
+  static Future<void> autoStartUpload(ScanModel scan) async {
+    logger.logBlue('SyncHelper: autoStartUpload triggered for scan ${scan.id}');
+    
+    final status = await Permission.notification.status;
+    if (!status.isGranted) {
+      logger.logYellow('SyncHelper: Notification permission not granted, upload might be killed by OS.');
+    }
+
+    try {
+      final repo = BackupRepository();
+      await repo.ensureServiceStarted();
+      
+      final scanDir = await FileUtils.scanDirPath(scan.id);
+      final zipPath = '$scanDir.zip';
+      
+      logger.logBlue('SyncHelper: Creating zip file at $zipPath');
+      await ZipService.createScanImagesZip(scanDir, zipPath);
+      
+      final fileName = '${scan.id}.zip';
+      logger.logBlue('SyncHelper: Triggering upload for $fileName');
+      await repo.uploadScanInBackground(scan.id, zipPath, fileName);
+    } catch (e) {
+      logger.logRed('SyncHelper: Failed to start auto-upload: $e');
+      // Suppress UI error for auto-upload
     }
   }
 
