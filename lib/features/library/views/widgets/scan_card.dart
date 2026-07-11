@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/bouncy_tap.dart';
 import '../../../../core/widgets/scan_thumbnail_v2.dart';
 import '../../../backup/widgets/sync_button.dart';
+import '../../../backup/utils/sync_helper.dart';
 import '../../../finder/providers/finder_provider.dart';
 import '../../models/scan_model.dart';
 
@@ -40,13 +42,15 @@ class ScanCard extends StatefulWidget {
 }
 
 class _ScanCardState extends State<ScanCard> {
-  SyncState? _initialSyncState;
-  final GlobalKey<SyncButtonState> _syncButtonKey = GlobalKey();
+  SyncState? _syncState;
+  double _progress = 0.0;
+  List<StreamSubscription> _syncSubscriptions = [];
 
   @override
   void initState() {
     super.initState();
     _computeSyncState();
+    _setupSyncListeners();
   }
 
   @override
@@ -55,8 +59,62 @@ class _ScanCardState extends State<ScanCard> {
     if (widget.scan.updatedAt != oldWidget.scan.updatedAt ||
         widget.scan.lastBackedUpAt != oldWidget.scan.lastBackedUpAt ||
         widget.scan.scanContentUpdatedAt != oldWidget.scan.scanContentUpdatedAt) {
-      _computeSyncState();
+      if (_syncState != SyncState.uploading && _syncState != SyncState.downloading) {
+        _computeSyncState();
+      }
     }
+  }
+
+  @override
+  void dispose() {
+    for (var sub in _syncSubscriptions) {
+      sub.cancel();
+    }
+    super.dispose();
+  }
+
+  void _setupSyncListeners() {
+    _syncSubscriptions = SyncHelper.listenToSyncEvents(
+      scan: widget.scan,
+      onUploadProgress: (progress) {
+        if (mounted) {
+          setState(() {
+            _syncState = SyncState.uploading;
+            _progress = progress;
+          });
+        }
+      },
+      onDownloadProgress: (progress) {
+        if (mounted) {
+          setState(() {
+            _syncState = SyncState.downloading;
+            _progress = progress;
+          });
+        }
+      },
+      onUploadComplete: (success, error) {
+        if (mounted) {
+          setState(() {
+            _syncState = success ? SyncState.synced : SyncState.local;
+            _progress = 0.0;
+          });
+          if (!success) {
+            SnackbarUtils.showError(context, 'Backup failed: ${error ?? "Unknown error"}');
+          }
+        }
+      },
+      onDownloadComplete: (success, error) {
+        if (mounted) {
+          setState(() {
+            _syncState = success ? SyncState.synced : SyncState.remote;
+            _progress = 0.0;
+          });
+          if (!success) {
+            SnackbarUtils.showError(context, 'Download failed: ${error ?? "Unknown error"}');
+          }
+        }
+      },
+    );
   }
 
   Future<void> _computeSyncState() async {
@@ -79,18 +137,56 @@ class _ScanCardState extends State<ScanCard> {
     
     if (mounted) {
       setState(() {
-        _initialSyncState = state;
+        _syncState = state;
       });
+    }
+  }
+
+  Future<void> _startSync() async {
+    if (_syncState == SyncState.remote) {
+      await _startDownload();
+      return;
+    }
+
+    setState(() {
+      _syncState = SyncState.uploading;
+      _progress = 0.0;
+    });
+
+    try {
+      await SyncHelper.startUpload(context, widget.scan);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _syncState = SyncState.local;
+        });
+      }
+    }
+  }
+
+  Future<void> _startDownload() async {
+    setState(() {
+      _syncState = SyncState.downloading;
+      _progress = 0.0;
+    });
+
+    try {
+      await SyncHelper.startDownload(context, widget.scan);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _syncState = SyncState.remote;
+        });
+      }
     }
   }
 
   void _handleAction(VoidCallback? action) {
     if (action == null) return;
     
-    final currentState = _syncButtonKey.currentState?.syncState ?? _initialSyncState;
-    if (currentState == SyncState.remote) {
-      _syncButtonKey.currentState?.startDownload();
-    } else if (currentState == SyncState.synced || currentState == SyncState.local) {
+    if (_syncState == SyncState.remote) {
+      _startDownload();
+    } else if (_syncState == SyncState.synced || _syncState == SyncState.local) {
       action();
     } else {
       SnackbarUtils.showInfo(context, 'Sync in progress, please wait.');
@@ -99,7 +195,7 @@ class _ScanCardState extends State<ScanCard> {
 
   @override
   Widget build(BuildContext context) {
-    if (_initialSyncState == null) {
+    if (_syncState == null) {
       return const SizedBox.shrink();
     }
 
@@ -168,9 +264,9 @@ class _ScanCardState extends State<ScanCard> {
                         ),
                       ),
                       SyncButton(
-                        key: _syncButtonKey,
-                        scan: widget.scan,
-                        initialSyncState: _initialSyncState!,
+                        syncState: _syncState!,
+                        progress: _progress,
+                        onTap: _startSync,
                       ),
                       const SizedBox(width: 8),
                       BouncyTap(
@@ -278,7 +374,7 @@ class _ActionChip extends StatelessWidget {
             Icon(icon, size: 15, color: color),
             const SizedBox(width: 5),
             Text(
-              label,
+               label,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
