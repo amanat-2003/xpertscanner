@@ -1,3 +1,5 @@
+import 'dart:io' as dart_io;
+import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import '../../../core/config/app_config.dart';
@@ -125,6 +127,109 @@ class BackupRepository {
     await helper.deleteFileIfPresent(
       fileName,
       appDataFolder: AppConfig.gdBackupScope == GDriveScope.appData,
+    );
+  }
+
+  /// Uploads a thumbnail to the 'thumbnails' subfolder on Google Drive.
+  Future<String?> uploadThumbnail(String scanId, String localThumbPath) async {
+    logger.logBlue('BackupRepository: Initiating thumbnail upload for $scanId');
+    final account = currentAccount ?? await signInSilently();
+    if (account == null) {
+      logger.logYellow('BackupRepository: User not signed in, skipping thumbnail upload.');
+      return null;
+    }
+    
+    final auth = await account.authentication;
+    final token = auth.accessToken;
+    
+    if (token == null) {
+      logger.logRed('BackupRepository: Failed to get Google Drive access token');
+      return null;
+    }
+
+    final authClient = TokenAuthClient(token);
+    final helper = DriveSyncHelper(authClient);
+    
+    try {
+      final String parentFolderId;
+      if (AppConfig.gdBackupScope == GDriveScope.appData) {
+        parentFolderId = 'appDataFolder';
+      } else {
+        parentFolderId = await helper.getOrCreatePackageFolder();
+      }
+      
+      final thumbnailsFolderId = await helper.getOrCreateThumbnailsFolder(parentFolderId);
+      final fileName = '$scanId.jpg';
+      
+      // Check if it exists
+      String query = "name = '$fileName' and '$thumbnailsFolderId' in parents and trashed = false";
+      final fileList = await helper.driveApi.files.list(
+        q: query,
+        spaces: AppConfig.gdBackupScope == GDriveScope.appData ? 'appDataFolder' : 'drive',
+        $fields: 'files(id, name)',
+      );
+      
+      String? existingId;
+      if (fileList.files != null && fileList.files!.isNotEmpty) {
+        existingId = fileList.files!.first.id;
+      }
+      
+      // We need to pass the file directly to uploadOrUpdateFile, but drive_sync_helper currently uses appDataFolder or getOrCreatePackageFolder for parents.
+      // Wait, let's create a custom upload in helper or just do it here. 
+      // It's cleaner to do it here since drive_sync_helper's uploadOrUpdateFile is highly tailored to zip files.
+      
+      final file = dart_io.File(localThumbPath);
+      final totalBytes = await file.length();
+      final media = drive.Media(file.openRead(), totalBytes);
+      final driveFile = drive.File()..name = fileName;
+      
+      if (existingId != null) {
+        final updatedFile = await helper.driveApi.files.update(
+          driveFile,
+          existingId,
+          uploadMedia: media,
+        );
+        logger.logGreen('BackupRepository: Thumbnail upload completed successfully');
+        return updatedFile.id!;
+      } else {
+        driveFile.parents = [thumbnailsFolderId];
+        final createdFile = await helper.driveApi.files.create(
+          driveFile,
+          uploadMedia: media,
+        );
+        logger.logGreen('BackupRepository: Thumbnail upload completed successfully');
+        return createdFile.id!;
+      }
+    } catch (e) {
+      logger.logRed('BackupRepository: Failed to upload thumbnail: $e');
+      return null;
+    }
+  }
+
+  /// Downloads a thumbnail from Google Drive in the foreground.
+  Future<void> downloadThumbnail(String fileId, String savePath) async {
+    logger.logBlue('BackupRepository: Initiating thumbnail download for $fileId');
+    final account = currentAccount ?? await signInSilently();
+    if (account == null) {
+      logger.logRed('BackupRepository: User not signed in to Google Drive');
+      throw Exception('User not signed in to Google Drive');
+    }
+    
+    final auth = await account.authentication;
+    final token = auth.accessToken;
+    
+    if (token == null) {
+      logger.logRed('BackupRepository: Failed to get Google Drive access token');
+      throw Exception('Failed to get Google Drive access token');
+    }
+
+    final authClient = TokenAuthClient(token);
+    final helper = DriveSyncHelper(authClient);
+    
+    await helper.downloadFile(
+      fileId: fileId,
+      savePath: savePath,
+      onProgress: (progress) {},
     );
   }
 }

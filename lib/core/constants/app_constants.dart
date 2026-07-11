@@ -15,6 +15,10 @@ class AppConstants {
   static const String tempScannedImagesDir = 'temporary_scanned_images';
   static const String pdfSubDir = 'pdf';
   static const String thumbnailSubDir = 'thumbnail';
+  static const String remoteThumbnailsCacheDir = 'remote_thumbnails_cache';
+
+  // ── Google Drive Sync ──
+  static const String gdThumbnailsFolder = 'thumbnails';
 
   // ── Thumbnails ──
   /// Max number of cached page thumbnails per scan (used by featured card).

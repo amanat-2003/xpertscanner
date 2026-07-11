@@ -2,11 +2,13 @@ import 'dart:io';
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:http/http.dart' as http;
 import '../../../core/config/app_config.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/logger/app_logger.dart';
 
 class DriveSyncHelper {
   final http.Client _authClient;
   late final drive.DriveApi _driveApi;
+  drive.DriveApi get driveApi => _driveApi;
 
   DriveSyncHelper(this._authClient) {
     _driveApi = drive.DriveApi(_authClient);
@@ -29,6 +31,29 @@ class DriveSyncHelper {
     logger.logBlue('DriveSyncHelper: Creating folder $folderName');
     final newFolder = drive.File()
       ..name = folderName
+      ..mimeType = 'application/vnd.google-apps.folder';
+      
+    final createdFolder = await _driveApi.files.create(newFolder);
+    return createdFolder.id!;
+  }
+
+  /// Gets or creates the 'thumbnails' subfolder inside the package folder.
+  Future<String> getOrCreateThumbnailsFolder(String parentFolderId) async {
+    final name = AppConstants.gdThumbnailsFolder;
+    final fileList = await _driveApi.files.list(
+      q: "mimeType = 'application/vnd.google-apps.folder' and name = '$name' and '$parentFolderId' in parents and trashed = false",
+      spaces: 'drive',
+      $fields: 'files(id, name)',
+    );
+    
+    if (fileList.files != null && fileList.files!.isNotEmpty) {
+      return fileList.files!.first.id!;
+    }
+    
+    logger.logBlue('DriveSyncHelper: Creating folder $name inside $parentFolderId');
+    final newFolder = drive.File()
+      ..name = name
+      ..parents = [parentFolderId]
       ..mimeType = 'application/vnd.google-apps.folder';
       
     final createdFolder = await _driveApi.files.create(newFolder);
