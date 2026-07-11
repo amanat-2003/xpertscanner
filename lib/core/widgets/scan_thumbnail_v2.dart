@@ -8,14 +8,14 @@ import '../theme/app_colors.dart';
 import '../utils/file_utils.dart';
 import '../../features/library/models/scan_model.dart';
 
-/// Stateless thumbnail widget — always reads from disk on every build so
-/// edits (e.g. first-page deletion → new thumbnail) are reflected immediately.
+/// Stateful thumbnail widget — caches the resolution Future and only re-reads
+/// from disk when the scan's updatedAt, scanContentUpdatedAt, or pageIndex changes.
 ///
 /// Resolution order:
 /// 1. `<scanDir>/thumbnail/thumb.jpg`
 /// 2. `<scanDir>/<pageNamesInOrder[pageIndex]>` (first page as fallback)
 /// 3. Placeholder icon
-class ScanThumbnailV2 extends StatelessWidget {
+class ScanThumbnailV2 extends StatefulWidget {
   final ScanModel scan;
   final int pageIndex;
   final double? width;
@@ -33,15 +33,40 @@ class ScanThumbnailV2 extends StatelessWidget {
     this.borderRadius,
   });
 
+  @override
+  State<ScanThumbnailV2> createState() => _ScanThumbnailV2State();
+}
+
+class _ScanThumbnailV2State extends State<ScanThumbnailV2> {
+  late Future<File?> _resolveFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolveFuture = _resolve();
+  }
+
+  @override
+  void didUpdateWidget(ScanThumbnailV2 oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.scan.updatedAt != oldWidget.scan.updatedAt ||
+        widget.scan.scanContentUpdatedAt != oldWidget.scan.scanContentUpdatedAt ||
+        widget.pageIndex != oldWidget.pageIndex) {
+      setState(() {
+        _resolveFuture = _resolve();
+      });
+    }
+  }
+
   Future<File?> _resolve() async {
     try {
-      final scanDir = await FileUtils.scanDirPath(scan.id);
+      final scanDir = await FileUtils.scanDirPath(widget.scan.id);
 
       final thumb = File('$scanDir/${AppConstants.thumbnailSubDir}/thumb.jpg');
       if (thumb.existsSync()) return thumb;
 
-      if (pageIndex < scan.pageNamesInOrder.length) {
-        final page = File('$scanDir/${scan.pageNamesInOrder[pageIndex]}');
+      if (widget.pageIndex < widget.scan.pageNamesInOrder.length) {
+        final page = File('$scanDir/${widget.scan.pageNamesInOrder[widget.pageIndex]}');
         if (page.existsSync()) return page;
       }
     } catch (_) {}
@@ -52,16 +77,16 @@ class ScanThumbnailV2 extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? AppColors.darkSurfaceVar : AppColors.surfaceVariant;
-    final radius = borderRadius ?? BorderRadius.circular(8);
+    final radius = widget.borderRadius ?? BorderRadius.circular(8);
 
     return ClipRRect(
       borderRadius: radius,
       child: Container(
-        width: width,
-        height: height,
+        width: widget.width,
+        height: widget.height,
         color: bgColor,
         child: FutureBuilder<File?>(
-          future: _resolve(),
+          future: _resolveFuture,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
               return const SizedBox.shrink();
@@ -76,16 +101,16 @@ class ScanThumbnailV2 extends StatelessWidget {
                 ),
               );
             }
-            final cacheW = width != null
-                ? (width! * MediaQuery.of(context).devicePixelRatio).round()
+            final cacheW = widget.width != null
+                ? (widget.width! * MediaQuery.of(context).devicePixelRatio).round()
                 : 400;
             return Image(
               image: ResizeImage.resizeIfNeeded(
                 cacheW,
                 null,
-                _TimestampedFileImage(file, scan.updatedAt),
+                _TimestampedFileImage(file, widget.scan.updatedAt),
               ),
-              fit: fit,
+              fit: widget.fit,
             );
           },
         ),
