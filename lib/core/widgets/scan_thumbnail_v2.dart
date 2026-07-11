@@ -135,7 +135,7 @@ class _ScanThumbnailV2State extends State<ScanThumbnailV2> {
                     ? (widget.width! * MediaQuery.of(context).devicePixelRatio).round()
                     : 400;
                 content = SizedBox(
-                  key: ValueKey(file.path),
+                  key: ValueKey('${file.path}_${widget.scan.updatedAt.millisecondsSinceEpoch}'),
                   width: double.infinity,
                   height: double.infinity,
                   child: Image(
