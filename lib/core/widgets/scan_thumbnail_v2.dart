@@ -114,7 +114,7 @@ class _ScanThumbnailV2State extends State<ScanThumbnailV2> {
             Widget content;
             if (snapshot.connectionState != ConnectionState.done) {
               content = ShimmerBox(
-                key: const ValueKey('shimmer'),
+                key: ValueKey('shimmer_${widget.scan.id}_${widget.scan.updatedAt.millisecondsSinceEpoch}_${widget.pageIndex}'),
                 width: widget.width ?? double.infinity,
                 height: widget.height ?? double.infinity,
                 borderRadius: BorderRadius.zero,
@@ -123,7 +123,7 @@ class _ScanThumbnailV2State extends State<ScanThumbnailV2> {
               final file = snapshot.data;
               if (file == null) {
                 content = Center(
-                  key: const ValueKey('placeholder'),
+                  key: ValueKey('placeholder_${widget.scan.id}_${widget.scan.updatedAt.millisecondsSinceEpoch}_${widget.pageIndex}'),
                   child: Icon(
                     LucideIcons.image,
                     size: 24,
