@@ -20,8 +20,10 @@ import 'features/premium/repository/premium_repository.dart';
 import 'features/shell/providers/navigation_provider.dart';
 import 'features/signature/providers/signature_provider.dart';
 import 'features/backup/providers/backup_provider.dart';
+import 'features/backup/providers/sync_state_provider.dart';
 import 'features/backup/repositories/backup_repository.dart';
 import 'router/app_router.dart';
+import 'core/utils/snackbar_utils.dart';
 
 /// Root widget — sets up MultiProvider and MaterialApp.router.
 class App extends StatelessWidget {
@@ -50,6 +52,14 @@ class App extends StatelessWidget {
         //    same ScanRepository to the scanner for in-place edits) ──
         ChangeNotifierProvider(
           create: (_) => LibraryProvider(LibraryRepository(supabase)),
+        ),
+
+        // ── Sync State (depends on LibraryProvider) ──
+        ChangeNotifierProxyProvider<LibraryProvider, SyncStateProvider>(
+          create: (_) => SyncStateProvider(),
+          update: (_, libraryProvider, syncStateProvider) {
+            return syncStateProvider!..updateLibraryProvider(libraryProvider);
+          },
         ),
 
         // ── Scanner ──
@@ -118,6 +128,7 @@ class _RouterAppState extends State<RouterApp> {
           darkTheme: AppTheme.dark,
           themeMode: theme.themeMode,
           routerConfig: _router,
+          scaffoldMessengerKey: SnackbarUtils.messengerKey,
         );
       },
     );
