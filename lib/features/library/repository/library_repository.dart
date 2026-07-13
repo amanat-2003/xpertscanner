@@ -116,4 +116,15 @@ class LibraryRepository {
         })
         .eq('id', scanId);
   }
+
+  /// Update just the timestamps after a successful download
+  Future<void> markDownloadCompleted(String scanId, DateTime now) async {
+    await _client
+        .from(AppConstants.scansTable)
+        .update({
+          'last_backed_up_at': now.toUtc().toIso8601String(),
+          'scan_content_updated_at': now.toUtc().toIso8601String(),
+        })
+        .eq('id', scanId);
+  }
 }
