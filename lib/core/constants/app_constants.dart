@@ -36,8 +36,8 @@ class AppConstants {
   static const String pdfCompressedSuffix = '_compressed';
 
   // ── Pagination ──
-  static const int scansPaginationLimit = 10;
+  static const int scansPaginationLimit = 15;
 
   // ── Auto Download ──
-  static const int autoDownloadLimit = 2;
+  static const int autoDownloadLimit = 7;
 }
