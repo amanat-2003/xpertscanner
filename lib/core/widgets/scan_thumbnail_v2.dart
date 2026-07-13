@@ -7,7 +7,7 @@ import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 import '../utils/file_utils.dart';
 import '../widgets/shimmer_box.dart';
-import '../../features/backup/repositories/backup_repository.dart';
+import '../../features/backup/services/thumbnail_download_service.dart';
 import '../../features/library/models/scan_model.dart';
 
 /// Stateful thumbnail widget — caches the resolution Future and only re-reads
@@ -51,6 +51,9 @@ class _ScanThumbnailV2State extends State<ScanThumbnailV2> {
   @override
   void didUpdateWidget(ScanThumbnailV2 oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.scan.id != oldWidget.scan.id) {
+      ThumbnailDownloadService.instance.removeInterest(oldWidget.scan.id);
+    }
     if (widget.scan.updatedAt != oldWidget.scan.updatedAt ||
         widget.scan.scanContentUpdatedAt != oldWidget.scan.scanContentUpdatedAt ||
         widget.pageIndex != oldWidget.pageIndex) {
@@ -58,6 +61,12 @@ class _ScanThumbnailV2State extends State<ScanThumbnailV2> {
         _resolveFuture = _resolve();
       });
     }
+  }
+
+  @override
+  void dispose() {
+    ThumbnailDownloadService.instance.removeInterest(widget.scan.id);
+    super.dispose();
   }
 
   Future<File?> _resolve() async {
@@ -78,10 +87,13 @@ class _ScanThumbnailV2State extends State<ScanThumbnailV2> {
       // Download from GD if not in cache
       if (widget.scan.thumbnailGdBackupId != null) {
         try {
-          final backupRepo = BackupRepository();
-          await backupRepo.downloadThumbnail(widget.scan.thumbnailGdBackupId!, cachedThumb.path);
-          if (cachedThumb.existsSync()) {
-            return cachedThumb;
+          final downloadedThumb = await ThumbnailDownloadService.instance.getThumbnail(
+            scanId: widget.scan.id,
+            gdBackupId: widget.scan.thumbnailGdBackupId!,
+            cachedThumbPath: cachedThumb.path,
+          );
+          if (downloadedThumb != null && downloadedThumb.existsSync()) {
+            return downloadedThumb;
           }
         } catch (_) {}
       }
