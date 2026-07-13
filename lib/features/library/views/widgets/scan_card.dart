@@ -12,6 +12,7 @@ import '../../../../core/widgets/bouncy_tap.dart';
 import '../../../../core/widgets/scan_thumbnail_v2.dart';
 import '../../../backup/widgets/sync_button.dart';
 import '../../../backup/utils/sync_helper.dart';
+import '../../../backup/providers/sync_state_provider.dart';
 import '../../../finder/providers/finder_provider.dart';
 import '../../models/scan_model.dart';
 
@@ -54,15 +55,15 @@ class ScanCard extends StatefulWidget {
 }
 
 class _ScanCardState extends State<ScanCard> {
-  SyncState _syncState = SyncState.calculating;
-  double? _progress;
-  List<StreamSubscription> _syncSubscriptions = [];
+  SyncState _baseSyncState = SyncState.calculating;
+  
+  // Optimistic ephemeral state to immediately show feedback on tap before the background service echoes back
+  SyncState? _optimisticState;
 
   @override
   void initState() {
     super.initState();
-    _computeSyncState();
-    _setupSyncListeners();
+    _computeBaseSyncState();
   }
 
   @override
@@ -71,85 +72,13 @@ class _ScanCardState extends State<ScanCard> {
     if (widget.scan.updatedAt != oldWidget.scan.updatedAt ||
         widget.scan.lastBackedUpAt != oldWidget.scan.lastBackedUpAt ||
         widget.scan.scanContentUpdatedAt != oldWidget.scan.scanContentUpdatedAt) {
-      if (_syncState != SyncState.uploading && 
-          _syncState != SyncState.downloading &&
-          _syncState != SyncState.uploadQueued &&
-          _syncState != SyncState.downloadQueued) {
-        _computeSyncState();
-      }
+      // Clear optimistic state because actual data has changed
+      _optimisticState = null;
+      _computeBaseSyncState();
     }
   }
 
-  @override
-  void dispose() {
-    for (var sub in _syncSubscriptions) {
-      sub.cancel();
-    }
-    super.dispose();
-  }
-
-  void _setupSyncListeners() {
-    _syncSubscriptions = SyncHelper.listenToSyncEvents(
-      scan: widget.scan,
-      context: context,
-      onUploadQueued: (isQueued) {
-        if (mounted && isQueued && _syncState != SyncState.uploading) {
-          setState(() {
-            _syncState = SyncState.uploadQueued;
-            _progress = null;
-          });
-        }
-      },
-      onDownloadQueued: (isQueued) {
-        if (mounted && isQueued && _syncState != SyncState.downloading) {
-          setState(() {
-            _syncState = SyncState.downloadQueued;
-            _progress = null;
-          });
-        }
-      },
-      onUploadProgress: (progress) {
-        if (mounted) {
-          setState(() {
-            _syncState = SyncState.uploading;
-            _progress = progress;
-          });
-        }
-      },
-      onDownloadProgress: (progress) {
-        if (mounted) {
-          setState(() {
-            _syncState = SyncState.downloading;
-            _progress = progress;
-          });
-        }
-      },
-      onUploadComplete: (success, error) {
-        if (mounted) {
-          setState(() {
-            _syncState = success ? SyncState.synced : SyncState.local;
-            _progress = null;
-          });
-          if (!success) {
-            SnackbarUtils.showError(context, 'Backup failed: ${error ?? "Unknown error"}');
-          }
-        }
-      },
-      onDownloadComplete: (success, error) {
-        if (mounted) {
-          setState(() {
-            _syncState = success ? SyncState.synced : SyncState.remote;
-            _progress = null;
-          });
-          if (!success) {
-            SnackbarUtils.showError(context, 'Download failed: ${error ?? "Unknown error"}');
-          }
-        }
-      },
-    );
-  }
-
-  Future<void> _computeSyncState() async {
+  Future<void> _computeBaseSyncState() async {
     final scanDir = await FileUtils.scanDirPath(widget.scan.id);
     final exists = Directory(scanDir).existsSync();
     
@@ -169,20 +98,19 @@ class _ScanCardState extends State<ScanCard> {
     
     if (mounted) {
       setState(() {
-        _syncState = state;
+        _baseSyncState = state;
       });
     }
   }
 
-  Future<void> _startSync() async {
-    if (_syncState == SyncState.remote) {
+  Future<void> _startSync(SyncState currentEffectiveState) async {
+    if (currentEffectiveState == SyncState.remote) {
       await _startDownload();
       return;
     }
 
     setState(() {
-      _syncState = SyncState.uploadQueued;
-      _progress = null;
+      _optimisticState = SyncState.uploadQueued;
     });
 
     try {
@@ -190,7 +118,7 @@ class _ScanCardState extends State<ScanCard> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _syncState = SyncState.local;
+          _optimisticState = null;
         });
       }
     }
@@ -198,8 +126,7 @@ class _ScanCardState extends State<ScanCard> {
 
   Future<void> _startDownload() async {
     setState(() {
-      _syncState = SyncState.downloadQueued;
-      _progress = null;
+      _optimisticState = SyncState.downloadQueued;
     });
 
     try {
@@ -207,41 +134,56 @@ class _ScanCardState extends State<ScanCard> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _syncState = SyncState.remote;
+          _optimisticState = null;
         });
       }
     }
   }
 
-  void _handleAction(VoidCallback? action) {
+  void _handleAction(VoidCallback? action, SyncState currentEffectiveState) {
     if (action == null) return;
     
-    if (_syncState == SyncState.calculating) {
+    if (currentEffectiveState == SyncState.calculating) {
       SnackbarUtils.showInfo(context, 'Calculating sync state, please wait.');
-    } else if (_syncState == SyncState.remote) {
+    } else if (currentEffectiveState == SyncState.remote) {
       _startDownload();
-    } else if (_syncState == SyncState.synced || _syncState == SyncState.local) {
+    } else if (currentEffectiveState == SyncState.synced || currentEffectiveState == SyncState.local) {
       action();
-    } else if (_syncState == SyncState.uploadQueued || _syncState == SyncState.downloadQueued) {
+    } else if (currentEffectiveState == SyncState.uploadQueued || currentEffectiveState == SyncState.downloadQueued) {
       SnackbarUtils.showInfo(context, 'Scan is currently queued for sync.');
     } else {
       SnackbarUtils.showInfo(context, 'Sync in progress, please wait.');
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    switch (widget.displayMode) {
-      case ScanCardDisplayMode.card:
-        return _buildCardMode(context);
-      case ScanCardDisplayMode.list:
-        return _buildListMode(context);
-      case ScanCardDisplayMode.gallery:
-        return _buildGalleryMode(context);
+  SyncState _mapGlobalToLocal(SyncStatus status) {
+    switch (status) {
+      case SyncStatus.uploadQueued: return SyncState.uploadQueued;
+      case SyncStatus.downloadQueued: return SyncState.downloadQueued;
+      case SyncStatus.uploading: return SyncState.uploading;
+      case SyncStatus.downloading: return SyncState.downloading;
     }
   }
 
-  Widget _buildCardMode(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
+    final globalState = context.select<SyncStateProvider, ScanSyncState?>((p) => p.getState(widget.scan.id));
+    final effectiveSyncState = globalState != null 
+        ? _mapGlobalToLocal(globalState.status) 
+        : (_optimisticState ?? _baseSyncState);
+    final effectiveProgress = globalState?.progress;
+
+    switch (widget.displayMode) {
+      case ScanCardDisplayMode.card:
+        return _buildCardMode(context, effectiveSyncState, effectiveProgress);
+      case ScanCardDisplayMode.list:
+        return _buildListMode(context, effectiveSyncState, effectiveProgress);
+      case ScanCardDisplayMode.gallery:
+        return _buildGalleryMode(context, effectiveSyncState, effectiveProgress);
+    }
+  }
+
+  Widget _buildCardMode(BuildContext context, SyncState effectiveSyncState, double? effectiveProgress) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentBlue : AppColors.primary;
     final folderName = context.watch<FinderProvider>().folderNameFor(widget.scan.folderId);
@@ -252,7 +194,7 @@ class _ScanCardState extends State<ScanCard> {
         type: MaterialType.transparency,
         child: BouncyTap(
           scaleFactor: 0.97,
-          onTap: widget.onTap != null ? () => _handleAction(widget.onTap!) : null,
+          onTap: widget.onTap != null ? () => _handleAction(widget.onTap!, effectiveSyncState) : null,
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             decoration: BoxDecoration(
@@ -307,13 +249,13 @@ class _ScanCardState extends State<ScanCard> {
                         ),
                       ),
                       SyncButton(
-                        syncState: _syncState,
-                        progress: _progress,
-                        onTap: _startSync,
+                        syncState: effectiveSyncState,
+                        progress: effectiveProgress,
+                        onTap: () => _startSync(effectiveSyncState),
                       ),
                       const SizedBox(width: 8),
                       BouncyTap(
-                        onTap: () => _handleAction(widget.onMore),
+                        onTap: () => _handleAction(widget.onMore, effectiveSyncState),
                         child: Container(
                           width: 32,
                           height: 32,
@@ -363,14 +305,14 @@ class _ScanCardState extends State<ScanCard> {
                           icon: LucideIcons.share2,
                           label: 'Share PDF',
                           color: accentColor,
-                          onTap: () => _handleAction(widget.onSharePdf),
+                          onTap: () => _handleAction(widget.onSharePdf, effectiveSyncState),
                         ),
                       if (widget.onSaveToGallery != null)
                         _ActionChip(
                           icon: LucideIcons.download,
                           label: 'Save Images',
                           color: accentColor,
-                          onTap: () => _handleAction(widget.onSaveToGallery),
+                          onTap: () => _handleAction(widget.onSaveToGallery, effectiveSyncState),
                         ),
                       if (widget.onDelete != null)
                         _ActionChip(
@@ -390,7 +332,7 @@ class _ScanCardState extends State<ScanCard> {
     );
   }
 
-  Widget _buildListMode(BuildContext context) {
+  Widget _buildListMode(BuildContext context, SyncState effectiveSyncState, double? effectiveProgress) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Hero(
@@ -398,7 +340,7 @@ class _ScanCardState extends State<ScanCard> {
       child: Material(
         type: MaterialType.transparency,
         child: BouncyTap(
-          onTap: widget.onTap != null ? () => _handleAction(widget.onTap!) : null,
+          onTap: widget.onTap != null ? () => _handleAction(widget.onTap!, effectiveSyncState) : null,
           child: GestureDetector(
             onLongPress: widget.onLongPress,
             child: Container(
@@ -445,13 +387,13 @@ class _ScanCardState extends State<ScanCard> {
                     ),
                   ),
                   SyncButton(
-                    syncState: _syncState,
-                    progress: _progress,
-                    onTap: _startSync,
+                    syncState: effectiveSyncState,
+                    progress: effectiveProgress,
+                    onTap: () => _startSync(effectiveSyncState),
                   ),
                   if (widget.onMore != null)
                     BouncyTap(
-                      onTap: () => _handleAction(widget.onMore),
+                      onTap: () => _handleAction(widget.onMore, effectiveSyncState),
                       child: const Padding(
                         padding: EdgeInsets.all(6),
                         child: Icon(LucideIcons.moreVertical, size: 20),
@@ -466,7 +408,7 @@ class _ScanCardState extends State<ScanCard> {
     );
   }
 
-  Widget _buildGalleryMode(BuildContext context) {
+  Widget _buildGalleryMode(BuildContext context, SyncState effectiveSyncState, double? effectiveProgress) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Hero(
@@ -474,7 +416,7 @@ class _ScanCardState extends State<ScanCard> {
       child: Material(
         type: MaterialType.transparency,
         child: BouncyTap(
-          onTap: widget.onTap != null ? () => _handleAction(widget.onTap!) : null,
+          onTap: widget.onTap != null ? () => _handleAction(widget.onTap!, effectiveSyncState) : null,
           child: GestureDetector(
             onLongPress: widget.onLongPress,
             child: Container(
@@ -529,9 +471,9 @@ class _ScanCardState extends State<ScanCard> {
                         shape: BoxShape.circle,
                       ),
                       child: SyncButton(
-                        syncState: _syncState,
-                        progress: _progress,
-                        onTap: _startSync,
+                        syncState: effectiveSyncState,
+                        progress: effectiveProgress,
+                        onTap: () => _startSync(effectiveSyncState),
                       ),
                     ),
                   ),
