@@ -1,4 +1,5 @@
 import 'dart:io' as dart_io;
+import 'dart:async' as dart_async;
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
@@ -47,16 +48,52 @@ class BackupRepository {
   /// Helper to get the current account directly if needed
   GoogleSignInAccount? get currentAccount => _googleSignIn.currentUser;
 
+  static bool _isServiceReady = false;
+  static dart_async.Future<void>? _serviceStartFuture;
+
   /// Ensures the background service is running. This MUST be called while the app
   /// is still in the foreground (e.g. immediately on button tap) to avoid Android 12+
   /// Background Service Launch restrictions.
   Future<void> ensureServiceStarted() async {
     final service = FlutterBackgroundService();
-    if (!await service.isRunning()) {
-      logger.logYellow('BackupRepository: Background service not running, starting it now...');
-      await service.startService();
-      // Give the isolate a moment to spin up and register its event listeners
-      await Future.delayed(const Duration(milliseconds: 500));
+    
+    if (_serviceStartFuture != null) {
+      // Someone else is already starting it concurrently, wait for them.
+      await _serviceStartFuture;
+      return;
+    }
+
+    // First, check if it's already running natively
+    if (await service.isRunning()) {
+      _isServiceReady = true;
+      return;
+    } else {
+      _isServiceReady = false;
+    }
+
+    final completer = dart_async.Completer<void>();
+    _serviceStartFuture = completer.future;
+    
+    logger.logYellow('BackupRepository: Background service not running, starting it now...');
+    
+    // Listen for the ready event BEFORE starting
+    final readySub = service.on('isolate_ready').listen((event) {
+      if (!completer.isCompleted) {
+        completer.complete();
+      }
+    });
+
+    await service.startService();
+    
+    // Wait up to 10 seconds for the isolate to become ready
+    try {
+      await completer.future.timeout(const Duration(seconds: 10));
+    } catch (e) {
+      logger.logYellow('BackupRepository: Service start timed out waiting for isolate_ready.');
+    } finally {
+      readySub.cancel();
+      _isServiceReady = true;
+      _serviceStartFuture = null;
     }
   }
 

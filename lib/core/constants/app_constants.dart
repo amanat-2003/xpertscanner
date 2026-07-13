@@ -23,6 +23,7 @@ class AppConstants {
   // ── Thumbnails ──
   /// Max number of cached page thumbnails per scan (used by featured card).
   static const int thumbnailsPerScan = 1;
+
   /// Resize target width in pixels for cached page thumbnails.
   static const int thumbnailWidth = 300;
 
@@ -35,8 +36,8 @@ class AppConstants {
   static const String pdfCompressedSuffix = '_compressed';
 
   // ── Pagination ──
-  static const int scansPaginationLimit = 20;
+  static const int scansPaginationLimit = 10;
 
   // ── Auto Download ──
-  static const int autoDownloadLimit = 10;
+  static const int autoDownloadLimit = 2;
 }

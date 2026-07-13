@@ -85,4 +85,7 @@ void onStart(ServiceInstance service) async {
       payload: event,
     ));
   });
+
+  // Signal to the main isolate that we are ready to receive tasks
+  service.invoke('isolate_ready');
 }

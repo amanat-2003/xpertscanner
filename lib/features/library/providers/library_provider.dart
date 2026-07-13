@@ -219,11 +219,11 @@ class LibraryProvider extends ChangeNotifier {
     return result;
   }
 
-  void _triggerAutoUploads(List<ScanModel> scansToUpload) {
+  Future<void> _triggerAutoUploads(List<ScanModel> scansToUpload) async {
     for (final scan in scansToUpload) {
       if (scan.scanContentUpdatedAt != null) {
         if (scan.lastBackedUpAt == null || scan.scanContentUpdatedAt!.isAfter(scan.lastBackedUpAt!)) {
-          SyncHelper.autoStartUpload(scan);
+          await SyncHelper.autoStartUpload(scan);
         }
       }
     }
@@ -235,7 +235,7 @@ class LibraryProvider extends ChangeNotifier {
       if (scan.scanGdBackupId != null) {
         final scanDir = await FileUtils.scanDirPath(scan.id);
         if (!Directory(scanDir).existsSync()) {
-          SyncHelper.autoStartDownload(scan);
+          await SyncHelper.autoStartDownload(scan);
         }
       }
     }
