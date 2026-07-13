@@ -152,16 +152,15 @@ class SyncStateProvider extends ChangeNotifier {
                 .updateBackupMetadata(scanId, fileId, now);
 
             if (_libraryProvider != null) {
-              final existingScan = _libraryProvider!.scans.firstWhere(
-                (s) => s.id == scanId,
-                orElse: () => throw Exception('Scan not found in LibraryProvider'),
-              );
-
-              final newScan = existingScan.copyWith(
-                scanGdBackupId: fileId,
-                lastBackedUpAt: now,
-              );
-              _libraryProvider!.syncScanInMemory(newScan);
+              final index = _libraryProvider!.scans.indexWhere((s) => s.id == scanId);
+              if (index != -1) {
+                final existingScan = _libraryProvider!.scans[index];
+                final newScan = existingScan.copyWith(
+                  scanGdBackupId: fileId,
+                  lastBackedUpAt: now,
+                );
+                _libraryProvider!.syncScanInMemory(newScan);
+              }
             }
           } catch (e) {
             logger.logRed('SyncStateProvider: Failed to update backup metadata: $e');
@@ -193,21 +192,20 @@ class SyncStateProvider extends ChangeNotifier {
           await ZipService.extractScanImagesZip(zipPath, scanDir);
           await ZipService.deleteSyncedScanZipLocally(zipPath);
 
+          final now = DateTime.now().toUtc();
+          await LibraryRepository(Supabase.instance.client)
+              .markDownloadCompleted(scanId, now);
+
           if (_libraryProvider != null) {
-            final existingScan = _libraryProvider!.scans.firstWhere(
-              (s) => s.id == scanId,
-              orElse: () => throw Exception('Scan not found in LibraryProvider'),
-            );
-
-            final now = DateTime.now().toUtc();
-            await LibraryRepository(Supabase.instance.client)
-                .updateBackupMetadata(scanId, existingScan.scanGdBackupId, now);
-
-            final newScan = existingScan.copyWith(
-              lastBackedUpAt: now,
-              scanContentUpdatedAt: now,
-            );
-            _libraryProvider!.syncScanInMemory(newScan);
+            final index = _libraryProvider!.scans.indexWhere((s) => s.id == scanId);
+            if (index != -1) {
+              final existingScan = _libraryProvider!.scans[index];
+              final newScan = existingScan.copyWith(
+                lastBackedUpAt: now,
+                scanContentUpdatedAt: now,
+              );
+              _libraryProvider!.syncScanInMemory(newScan);
+            }
           }
         } catch (e) {
           logger.logRed('SyncStateProvider: Failed during download complete side effects: $e');
