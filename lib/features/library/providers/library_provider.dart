@@ -1,7 +1,11 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/file_utils.dart';
 import '../models/scan_model.dart';
 import '../repository/library_repository.dart';
+import '../../backup/utils/sync_helper.dart';
 
 /// Manages the list of user scans for the Library tab.
 class LibraryProvider extends ChangeNotifier {
@@ -18,22 +22,57 @@ class LibraryProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
+  bool _isFetchingMore = false;
+  bool get isFetchingMore => _isFetchingMore;
+
+  bool _hasMoreScans = true;
+  bool get hasMoreScans => _hasMoreScans;
+
+  static const int _pageSize = AppConstants.scansPaginationLimit;
+
   String? _error;
   String? get error => _error;
 
-  /// Load all scans from Supabase.
+  /// Pull-to-refresh or initial load for scans.
   Future<void> loadScans() async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      _scans = await _repo.fetchScans();
+      final fetched = await _repo.fetchScans(limit: _pageSize);
+      _scans = fetched;
+      _hasMoreScans = fetched.length == _pageSize;
+      _triggerAutoUploads(fetched);
+      _triggerAutoDownloads();
     } catch (e) {
       _error = e.toString();
     }
 
     _isLoading = false;
+    _isFetchingMore = false;
+    notifyListeners();
+  }
+
+  /// Fetch the next page of scans.
+  Future<void> loadMoreScans() async {
+    if (_isFetchingMore || !_hasMoreScans || _scans.isEmpty) return;
+
+    _isFetchingMore = true;
+    notifyListeners();
+
+    try {
+      final cursor = _scans.last.createdAt;
+      final fetched = await _repo.fetchScans(cursor: cursor, limit: _pageSize);
+      
+      _scans.addAll(fetched);
+      _hasMoreScans = fetched.length == _pageSize;
+      _triggerAutoUploads(fetched);
+    } catch (e) {
+      _error = e.toString();
+    }
+
+    _isFetchingMore = false;
     notifyListeners();
   }
 
@@ -55,6 +94,7 @@ class LibraryProvider extends ChangeNotifier {
     try {
       final scan = await _repo.insertScan(metadata);
       _scans.insert(0, scan);
+      _triggerAutoUploads([scan]);
       notifyListeners();
     } catch (e) {
       _error = e.toString();
@@ -103,6 +143,10 @@ class LibraryProvider extends ChangeNotifier {
         noOfPages: scan.noOfPages,
         pageNamesInOrder: scan.pageNamesInOrder,
         pdfQualityLevel: scan.pdfQualityLevel,
+        password: scan.password,
+        scanGdBackupId: scan.scanGdBackupId,
+        lastBackedUpAt: scan.lastBackedUpAt,
+        scanContentUpdatedAt: scan.scanContentUpdatedAt,
         createdAt: scan.createdAt,
         updatedAt: DateTime.now(),
       );
@@ -123,6 +167,7 @@ class LibraryProvider extends ChangeNotifier {
     final index = _scans.indexWhere((s) => s.id == scan.id);
     if (index != -1) {
       _scans[index] = scan;
+      _triggerAutoUploads([scan]);
       notifyListeners();
     }
   }
@@ -146,10 +191,11 @@ class LibraryProvider extends ChangeNotifier {
     final result = <String, List<ScanModel>>{};
 
     for (final scan in _scans) {
+      final localCreatedAt = scan.createdAt.toLocal();
       final day = DateTime(
-        scan.createdAt.year,
-        scan.createdAt.month,
-        scan.createdAt.day,
+        localCreatedAt.year,
+        localCreatedAt.month,
+        localCreatedAt.day,
       );
       final diffDays = today.difference(day).inDays;
 
@@ -159,17 +205,39 @@ class LibraryProvider extends ChangeNotifier {
       } else if (day == yesterday) {
         label = 'Yesterday';
       } else if (diffDays >= 2 && diffDays <= 6) {
-        label = DateFormat('EEEE').format(scan.createdAt);
+        label = DateFormat('EEEE').format(localCreatedAt);
       } else if (diffDays >= 7 && diffDays <= 13) {
         label = 'Last week';
-      } else if (scan.createdAt.year == today.year) {
-        label = DateFormat('MMMM d').format(scan.createdAt);
+      } else if (localCreatedAt.year == today.year) {
+        label = DateFormat('MMMM d').format(localCreatedAt);
       } else {
-        label = DateFormat('MMMM d, y').format(scan.createdAt);
+        label = DateFormat('MMMM d, y').format(localCreatedAt);
       }
       result.putIfAbsent(label, () => []).add(scan);
     }
 
     return result;
+  }
+
+  Future<void> _triggerAutoUploads(List<ScanModel> scansToUpload) async {
+    for (final scan in scansToUpload) {
+      if (scan.scanContentUpdatedAt != null) {
+        if (scan.lastBackedUpAt == null || scan.scanContentUpdatedAt!.isAfter(scan.lastBackedUpAt!)) {
+          await SyncHelper.autoStartUpload(scan);
+        }
+      }
+    }
+  }
+
+  Future<void> _triggerAutoDownloads() async {
+    final topScans = _scans.take(AppConstants.autoDownloadLimit).toList();
+    for (final scan in topScans) {
+      if (scan.scanGdBackupId != null) {
+        final scanDir = await FileUtils.scanDirPath(scan.id);
+        if (!Directory(scanDir).existsSync()) {
+          await SyncHelper.autoStartDownload(scan);
+        }
+      }
+    }
   }
 }

@@ -8,6 +8,7 @@ import '../../../core/constants/route_paths.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/scan_actions.dart';
+import '../../../core/utils/permission_utils.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../models/scan_model.dart';
 import '../providers/library_provider.dart';
@@ -30,6 +31,7 @@ class _LibraryTabState extends State<LibraryTab> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      PermissionUtils.requestNotifications(context);
       context.read<LibraryProvider>().loadScans();
       // Folders feed the per-card folder label lookup.
       context.read<FinderProvider>().loadFolders();
@@ -126,6 +128,9 @@ class _LibraryTabState extends State<LibraryTab> {
         return NotificationListener<ScrollNotification>(
           onNotification: (n) {
             nav.onScroll(n);
+            if (n.metrics.pixels >= n.metrics.maxScrollExtent - 200) {
+              library.loadMoreScans();
+            }
             return false;
           },
           child: CustomRefreshIndicator(
@@ -182,8 +187,18 @@ class _LibraryTabState extends State<LibraryTab> {
                     bottom: MediaQuery.of(context).padding.bottom + 100,
                   ),
                   sliver: SliverList.builder(
-                    itemCount: flatItems.length,
+                    itemCount: flatItems.length + (library.isFetchingMore ? 1 : 0),
                     itemBuilder: (_, i) {
+                      if (i == flatItems.length) {
+                        return const Column(
+                          children: [
+                            ShimmerScanCard(),
+                            ShimmerScanCard(),
+                            ShimmerScanCard(),
+                          ],
+                        );
+                      }
+
                       final item = flatItems[i];
                       if (item is String) {
                         return _DateHeader(label: item);
@@ -191,6 +206,7 @@ class _LibraryTabState extends State<LibraryTab> {
                       final scan = item as ScanModel;
                       final isFirst = library.scans.first.id == scan.id;
                       return ScanCard(
+                        key: ValueKey(scan.id),
                         scan: scan,
                         isExpanded: isFirst,
                         onTap: () => ScanActions.openDetail(context, scan),

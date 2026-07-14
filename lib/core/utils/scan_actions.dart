@@ -24,6 +24,7 @@ import 'snackbar_utils.dart';
 
 import '../../features/library/models/scan_model.dart';
 import '../../features/library/providers/library_provider.dart';
+import '../../features/backup/providers/backup_provider.dart';
 
 /// Single source of truth for scan actions exposed to multiple features
 /// (Library cards, Finder long-press, Scan-detail page).
@@ -212,10 +213,43 @@ class ScanActions {
     final confirmed = await DeleteConfirmationDialog.show(context);
     if (!confirmed || !context.mounted) return;
 
+    BuildContext? loadingCtx;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        loadingCtx = ctx;
+        return const Dialog(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(width: 16),
+                Text('Deleting…'),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
     try {
+      // Best-effort foreground drive deletion
+      await context.read<BackupProvider>().deleteScanFromDrive(scan.id);
+      
+      if (!context.mounted) return;
       await context.read<LibraryProvider>().deleteScan(scan);
+
+      if (loadingCtx != null && loadingCtx!.mounted) {
+        Navigator.of(loadingCtx!).pop();
+      }
       if (context.mounted) SnackbarUtils.showSuccess(context, 'Scan deleted.');
     } catch (e) {
+      if (loadingCtx != null && loadingCtx!.mounted) {
+        Navigator.of(loadingCtx!).pop();
+      }
       if (context.mounted) ErrorHandler.handle(context, e);
     }
   }

@@ -47,6 +47,14 @@ class FileUtils {
     return dir;
   }
 
+  /// Returns `applicationDocumentsDirectory/remote_thumbnails_cache/`.
+  static Future<Directory> get remoteThumbnailsCacheDir async {
+    final root = await appDocDir;
+    final dir = Directory('${root.path}/${AppConstants.remoteThumbnailsCacheDir}');
+    if (!dir.existsSync()) await dir.create(recursive: true);
+    return dir;
+  }
+
   /// Returns `applicationDocumentsDirectory/picked_signatures/`.
   static Future<Directory> get pickedSignaturesDir async {
     final root = await appDocDir;

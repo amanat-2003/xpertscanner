@@ -13,6 +13,7 @@ class SettingsTile extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? iconColor;
   final Color? titleColor;
+  final Color? subtitleColor;
 
   const SettingsTile({
     super.key,
@@ -23,6 +24,7 @@ class SettingsTile extends StatelessWidget {
     this.onTap,
     this.iconColor,
     this.titleColor,
+    this.subtitleColor,
   });
 
   @override
@@ -79,9 +81,10 @@ class SettingsTile extends StatelessWidget {
                       subtitle!,
                       style: TextStyle(
                         fontSize: 12,
-                        color: isDark
-                            ? AppColors.darkTextSecondary
-                            : AppColors.textSecondary,
+                        color: subtitleColor ??
+                            (isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.textSecondary),
                       ),
                     ),
                   ],
