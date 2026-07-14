@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:reorderable_grid_view/reorderable_grid_view.dart';
 import 'package:provider/provider.dart';
 import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
@@ -301,10 +302,14 @@ class _EditScanPageState extends State<EditScanPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
-            _isSelectionMode
-                ? '${_selectedIndices.length} selected'
-                : 'Edit Scan',
+          title: AnimatedSwitcher(
+            duration: AppConstants.animationDurationSlow,
+            child: Text(
+              _isSelectionMode
+                  ? '${_selectedIndices.length} selected'
+                  : 'Edit Scan',
+              key: ValueKey<bool>(_isSelectionMode),
+            ),
           ),
           leading: IconButton(
             icon: const Icon(LucideIcons.arrowLeft),
@@ -316,16 +321,29 @@ class _EditScanPageState extends State<EditScanPage> {
                 icon: const Icon(LucideIcons.trash2, color: AppColors.error),
                 onPressed: _deleteSelected,
               ),
-            if (_isSelectionMode)
-              IconButton(
-                icon: const Icon(LucideIcons.x),
-                onPressed: () {
-                  setState(() {
-                    _selectedIndices.clear();
-                    _isSelectionMode = false;
-                  });
-                },
-              ),
+            AnimatedSwitcher(
+              duration: AppConstants.animationDurationSlow,
+              child: _isSelectionMode
+                  ? IconButton(
+                      key: const ValueKey('cancel_select'),
+                      icon: const Icon(LucideIcons.x),
+                      onPressed: () {
+                        setState(() {
+                          _selectedIndices.clear();
+                          _isSelectionMode = false;
+                        });
+                      },
+                    )
+                  : TextButton(
+                      key: const ValueKey('enter_select'),
+                      onPressed: () {
+                        setState(() {
+                          _isSelectionMode = true;
+                        });
+                      },
+                      child: const Text('Select'),
+                    ),
+            ),
           ],
         ),
         body: SafeArea(
@@ -421,7 +439,7 @@ class _EditScanPageState extends State<EditScanPage> {
                           ),
                         ),
                       )
-                    : GridView.builder(
+                    : ReorderableGridView.builder(
                         padding: const EdgeInsets.all(12),
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
@@ -431,16 +449,25 @@ class _EditScanPageState extends State<EditScanPage> {
                               childAspectRatio: 0.7,
                             ),
                         itemCount: _imagePaths.length,
+                        onReorder: (oldIndex, newIndex) {
+                          setState(() {
+                            final path = _imagePaths.removeAt(oldIndex);
+                            _imagePaths.insert(newIndex, path);
+                            _selectedIndices.clear();
+                            _isSelectionMode = false;
+                          });
+                        },
                         itemBuilder: (_, index) {
+                          final path = _imagePaths[index];
                           return ScanPageThumbnail(
-                            imagePath: _imagePaths[index],
+                            key: ValueKey(path),
+                            imagePath: path,
                             pageIndex: index,
                             isSelected: _selectedIndices.contains(index),
                             isSelectionMode: _isSelectionMode,
                             onTap: () {
                               if (_isSelectionMode) _toggleSelection(index);
                             },
-                            onLongPress: () => _toggleSelection(index),
                             onDelete: () => _deleteSinglePage(index),
                           );
                         },

@@ -48,7 +48,6 @@ class BackupRepository {
   /// Helper to get the current account directly if needed
   GoogleSignInAccount? get currentAccount => _googleSignIn.currentUser;
 
-  static bool _isServiceReady = false;
   static dart_async.Future<void>? _serviceStartFuture;
 
   /// Ensures the background service is running. This MUST be called while the app
@@ -65,10 +64,7 @@ class BackupRepository {
 
     // First, check if it's already running natively
     if (await service.isRunning()) {
-      _isServiceReady = true;
       return;
-    } else {
-      _isServiceReady = false;
     }
 
     final completer = dart_async.Completer<void>();
@@ -92,7 +88,6 @@ class BackupRepository {
       logger.logYellow('BackupRepository: Service start timed out waiting for isolate_ready.');
     } finally {
       readySub.cancel();
-      _isServiceReady = true;
       _serviceStartFuture = null;
     }
   }
