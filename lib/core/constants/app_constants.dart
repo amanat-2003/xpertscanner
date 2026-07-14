@@ -15,10 +15,15 @@ class AppConstants {
   static const String tempScannedImagesDir = 'temporary_scanned_images';
   static const String pdfSubDir = 'pdf';
   static const String thumbnailSubDir = 'thumbnail';
+  static const String remoteThumbnailsCacheDir = 'remote_thumbnails_cache';
+
+  // ── Google Drive Sync ──
+  static const String gdThumbnailsFolder = 'thumbnails';
 
   // ── Thumbnails ──
   /// Max number of cached page thumbnails per scan (used by featured card).
   static const int thumbnailsPerScan = 1;
+
   /// Resize target width in pixels for cached page thumbnails.
   static const int thumbnailWidth = 300;
 
@@ -29,4 +34,10 @@ class AppConstants {
   // ── PDF filename suffixes ──
   static const String pdfOriginalSuffix = '_original';
   static const String pdfCompressedSuffix = '_compressed';
+
+  // ── Pagination ──
+  static const int scansPaginationLimit = 15;
+
+  // ── Auto Download ──
+  static const int autoDownloadLimit = 7;
 }

@@ -7,6 +7,7 @@ import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/file_utils.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/snackbar_utils.dart';
 import '../../../core/utils/thumbnail_generator.dart';
 import '../../../core/widgets/bouncy_tap_button.dart';
@@ -17,6 +18,7 @@ import '../../../core/widgets/scan_page_thumbnail.dart';
 import '../../finder/providers/finder_provider.dart';
 import '../../library/models/scan_model.dart';
 import '../../library/providers/library_provider.dart';
+import '../../backup/repositories/backup_repository.dart';
 import '../repository/scanner_repository.dart';
 
 /// Edit an existing scan. All pages (pre-existing and newly added) live in
@@ -117,7 +119,7 @@ class _EditScanPageState extends State<EditScanPage> {
   Future<void> _addPages() async {
     setState(() => _isScanning = true);
     try {
-      final newPaths = await _scanner.scanAdditionalPages(_imagePaths.length);
+      final newPaths = await _scanner.scanAdditionalPages();
       if (!mounted) return;
       setState(() => _imagePaths.addAll(newPaths));
     } catch (e) {
@@ -241,6 +243,27 @@ class _EditScanPageState extends State<EditScanPage> {
 
       await FileUtils.clearTempScannedImages();
 
+      bool contentChanged = false;
+      if (pageNames.length != widget.initialScan.pageNamesInOrder.length) {
+        contentChanged = true;
+      } else {
+        for (int i = 0; i < pageNames.length; i++) {
+          if (pageNames[i] != widget.initialScan.pageNamesInOrder[i]) {
+            contentChanged = true;
+            break;
+          }
+        }
+      }
+      
+      String? thumbnailGdBackupId = widget.initialScan.thumbnailGdBackupId;
+      if (contentChanged) {
+        final thumbPath = '$scanDir/${AppConstants.thumbnailSubDir}/thumb.jpg';
+        if (File(thumbPath).existsSync()) {
+          final backupRepo = BackupRepository();
+          thumbnailGdBackupId = await backupRepo.uploadThumbnail(widget.initialScan.id, thumbPath);
+        }
+      }
+
       await library.updateScan(
         ScanModel(
           id: widget.initialScan.id,
@@ -250,6 +273,11 @@ class _EditScanPageState extends State<EditScanPage> {
           noOfPages: pageNames.length,
           pageNamesInOrder: pageNames,
           pdfQualityLevel: widget.initialScan.pdfQualityLevel,
+          password: widget.initialScan.password,
+          scanGdBackupId: widget.initialScan.scanGdBackupId,
+          lastBackedUpAt: widget.initialScan.lastBackedUpAt,
+          scanContentUpdatedAt: contentChanged ? DateTime.now() : widget.initialScan.scanContentUpdatedAt,
+          thumbnailGdBackupId: thumbnailGdBackupId,
           createdAt: widget.initialScan.createdAt,
           updatedAt: DateTime.now(),
         ),

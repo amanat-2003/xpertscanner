@@ -1,3 +1,5 @@
+enum GDriveScope { appData, file }
+
 /// App-wide configuration constants.
 class AppConfig {
   AppConfig._();
@@ -20,4 +22,10 @@ class AppConfig {
 
   /// RevenueCat Test Store key — used in debug builds only. Never ship this.
   static const String revenueCatTestKey = 'test_FLCXImTffPWRYEilYWZqlBiSdMV';
+
+  /// Controls whether cloud backup uses the hidden AppData folder or visible My Drive.
+  static const GDriveScope gdBackupScope = GDriveScope.file;
+
+  /// The folder name to use in Google Drive when gdBackupScope is GDriveScope.file.
+  static const String backupFolderName = 'xpertscanner_internal_storage';
 }

@@ -28,8 +28,8 @@ class UserModel {
       username: json['username'] as String?,
       avatarUrl: json['avatar_url'] as String?,
       authProvider: json['auth_provider'] as String,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+      createdAt: DateTime.parse(json['created_at'] as String).toUtc(),
+      updatedAt: DateTime.parse(json['updated_at'] as String).toUtc(),
     );
   }
 
@@ -52,7 +52,7 @@ class UserModel {
       avatarUrl: avatarUrl ?? this.avatarUrl,
       authProvider: authProvider,
       createdAt: createdAt,
-      updatedAt: DateTime.now(),
+      updatedAt: DateTime.now().toUtc(),
     );
   }
 }

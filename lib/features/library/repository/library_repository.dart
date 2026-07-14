@@ -13,14 +13,21 @@ class LibraryRepository {
 
   String? get _currentUserId => _client.auth.currentUser?.id;
 
-  Future<List<ScanModel>> fetchScans() async {
+  Future<List<ScanModel>> fetchScans({DateTime? cursor, int limit = AppConstants.scansPaginationLimit}) async {
     if (_currentUserId == null) return [];
 
-    final data = await _client
+    var query = _client
         .from(AppConstants.scansTable)
         .select()
-        .eq('user_id', _currentUserId!)
-        .order('created_at', ascending: false);
+        .eq('user_id', _currentUserId!);
+
+    if (cursor != null) {
+      query = query.lt('created_at', cursor.toUtc().toIso8601String());
+    }
+
+    final data = await query
+        .order('created_at', ascending: false)
+        .limit(limit);
 
     return data.map((json) => ScanModel.fromJson(json)).toList();
   }
@@ -36,6 +43,10 @@ class LibraryRepository {
       'page_names_in_order': metadata['page_names_in_order'],
       'pdf_quality_level': metadata['pdf_quality_level'],
       'password': metadata['password'],
+      if (metadata.containsKey('scan_content_updated_at'))
+        'scan_content_updated_at': metadata['scan_content_updated_at'],
+      if (metadata.containsKey('thumbnail_gd_backup_id'))
+        'thumbnail_gd_backup_id': metadata['thumbnail_gd_backup_id'],
     };
 
     final data = await _client
@@ -52,7 +63,7 @@ class LibraryRepository {
         .from(AppConstants.scansTable)
         .update({
           'scan_name': newName,
-          'updated_at': DateTime.now().toIso8601String(),
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
         })
         .eq('id', scanId);
   }
@@ -64,7 +75,7 @@ class LibraryRepository {
         .from(AppConstants.scansTable)
         .update({
           'folder_id': newFolderId,
-          'updated_at': DateTime.now().toIso8601String(),
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
         })
         .eq('id', scanId);
   }
@@ -86,8 +97,34 @@ class LibraryRepository {
           'page_names_in_order': scan.pageNamesInOrder,
           'pdf_quality_level': scan.pdfQualityLevel,
           'password': scan.password,
-          'updated_at': DateTime.now().toIso8601String(),
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+          if (scan.scanContentUpdatedAt != null)
+            'scan_content_updated_at': scan.scanContentUpdatedAt!.toUtc().toIso8601String(),
+          if (scan.thumbnailGdBackupId != null)
+            'thumbnail_gd_backup_id': scan.thumbnailGdBackupId,
         })
         .eq('id', scan.id);
+  }
+
+  /// Update backup metadata after successful upload/download.
+  Future<void> updateBackupMetadata(String scanId, String? gdBackupId, DateTime lastBackedUpAt) async {
+    await _client
+        .from(AppConstants.scansTable)
+        .update({
+          'scan_gd_backup_id': gdBackupId,
+          'last_backed_up_at': lastBackedUpAt.toUtc().toIso8601String(),
+        })
+        .eq('id', scanId);
+  }
+
+  /// Update just the timestamps after a successful download
+  Future<void> markDownloadCompleted(String scanId, DateTime now) async {
+    await _client
+        .from(AppConstants.scansTable)
+        .update({
+          'last_backed_up_at': now.toUtc().toIso8601String(),
+          'scan_content_updated_at': now.toUtc().toIso8601String(),
+        })
+        .eq('id', scanId);
   }
 }

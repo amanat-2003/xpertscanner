@@ -14,8 +14,7 @@ import '../../../core/widgets/rename_dialog.dart';
 import '../../library/models/scan_model.dart';
 import '../../library/providers/library_provider.dart';
 import '../providers/finder_provider.dart';
-import 'widgets/scan_tile_gallery.dart';
-import 'widgets/scan_tile_list.dart';
+import '../../library/views/widgets/scan_card.dart';
 
 const _kGridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
   crossAxisCount: 3,
@@ -245,8 +244,11 @@ class FolderViewPage extends StatelessWidget {
         delegate: SliverChildBuilderDelegate(
           (_, i) {
             final scan = scansInFolder[i];
-            return ScanTileGallery(
+            return ScanCard(
+              key: ValueKey(scan.id),
               scan: scan,
+              displayMode: ScanCardDisplayMode.gallery,
+              heroTagPrefix: 'folder_gallery_',
               onTap: () => ScanActions.openDetail(context, scan),
               onLongPress: () => ScanActions.showMoreSheet(context, scan),
             );
@@ -268,8 +270,11 @@ class FolderViewPage extends StatelessWidget {
         itemCount: scansInFolder.length,
         itemBuilder: (_, i) {
           final scan = scansInFolder[i];
-          return ScanTileList(
+          return ScanCard(
+            key: ValueKey(scan.id),
             scan: scan,
+            displayMode: ScanCardDisplayMode.list,
+            heroTagPrefix: 'folder_list_',
             onTap: () => ScanActions.openDetail(context, scan),
             onLongPress: () => ScanActions.showMoreSheet(context, scan),
             onMore: () => ScanActions.showMoreSheet(context, scan),

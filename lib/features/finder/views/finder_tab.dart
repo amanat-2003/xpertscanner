@@ -26,8 +26,7 @@ import '../models/folder_model.dart';
 import '../providers/finder_provider.dart';
 import 'widgets/create_folder_dialog.dart';
 import 'widgets/folder_tile.dart';
-import 'widgets/scan_tile_gallery.dart';
-import 'widgets/scan_tile_list.dart';
+import '../../library/views/widgets/scan_card.dart';
 
 const _kGridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
   crossAxisCount: 3,
@@ -439,6 +438,7 @@ class _FinderTabState extends State<FinderTab> {
             if (index < folders.length) {
               final folder = folders[index];
               return FolderTile(
+                key: ValueKey(folder.id),
                 folder: folder,
                 onTap: () => context.push('${RoutePaths.folderView}/${folder.id}'),
                 onLongPress: () {
@@ -465,8 +465,11 @@ class _FinderTabState extends State<FinderTab> {
                 opacity: 0.3,
                 child: SizedBox.shrink(),
               ),
-              child: ScanTileGallery(
+              child: ScanCard(
+                key: ValueKey(scan.id),
                 scan: scan,
+                displayMode: ScanCardDisplayMode.gallery,
+                heroTagPrefix: 'finder_gallery_',
                 onTap: () => ScanActions.openDetail(context, scan),
                 onLongPress: () {
                   HapticFeedback.mediumImpact();
@@ -496,6 +499,7 @@ class _FinderTabState extends State<FinderTab> {
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               child: _FolderListDragTarget(
+                key: ValueKey(folder.id),
                 folder: folder,
                 onTap: () => context.push('${RoutePaths.folderView}/${folder.id}'),
                 onLongPress: () {
@@ -516,14 +520,20 @@ class _FinderTabState extends State<FinderTab> {
               width: 220,
               child: Material(
                 color: Colors.transparent,
-                child: ScanTileList(
+                child: ScanCard(
+                  key: ValueKey(scan.id),
                   scan: scan,
+                  displayMode: ScanCardDisplayMode.list,
+                  heroTagPrefix: 'finder_list_drag_',
                   onTap: () {},
                 ),
               ),
             ),
-            child: ScanTileList(
+            child: ScanCard(
+              key: ValueKey(scan.id),
               scan: scan,
+              displayMode: ScanCardDisplayMode.list,
+              heroTagPrefix: 'finder_list_',
               onTap: () => ScanActions.openDetail(context, scan),
               onLongPress: () {
                 HapticFeedback.mediumImpact();
@@ -547,6 +557,7 @@ class _FolderListDragTarget extends StatelessWidget {
   final void Function(ScanModel scan) onScanDropped;
 
   const _FolderListDragTarget({
+    super.key,
     required this.folder,
     required this.onTap,
     required this.onScanDropped,
