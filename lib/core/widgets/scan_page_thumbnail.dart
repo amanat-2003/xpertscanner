@@ -1,6 +1,7 @@
 import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 
 /// Thumbnail of a single scanned page with selection overlay + per-page
@@ -31,90 +32,116 @@ class ScanPageThumbnail extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       onLongPress: onLongPress,
-      child: Stack(
-        children: [
-          // ── Image ──
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: isSelected ? AppColors.primary : AppColors.divider,
-                  width: isSelected ? 2.5 : 1,
+      child: AnimatedScale(
+        scale: isSelected ? AppConstants.thumbnailScalePushIn : 1.0,
+        duration: AppConstants.animationDurationStandard,
+        curve: Curves.easeOutCubic,
+        child: Stack(
+          children: [
+            // ── Image ──
+            Positioned.fill(
+              child: AnimatedContainer(
+                duration: AppConstants.animationDurationStandard,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: isSelected ? AppColors.primary : AppColors.divider,
+                    width: isSelected ? 2.5 : 1,
+                  ),
                 ),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(7),
-                child: Image.file(
-                  File(imagePath),
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  height: double.infinity,
-                  cacheWidth: 200,
-                ),
-              ),
-            ),
-          ),
-
-          // ── Page number badge ──
-          Positioned(
-            bottom: 4,
-            left: 4,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: Colors.black54,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                '${pageIndex + 1}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-
-          // ── Selection checkmark ──
-          if (isSelected)
-            Positioned(
-              top: 4,
-              right: 4,
-              child: Container(
-                width: 24,
-                height: 24,
-                decoration: const BoxDecoration(
-                  color: AppColors.primary,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(LucideIcons.check, color: Colors.white, size: 16),
-              ),
-            )
-          // ── Per-page bin icon (only outside selection mode) ──
-          else if (onDelete != null && !isSelectionMode)
-            Positioned(
-              top: 4,
-              right: 4,
-              child: Material(
-                color: Colors.black54,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: onDelete,
-                  child: const Padding(
-                    padding: EdgeInsets.all(6),
-                    child: Icon(
-                      LucideIcons.trash2,
-                      size: 16,
-                      color: Colors.white,
-                    ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(7),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.file(
+                        File(imagePath),
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        height: double.infinity,
+                        cacheWidth: 200,
+                      ),
+                      // Subtle dark overlay when selected
+                      AnimatedOpacity(
+                        opacity: isSelected ? AppConstants.thumbnailOverlayOpacity : 0.0,
+                        duration: AppConstants.animationDurationStandard,
+                        child: Container(color: Colors.black),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-        ],
+
+            // ── Page number badge ──
+            Positioned(
+              bottom: 4,
+              left: 4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  '${pageIndex + 1}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+
+            // ── Selection checkmark ──
+            Positioned(
+              top: 4,
+              right: 4,
+              child: AnimatedScale(
+                scale: isSelected ? 1.0 : 0.0,
+                duration: AppConstants.animationDurationStandard,
+                curve: Curves.elasticOut,
+                child: AnimatedOpacity(
+                  opacity: isSelected ? 1.0 : 0.0,
+                  duration: AppConstants.animationDurationFast,
+                  child: Container(
+                    width: 24,
+                    height: 24,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(LucideIcons.check, color: Colors.white, size: 16),
+                  ),
+                ),
+              ),
+            ),
+
+            // ── Per-page bin icon (only outside selection mode) ──
+            if (onDelete != null && !isSelectionMode)
+              Positioned(
+                top: 4,
+                right: 4,
+                child: Material(
+                  color: Colors.black54,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: onDelete,
+                    child: const Padding(
+                      padding: EdgeInsets.all(6),
+                      child: Icon(
+                        LucideIcons.trash2,
+                        size: 16,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

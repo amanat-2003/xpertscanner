@@ -40,4 +40,11 @@ class AppConstants {
 
   // ── Auto Download ──
   static const int autoDownloadLimit = 7;
+
+  // ── Animations & UI ──
+  static const Duration animationDurationFast = Duration(milliseconds: 150);
+  static const Duration animationDurationStandard = Duration(milliseconds: 200);
+  static const Duration animationDurationSlow = Duration(milliseconds: 300);
+  static const double thumbnailScalePushIn = 0.95;
+  static const double thumbnailOverlayOpacity = 0.3;
 }

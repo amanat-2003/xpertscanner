@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:reorderable_grid_view/reorderable_grid_view.dart';
 import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
@@ -264,10 +265,14 @@ class _NewScanPageState extends State<NewScanPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
-            _isSelectionMode
-                ? '${_selectedIndices.length} selected'
-                : 'New Scan',
+          title: AnimatedSwitcher(
+            duration: AppConstants.animationDurationSlow,
+            child: Text(
+              _isSelectionMode
+                  ? '${_selectedIndices.length} selected'
+                  : 'New Scan',
+              key: ValueKey<bool>(_isSelectionMode),
+            ),
           ),
           leading: IconButton(
             icon: const Icon(LucideIcons.arrowLeft),
@@ -279,16 +284,29 @@ class _NewScanPageState extends State<NewScanPage> {
                 icon: const Icon(LucideIcons.trash2, color: AppColors.error),
                 onPressed: _deleteSelected,
               ),
-            if (_isSelectionMode)
-              IconButton(
-                icon: const Icon(LucideIcons.x),
-                onPressed: () {
-                  setState(() {
-                    _selectedIndices.clear();
-                    _isSelectionMode = false;
-                  });
-                },
-              ),
+            AnimatedSwitcher(
+              duration: AppConstants.animationDurationSlow,
+              child: _isSelectionMode
+                  ? IconButton(
+                      key: const ValueKey('cancel_select'),
+                      icon: const Icon(LucideIcons.x),
+                      onPressed: () {
+                        setState(() {
+                          _selectedIndices.clear();
+                          _isSelectionMode = false;
+                        });
+                      },
+                    )
+                  : TextButton(
+                      key: const ValueKey('enter_select'),
+                      onPressed: () {
+                        setState(() {
+                          _isSelectionMode = true;
+                        });
+                      },
+                      child: const Text('Select'),
+                    ),
+            ),
           ],
         ),
         body: SafeArea(
@@ -384,7 +402,7 @@ class _NewScanPageState extends State<NewScanPage> {
                           ),
                         ),
                       )
-                    : GridView.builder(
+                    : ReorderableGridView.builder(
                         padding: const EdgeInsets.all(12),
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
@@ -394,16 +412,28 @@ class _NewScanPageState extends State<NewScanPage> {
                               childAspectRatio: 0.7,
                             ),
                         itemCount: _imagePaths.length,
+                        onReorder: (oldIndex, newIndex) {
+                          setState(() {
+                            final path = _imagePaths.removeAt(oldIndex);
+                            _imagePaths.insert(newIndex, path);
+                            // update selected indices to follow the items if needed
+                            // For simplicity, we can clear selection on reorder,
+                            // or just ignore since reordering in selection mode is a weird edge case.
+                            _selectedIndices.clear();
+                            _isSelectionMode = false;
+                          });
+                        },
                         itemBuilder: (_, index) {
+                          final path = _imagePaths[index];
                           return ScanPageThumbnail(
-                            imagePath: _imagePaths[index],
+                            key: ValueKey(path),
+                            imagePath: path,
                             pageIndex: index,
                             isSelected: _selectedIndices.contains(index),
                             isSelectionMode: _isSelectionMode,
                             onTap: () {
                               if (_isSelectionMode) _toggleSelection(index);
                             },
-                            onLongPress: () => _toggleSelection(index),
                             onDelete: () => _deleteSinglePage(index),
                           );
                         },
