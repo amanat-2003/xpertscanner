@@ -107,6 +107,10 @@ class PdfExportFlow {
 
     void cancel() {
       cancelled = true;
+      if (overlayShown && context.mounted) {
+        overlayShown = false;
+        Navigator.of(context, rootNavigator: true).pop();
+      }
       isolate?.cancel();
       isolate = null;
     }
@@ -181,6 +185,7 @@ class PdfExportFlow {
       return null;
     } finally {
       if (overlayShown && context.mounted) {
+        overlayShown = false;
         Navigator.of(context, rootNavigator: true).pop();
       }
       statusNotifier.dispose();

@@ -68,6 +68,7 @@ class PdfLoadingOverlay extends StatelessWidget {
                           valueListenable: statusNotifier!,
                           builder: (_, status, _) => Text(
                             status,
+                            textAlign: TextAlign.center,
                             style: Theme.of(
                               context,
                             ).textTheme.titleMedium?.copyWith(
@@ -77,6 +78,7 @@ class PdfLoadingOverlay extends StatelessWidget {
                         )
                       : Text(
                           'Generating PDF...',
+                          textAlign: TextAlign.center,
                           style: Theme.of(
                             context,
                           ).textTheme.titleMedium?.copyWith(
@@ -99,7 +101,6 @@ class PdfLoadingOverlay extends StatelessWidget {
                     onPressed: () {
                       HapticFeedback.lightImpact();
                       onCancel();
-                      Navigator.pop(context);
                     },
                     child: const Text('Cancel'),
                   ),

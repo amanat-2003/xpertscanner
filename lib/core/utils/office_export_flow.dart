@@ -40,6 +40,10 @@ class OfficeExportFlow {
 
     void cancel() {
       cancelled = true;
+      if (overlayShown && context.mounted) {
+        overlayShown = false;
+        Navigator.of(context, rootNavigator: true).pop();
+      }
       isolate?.cancel();
       isolate = null;
     }
@@ -93,6 +97,7 @@ class OfficeExportFlow {
       return null;
     } finally {
       if (overlayShown && context.mounted) {
+        overlayShown = false;
         Navigator.of(context, rootNavigator: true).pop();
       }
       statusNotifier.dispose();
