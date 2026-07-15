@@ -42,6 +42,7 @@ class LibraryRepository {
       'no_of_pages': metadata['no_of_pages'],
       'page_names_in_order': metadata['page_names_in_order'],
       'pdf_quality_level': metadata['pdf_quality_level'],
+      'pdf_page_size': metadata['pdf_page_size'],
       'password': metadata['password'],
       if (metadata.containsKey('scan_content_updated_at'))
         'scan_content_updated_at': metadata['scan_content_updated_at'],
@@ -96,6 +97,7 @@ class LibraryRepository {
           'no_of_pages': scan.noOfPages,
           'page_names_in_order': scan.pageNamesInOrder,
           'pdf_quality_level': scan.pdfQualityLevel,
+          'pdf_page_size': scan.pdfPageSize,
           'password': scan.password,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
           if (scan.scanContentUpdatedAt != null)
