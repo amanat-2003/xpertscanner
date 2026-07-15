@@ -49,6 +49,7 @@ class AppConstants {
   static const double thumbnailOverlayOpacity = 0.3;
 
   // ── Office Export ──
+  static const String officeExportTempDir = 'office_exports';
   /// Standard printable width of an A4 page in Word (accounting for standard margins).
   static const double wordExportPageWidth = 450.0;
   /// Standard printable height of an A4 page in Word (accounting for standard margins).

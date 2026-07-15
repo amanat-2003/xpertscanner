@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../features/library/models/scan_model.dart';
+import '../constants/app_constants.dart';
 import '../error/error_handler.dart';
 import '../widgets/bouncy_tap_button.dart';
 import '../widgets/drag_handle.dart';
@@ -34,7 +35,7 @@ class OfficeExportFlow {
     // Use the OS temp cache directory to avoid bloating persistent storage
     // and wipe any old exports before generating a new one to prevent orphaned files.
     final osTempDir = await getTemporaryDirectory();
-    final tempDir = Directory('${osTempDir.path}/office_exports');
+    final tempDir = Directory('${osTempDir.path}/${AppConstants.officeExportTempDir}');
     if (tempDir.existsSync()) {
       await tempDir.delete(recursive: true);
     }
