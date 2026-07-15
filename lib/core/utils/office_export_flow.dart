@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../features/library/models/scan_model.dart';
 import '../error/error_handler.dart';
@@ -29,8 +31,14 @@ class OfficeExportFlow {
     );
     if (format == null || !context.mounted) return null;
 
-    // We don't cache Office documents, we just generate them to temp directory.
-    final tempDir = await FileUtils.tempScannedImagesDir;
+    // Use the OS temp cache directory to avoid bloating persistent storage
+    // and wipe any old exports before generating a new one to prevent orphaned files.
+    final osTempDir = await getTemporaryDirectory();
+    final tempDir = Directory('${osTempDir.path}/office_exports');
+    if (tempDir.existsSync()) {
+      await tempDir.delete(recursive: true);
+    }
+    await tempDir.create(recursive: true);
     if (!context.mounted) return null;
     
     final statusNotifier = ValueNotifier<String>('Generating ${format.label}...');
