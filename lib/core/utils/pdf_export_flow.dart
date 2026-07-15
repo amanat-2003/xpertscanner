@@ -24,6 +24,7 @@ typedef PdfGenerateFn =
     Future<CancellableIsolate<String>> Function({
       required List<String> imagePaths,
       required PdfQuality quality,
+      required PdfPageSizeFormat pageSizeFormat,
       required String outputDir,
       void Function(int done, int total)? onCompressionProgress,
       bool Function()? isCancelled,
@@ -73,19 +74,28 @@ class PdfExportFlow {
             orElse: () => null,
           )
         : null;
-    final quality = await showModalBottomSheet<PdfQuality>(
+    final currentSizeFormat = PdfPageSizeFormatX.fromLabel(scan.pdfPageSize);
+
+    final exportConfig = await showModalBottomSheet<_PdfExportResult>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => _ShareQualitySheet(
         initialQuality: currentQuality ?? PdfQuality.high,
+        initialSizeFormat: currentSizeFormat,
       ),
     );
-    if (quality == null || !context.mounted) return null;
+    if (exportConfig == null || !context.mounted) return null;
 
-    // Fast path: reuse existing PDF at the chosen quality.
-    if (currentQuality == quality && scan.pdfQualityLevel != null) {
-      final pdfPath = '$scanDirPath/pdf/_quality_${quality.label.toLowerCase()}.pdf';
+    final quality = exportConfig.quality;
+    final pageSizeFormat = exportConfig.sizeFormat;
+
+    // Fast path: reuse existing PDF at the chosen quality and size.
+    if (currentQuality == quality &&
+        currentSizeFormat == pageSizeFormat &&
+        scan.pdfQualityLevel != null &&
+        scan.pdfPageSize != null) {
+      final pdfPath = '$scanDirPath/pdf/${PdfGenerator.buildPdfFilename(quality, pageSizeFormat)}';
       if (File(pdfPath).existsSync()) return pdfPath;
     }
 
@@ -117,6 +127,7 @@ class PdfExportFlow {
         isolate = await generator(
           imagePaths: imagePaths,
           quality: quality,
+          pageSizeFormat: pageSizeFormat,
           outputDir: scanDirPath,
           onCompressionProgress: (done, total) =>
               statusNotifier.value = 'Compressing images ($done / $total)',
@@ -161,7 +172,7 @@ class PdfExportFlow {
       }
 
       if (!context.mounted) return null;
-      await _deleteOldPdfAndPersist(context, scan, scanDirPath, newPath, quality);
+      await _deleteOldPdfAndPersist(context, scan, scanDirPath, newPath, quality, pageSizeFormat);
       if (!context.mounted) return null;
       return newPath;
     } catch (e) {
@@ -182,6 +193,7 @@ class PdfExportFlow {
     String scanDirPath,
     String newPath,
     PdfQuality newQuality,
+    PdfPageSizeFormat newSizeFormat,
   ) async {
     final pdfDir = Directory('$scanDirPath/pdf');
     if (pdfDir.existsSync()) {
@@ -194,7 +206,10 @@ class PdfExportFlow {
       }
     }
 
-    final updated = scan.copyWith(pdfQualityLevel: newQuality.label.toLowerCase());
+    final updated = scan.copyWith(
+      pdfQualityLevel: newQuality.label.toLowerCase(),
+      pdfPageSize: newSizeFormat.label,
+    );
     if (!context.mounted) return;
     await context.read<LibraryProvider>().updateScan(updated);
   }
@@ -221,9 +236,19 @@ class PdfExportFlow {
   }
 }
 
+class _PdfExportResult {
+  final PdfQuality quality;
+  final PdfPageSizeFormat sizeFormat;
+  const _PdfExportResult(this.quality, this.sizeFormat);
+}
+
 class _ShareQualitySheet extends StatefulWidget {
   final PdfQuality initialQuality;
-  const _ShareQualitySheet({required this.initialQuality});
+  final PdfPageSizeFormat initialSizeFormat;
+  const _ShareQualitySheet({
+    required this.initialQuality,
+    required this.initialSizeFormat,
+  });
 
   @override
   State<_ShareQualitySheet> createState() => _ShareQualitySheetState();
@@ -231,11 +256,13 @@ class _ShareQualitySheet extends StatefulWidget {
 
 class _ShareQualitySheetState extends State<_ShareQualitySheet> {
   late PdfQuality _quality;
+  late PdfPageSizeFormat _sizeFormat;
 
   @override
   void initState() {
     super.initState();
     _quality = widget.initialQuality;
+    _sizeFormat = widget.initialSizeFormat;
   }
 
   @override
@@ -257,16 +284,25 @@ class _ShareQualitySheetState extends State<_ShareQualitySheet> {
             children: [
               const DragHandle(),
               const SizedBox(height: 8),
-              Text('Share PDF', style: Theme.of(context).textTheme.titleLarge),
+              Text('Export PDF', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 24),
+              Text('Image Quality', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 12),
               PdfQualitySlider(
                 value: _quality,
                 onChanged: (q) => setState(() => _quality = q),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
+              Text('Page Size', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 12),
+              _PdfPageSizeSelector(
+                value: _sizeFormat,
+                onChanged: (f) => setState(() => _sizeFormat = f),
+              ),
+              const SizedBox(height: 32),
               BouncyTapButton(
                 variant: ButtonVariant.primary,
-                onPressed: () => Navigator.of(context).pop(_quality),
+                onPressed: () => Navigator.of(context).pop(_PdfExportResult(_quality, _sizeFormat)),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -280,6 +316,63 @@ class _ShareQualitySheetState extends State<_ShareQualitySheet> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PdfPageSizeSelector extends StatelessWidget {
+  final PdfPageSizeFormat value;
+  final ValueChanged<PdfPageSizeFormat> onChanged;
+
+  const _PdfPageSizeSelector({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: PdfPageSizeFormat.values.map((format) {
+          final isSelected = value == format;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () => onChanged(format),
+              behavior: HitTestBehavior.opaque,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  color: isSelected ? theme.colorScheme.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: theme.colorScheme.primary.withValues(alpha: 0.3),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          )
+                        ]
+                      : null,
+                ),
+                child: Center(
+                  child: Text(
+                    format.displayName,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      color: isSelected ? theme.colorScheme.onPrimary : theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
       ),
     );
   }
