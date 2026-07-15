@@ -22,11 +22,11 @@ class LibraryRepository {
         .eq('user_id', _currentUserId!);
 
     if (cursor != null) {
-      query = query.lt('created_at', cursor.toUtc().toIso8601String());
+      query = query.lt('scan_content_updated_at', cursor.toUtc().toIso8601String());
     }
 
     final data = await query
-        .order('created_at', ascending: false)
+        .order('scan_content_updated_at', ascending: false)
         .limit(limit);
 
     return data.map((json) => ScanModel.fromJson(json)).toList();
