@@ -62,7 +62,7 @@ class LibraryProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final cursor = _scans.last.createdAt;
+      final cursor = _scans.last.scanContentUpdatedAt ?? _scans.last.createdAt;
       final fetched = await _repo.fetchScans(cursor: cursor, limit: _pageSize);
       
       _scans.addAll(fetched);
@@ -94,6 +94,7 @@ class LibraryProvider extends ChangeNotifier {
     try {
       final scan = await _repo.insertScan(metadata);
       _scans.insert(0, scan);
+      _sortScans();
       _triggerAutoUploads([scan]);
       notifyListeners();
     } catch (e) {
@@ -167,6 +168,7 @@ class LibraryProvider extends ChangeNotifier {
     final index = _scans.indexWhere((s) => s.id == scan.id);
     if (index != -1) {
       _scans[index] = scan;
+      _sortScans();
       _triggerAutoUploads([scan]);
       notifyListeners();
     }
@@ -178,6 +180,7 @@ class LibraryProvider extends ChangeNotifier {
     final index = _scans.indexWhere((s) => s.id == scan.id);
     if (index != -1) {
       _scans[index] = scan;
+      _sortScans();
       notifyListeners();
     }
   }
@@ -191,11 +194,11 @@ class LibraryProvider extends ChangeNotifier {
     final result = <String, List<ScanModel>>{};
 
     for (final scan in _scans) {
-      final localCreatedAt = scan.createdAt.toLocal();
+      final localSortDate = (scan.scanContentUpdatedAt ?? scan.createdAt).toLocal();
       final day = DateTime(
-        localCreatedAt.year,
-        localCreatedAt.month,
-        localCreatedAt.day,
+        localSortDate.year,
+        localSortDate.month,
+        localSortDate.day,
       );
       final diffDays = today.difference(day).inDays;
 
@@ -205,13 +208,13 @@ class LibraryProvider extends ChangeNotifier {
       } else if (day == yesterday) {
         label = 'Yesterday';
       } else if (diffDays >= 2 && diffDays <= 6) {
-        label = DateFormat('EEEE').format(localCreatedAt);
+        label = DateFormat('EEEE').format(localSortDate);
       } else if (diffDays >= 7 && diffDays <= 13) {
         label = 'Last week';
-      } else if (localCreatedAt.year == today.year) {
-        label = DateFormat('MMMM d').format(localCreatedAt);
+      } else if (localSortDate.year == today.year) {
+        label = DateFormat('MMMM d').format(localSortDate);
       } else {
-        label = DateFormat('MMMM d, y').format(localCreatedAt);
+        label = DateFormat('MMMM d, y').format(localSortDate);
       }
       result.putIfAbsent(label, () => []).add(scan);
     }
@@ -239,5 +242,13 @@ class LibraryProvider extends ChangeNotifier {
         }
       }
     }
+  }
+
+  void _sortScans() {
+    _scans.sort((a, b) {
+      final aDate = a.scanContentUpdatedAt ?? a.createdAt;
+      final bDate = b.scanContentUpdatedAt ?? b.createdAt;
+      return bDate.compareTo(aDate);
+    });
   }
 }
