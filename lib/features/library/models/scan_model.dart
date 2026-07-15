@@ -10,6 +10,7 @@ class ScanModel {
   final int noOfPages;
   final List<String> pageNamesInOrder;
   final String? pdfQualityLevel;
+  final String? pdfPageSize;
   final String? password;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -26,6 +27,7 @@ class ScanModel {
     required this.noOfPages,
     required this.pageNamesInOrder,
     this.pdfQualityLevel,
+    this.pdfPageSize,
     this.password,
     required this.createdAt,
     required this.updatedAt,
@@ -44,6 +46,7 @@ class ScanModel {
       noOfPages: json['no_of_pages'] as int,
       pageNamesInOrder: (json['page_names_in_order'] as List).cast<String>(),
       pdfQualityLevel: json['pdf_quality_level'] as String?,
+      pdfPageSize: json['pdf_page_size'] as String?,
       password: json['password'] as String?,
       createdAt: DateTime.parse(json['created_at'] as String).toUtc(),
       updatedAt: DateTime.parse(json['updated_at'] as String).toUtc(),
@@ -67,6 +70,7 @@ class ScanModel {
       'no_of_pages': noOfPages,
       'page_names_in_order': pageNamesInOrder,
       'pdf_quality_level': pdfQualityLevel,
+      'pdf_page_size': pdfPageSize,
       'password': password,
       'scan_gd_backup_id': scanGdBackupId,
       'last_backed_up_at': lastBackedUpAt?.toIso8601String(),
@@ -84,9 +88,11 @@ class ScanModel {
     int? noOfPages,
     List<String>? pageNamesInOrder,
     String? pdfQualityLevel,
+    String? pdfPageSize,
     String? password,
     bool clearPassword = false,
     bool clearPdfQualityLevel = false,
+    bool clearPdfPageSize = false,
     String? scanGdBackupId,
     DateTime? lastBackedUpAt,
     DateTime? scanContentUpdatedAt,
@@ -100,6 +106,7 @@ class ScanModel {
       noOfPages: noOfPages ?? this.noOfPages,
       pageNamesInOrder: pageNamesInOrder ?? this.pageNamesInOrder,
       pdfQualityLevel: clearPdfQualityLevel ? null : (pdfQualityLevel ?? this.pdfQualityLevel),
+      pdfPageSize: clearPdfPageSize ? null : (pdfPageSize ?? this.pdfPageSize),
       password: clearPassword ? null : (password ?? this.password),
       createdAt: createdAt,
       updatedAt: DateTime.now().toUtc(),

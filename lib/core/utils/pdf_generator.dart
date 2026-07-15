@@ -65,11 +65,65 @@ extension PdfQualityX on PdfQuality {
   bool get isCompressed => this != PdfQuality.max;
 }
 
+/// PDF page size constraints applied during generation.
+enum PdfPageSizeFormat {
+  autoFit,
+  a4,
+  letter,
+  legal,
+}
+
+/// Helper extensions describing each page size format.
+extension PdfPageSizeFormatX on PdfPageSizeFormat {
+  /// Internal label used for filenames and database storage.
+  String get label {
+    switch (this) {
+      case PdfPageSizeFormat.autoFit:
+        return 'auto_fit';
+      case PdfPageSizeFormat.a4:
+        return 'a4';
+      case PdfPageSizeFormat.letter:
+        return 'letter';
+      case PdfPageSizeFormat.legal:
+        return 'legal';
+    }
+  }
+
+  /// Human-readable label for UI.
+  String get displayName {
+    switch (this) {
+      case PdfPageSizeFormat.autoFit:
+        return 'Auto Fit';
+      case PdfPageSizeFormat.a4:
+        return 'A4';
+      case PdfPageSizeFormat.letter:
+        return 'US Letter';
+      case PdfPageSizeFormat.legal:
+        return 'Legal';
+    }
+  }
+
+  static PdfPageSizeFormat fromLabel(String? label) {
+    switch (label?.toLowerCase()) {
+      case 'a4':
+        return PdfPageSizeFormat.a4;
+      case 'letter':
+        return PdfPageSizeFormat.letter;
+      case 'legal':
+        return PdfPageSizeFormat.legal;
+      case 'auto_fit':
+      default:
+        return PdfPageSizeFormat.autoFit;
+    }
+  }
+}
+
 /// Payload sent into the PDF generation isolate.
 class _PdfGenPayload {
   final SendPort sendPort;
   final List<String> imagePaths;
   final PdfQuality quality;
+  final PdfPageSizeFormat pageSizeFormat;
   final String outputPath;
   final List<String> tempPathsToDelete;
 
@@ -77,6 +131,7 @@ class _PdfGenPayload {
     required this.sendPort,
     required this.imagePaths,
     required this.quality,
+    required this.pageSizeFormat,
     required this.outputPath,
     this.tempPathsToDelete = const <String>[],
   });
@@ -89,10 +144,10 @@ class _PdfGenPayload {
 class PdfGenerator {
   PdfGenerator._();
 
-  /// Build deterministic output filename based on quality.
-  /// Example: "_quality_high.pdf"
-  static String buildPdfFilename(PdfQuality quality) {
-    return '_quality_${quality.label.toLowerCase()}.pdf';
+  /// Build deterministic output filename based on quality and size format.
+  /// Example: "_quality_high_size_autofit.pdf"
+  static String buildPdfFilename(PdfQuality quality, PdfPageSizeFormat sizeFormat) {
+    return '_quality_${quality.label.toLowerCase()}_size_${sizeFormat.label}.pdf';
   }
 
   /// Compress images on the main thread before handing paths to the isolate.
@@ -146,11 +201,12 @@ class PdfGenerator {
   static Future<CancellableIsolate<String>> generate({
     required List<String> imagePaths,
     required PdfQuality quality,
+    required PdfPageSizeFormat pageSizeFormat,
     required String outputDir,
     void Function(int done, int total)? onCompressionProgress,
     bool Function()? isCancelled,
   }) async {
-    final pdfFilename = buildPdfFilename(quality);
+    final pdfFilename = buildPdfFilename(quality, pageSizeFormat);
     final outputPath = '$outputDir/${AppConstants.pdfSubDir}/$pdfFilename';
 
     // Ensure pdf/ sub-directory exists.
@@ -177,6 +233,7 @@ class PdfGenerator {
           sendPort: sendPort,
           imagePaths: inputPaths,
           quality: quality,
+          pageSizeFormat: pageSizeFormat,
           outputPath: outputPath,
           tempPathsToDelete: tempPaths,
         ),
@@ -196,9 +253,33 @@ class PdfGenerator {
 
         final image = pw.MemoryImage(bytes);
 
+        PdfPageFormat pageFormat;
+        switch (payload.pageSizeFormat) {
+          case PdfPageSizeFormat.autoFit:
+             double width = image.width!.toDouble();
+             double height = image.height!.toDouble();
+             final maxDim = width > height ? width : height;
+             if (maxDim > PdfPageFormat.a4.height) { // 842.0
+                final scale = PdfPageFormat.a4.height / maxDim;
+                width *= scale;
+                height *= scale;
+             }
+             pageFormat = PdfPageFormat(width, height);
+             break;
+          case PdfPageSizeFormat.a4:
+             pageFormat = PdfPageFormat.a4;
+             break;
+          case PdfPageSizeFormat.letter:
+             pageFormat = PdfPageFormat.letter;
+             break;
+          case PdfPageSizeFormat.legal:
+             pageFormat = PdfPageFormat.legal;
+             break;
+        }
+
         pdf.addPage(
           pw.Page(
-            pageFormat: PdfPageFormat.a4,
+            pageFormat: pageFormat,
             margin: pw.EdgeInsets.zero,
             build: (context) {
               return pw.Center(child: pw.Image(image, fit: pw.BoxFit.contain));
