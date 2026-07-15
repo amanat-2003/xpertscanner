@@ -118,8 +118,12 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                       _renameScan,
                     ),
                     child: const Padding(
-                      padding:
-                          EdgeInsets.only(left: 8, right: 12, top: 8, bottom: 8),
+                      padding: EdgeInsets.only(
+                        left: 8,
+                        right: 12,
+                        top: 8,
+                        bottom: 8,
+                      ),
                       child: Icon(LucideIcons.moreVertical),
                     ),
                   ),
@@ -189,7 +193,10 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: _SharePdfButton(scan: _currentScan, accentColor: accentColor),
+                          child: _SharePdfButton(
+                            scan: _currentScan,
+                            accentColor: accentColor,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -286,10 +293,6 @@ class _ZoomableImageState extends State<_ZoomableImage> {
   }
 }
 
-/// Action-bar Share PDF button. Reads the scan's current PDF Quality from
-/// [LibraryProvider] (not local state) so the "Default · High" subtitle
-/// stays in sync after a regeneration triggered by either this button or
-/// the More menu.
 class _SharePdfButton extends StatelessWidget {
   final ScanModel scan;
   final Color accentColor;
@@ -306,7 +309,8 @@ class _SharePdfButton extends StatelessWidget {
       orElse: () => scan,
     );
     final label = liveScan.pdfQualityLevel != null
-        ? liveScan.pdfQualityLevel![0].toUpperCase() + liveScan.pdfQualityLevel!.substring(1).toLowerCase()
+        ? liveScan.pdfQualityLevel![0].toUpperCase() +
+              liveScan.pdfQualityLevel!.substring(1).toLowerCase()
         : null;
 
     return BouncyTap(

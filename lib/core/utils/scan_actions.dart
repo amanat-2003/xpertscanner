@@ -19,6 +19,7 @@ import '../widgets/save_to_gallery_dialog.dart';
 import '../widgets/scan_more_bottom_sheet.dart';
 import 'file_utils.dart';
 import 'pdf_export_flow.dart';
+import 'office_export_flow.dart';
 import 'permission_utils.dart';
 import 'snackbar_utils.dart';
 
@@ -52,6 +53,20 @@ class ScanActions {
       await File(path).copy(tempFile.path);
       await Share.shareXFiles([XFile(tempFile.path)]);
       tempFile.deleteSync();
+    } catch (e) {
+      if (context.mounted) ErrorHandler.handle(context, e);
+    }
+  }
+
+  // ── Export Document (Word/PPT) ──
+  static Future<void> exportDocument(BuildContext context, ScanModel scan) async {
+    final path = await OfficeExportFlow.prepare(context, scan);
+    if (path == null || !context.mounted) return;
+    try {
+      HapticFeedback.lightImpact();
+      await Share.shareXFiles([XFile(path)]);
+      // The file was generated in a temp dir and will be cleaned up eventually,
+      // or we can optionally delete it after share completes.
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
@@ -338,6 +353,7 @@ class ScanActions {
       context,
       hasPassword: scan.password != null && scan.password!.isNotEmpty,
       onSharePdf: () => sharePdf(context, scan),
+      onExportDocument: () => exportDocument(context, scan),
       onSavePdfToDevice: () => savePdfToDevice(context, scan),
       onSaveToGallery: () => saveImagesToGallery(context, scan),
       onEditScan: () => edit(context, scan),
