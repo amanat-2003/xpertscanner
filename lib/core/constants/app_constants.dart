@@ -47,4 +47,10 @@ class AppConstants {
   static const Duration animationDurationSlow = Duration(milliseconds: 300);
   static const double thumbnailScalePushIn = 0.95;
   static const double thumbnailOverlayOpacity = 0.3;
+
+  // ── Office Export ──
+  /// Standard printable width of an A4 page in Word (accounting for standard margins).
+  static const double wordExportPageWidth = 450.0;
+  /// Standard printable height of an A4 page in Word (accounting for standard margins).
+  static const double wordExportPageHeight = 650.0;
 }
