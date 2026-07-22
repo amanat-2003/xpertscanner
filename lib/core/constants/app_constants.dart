@@ -8,6 +8,7 @@ class AppConstants {
   static const String foldersTable = 'folders';
   static const String appFeaturesTable = 'app_features';
   static const String appConfigTable = 'app_config';
+  static const String scanPagesTable = 'scan_pages';
 
   // ── Local file-system path segments ──
   static const String fileSystemDir = 'file_system';
