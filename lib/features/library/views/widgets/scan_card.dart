@@ -165,6 +165,11 @@ class _ScanCardState extends State<ScanCard> {
     }
   }
 
+  String get _subtitleDateString {
+    final updated = (widget.scan.scanContentUpdatedAt ?? widget.scan.createdAt).toLocal();
+    return DateFormat('MMM d').format(updated);
+  }
+
   @override
   Widget build(BuildContext context) {
     final globalState = context.select<SyncStateProvider, ScanSyncState?>((p) => p.getState(widget.scan.id));
@@ -239,7 +244,7 @@ class _ScanCardState extends State<ScanCard> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${widget.scan.noOfPages} page${widget.scan.noOfPages == 1 ? '' : 's'}  ·  ${DateFormat('MMM d').format(widget.scan.createdAt.toLocal())}',
+                              '${widget.scan.noOfPages} page${widget.scan.noOfPages == 1 ? '' : 's'}  ·  $_subtitleDateString',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
@@ -375,7 +380,7 @@ class _ScanCardState extends State<ScanCard> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${widget.scan.noOfPages} page${widget.scan.noOfPages == 1 ? '' : 's'}  ·  ${DateFormat('MMM d').format(widget.scan.createdAt.toLocal())}',
+                          '${widget.scan.noOfPages} page${widget.scan.noOfPages == 1 ? '' : 's'}  ·  $_subtitleDateString',
                           style: TextStyle(
                             fontSize: 12,
                             color: isDark
