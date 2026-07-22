@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../models/scan_model.dart';
 import '../services/ocr_queue_service.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/logger/app_logger.dart';
