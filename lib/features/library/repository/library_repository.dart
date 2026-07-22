@@ -125,7 +125,6 @@ class LibraryRepository {
         .from(AppConstants.scansTable)
         .update({
           'last_backed_up_at': now.toUtc().toIso8601String(),
-          'scan_content_updated_at': now.toUtc().toIso8601String(),
         })
         .eq('id', scanId);
   }

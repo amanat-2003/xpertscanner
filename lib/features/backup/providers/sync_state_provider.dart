@@ -202,7 +202,6 @@ class SyncStateProvider extends ChangeNotifier {
               final existingScan = _libraryProvider!.scans[index];
               final newScan = existingScan.copyWith(
                 lastBackedUpAt: now,
-                scanContentUpdatedAt: now,
               );
               _libraryProvider!.syncScanInMemory(newScan);
             }
