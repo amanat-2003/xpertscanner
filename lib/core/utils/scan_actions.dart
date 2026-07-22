@@ -26,6 +26,7 @@ import 'snackbar_utils.dart';
 import '../../features/library/models/scan_model.dart';
 import '../../features/library/providers/library_provider.dart';
 import '../../features/backup/providers/backup_provider.dart';
+import '../../features/library/providers/ocr_provider.dart';
 
 /// Single source of truth for scan actions exposed to multiple features
 /// (Library cards, Finder long-press, Scan-detail page).
@@ -363,6 +364,10 @@ class ScanActions {
       onSetPassword: onSetPasswordOverride ?? () => setPassword(context, scan),
       onSignPdf: () => signPdf(context, scan),
       onPrintPdf: () => printPdf(context, scan),
+      scan: scan,
+      onOcr: () async {
+        await context.read<OcrProvider>().startManualOcr(scan.id);
+      },
     );
   }
 }
