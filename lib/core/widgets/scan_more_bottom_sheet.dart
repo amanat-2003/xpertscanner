@@ -1,6 +1,9 @@
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import 'package:provider/provider.dart';
+import '../../features/library/models/scan_model.dart';
+import '../../features/library/providers/ocr_provider.dart';
 import 'bouncy_tap.dart';
 import 'drag_handle.dart';
 import 'glass_container.dart';
@@ -20,6 +23,8 @@ class ScanMoreBottomSheet extends StatelessWidget {
   final VoidCallback onSignPdf;
   final VoidCallback onPrintPdf;
   final bool hasPassword;
+  final ScanModel scan;
+  final VoidCallback onOcr;
   final ScrollController? scrollController;
 
   const ScanMoreBottomSheet({
@@ -36,6 +41,8 @@ class ScanMoreBottomSheet extends StatelessWidget {
     required this.onSignPdf,
     required this.onPrintPdf,
     required this.hasPassword,
+    required this.scan,
+    required this.onOcr,
     this.scrollController,
   });
 
@@ -53,6 +60,8 @@ class ScanMoreBottomSheet extends StatelessWidget {
     required VoidCallback onSignPdf,
     required VoidCallback onPrintPdf,
     required bool hasPassword,
+    required ScanModel scan,
+    required VoidCallback onOcr,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -78,6 +87,8 @@ class ScanMoreBottomSheet extends StatelessWidget {
             onSignPdf: onSignPdf,
             onPrintPdf: onPrintPdf,
             hasPassword: hasPassword,
+            scan: scan,
+            onOcr: onOcr,
             scrollController: controller,
           ),
         ),
@@ -93,6 +104,31 @@ class ScanMoreBottomSheet extends StatelessWidget {
         shrinkWrap: true,
         children: [
           const DragHandle(),
+          
+          Consumer<OcrProvider>(
+            builder: (context, ocr, _) {
+              final isProcessingThis = ocr.processingScanId == scan.id;
+              final effectiveLastOcrAt = ocr.getEffectiveLastOcrAt(scan);
+
+              String buttonText;
+              if (isProcessingThis) {
+                buttonText = 'Extracting... ${ocr.currentProgress}/${ocr.totalPages}';
+              } else if (effectiveLastOcrAt == null) {
+                buttonText = 'Waiting in queue...';
+              } else {
+                buttonText = 'OCR Again';
+              }
+              
+              return _tile(
+                LucideIcons.fileText, 
+                buttonText, 
+                (isProcessingThis || effectiveLastOcrAt == null) ? null : onOcr, 
+                context,
+                color: (isProcessingThis || effectiveLastOcrAt == null) ? AppColors.textHint : AppColors.primary,
+              );
+            },
+          ),
+          
           _tile(LucideIcons.share2, 'Share PDF', onSharePdf, context),
           _tile(LucideIcons.fileOutput, 'Export Document...', onExportDocument, context),
           _tile(

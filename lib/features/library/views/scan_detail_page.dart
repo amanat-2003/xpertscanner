@@ -17,7 +17,6 @@ import '../../../core/widgets/page_indicator.dart';
 import '../../../core/widgets/rename_dialog.dart';
 import '../models/scan_model.dart';
 import '../providers/library_provider.dart';
-import '../providers/ocr_provider.dart';
 
 /// Full-screen scan viewer — the Hero animation destination from [ScanCard].
 class ScanDetailPage extends StatefulWidget {
@@ -188,64 +187,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                     PageIndicator(count: pageCount, currentIndex: _currentPage),
                   ],
 
-                  // ── OCR Action bar ──
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                    child: Consumer<OcrProvider>(
-                      builder: (context, ocr, _) {
-                        final isProcessingThis = ocr.processingScanId == _currentScan.id;
-                        final lastOcrAt = _currentScan.lastOcrAt;
 
-                        String buttonText;
-                        if (isProcessingThis) {
-                          buttonText = 'Extracting... ${ocr.currentProgress}/${ocr.totalPages}';
-                        } else if (lastOcrAt == null) {
-                          buttonText = 'Start OCR';
-                        } else {
-                          buttonText = 'OCR Again';
-                        }
-
-                        return BouncyTap(
-                          onTap: isProcessingThis
-                              ? () {} // Disabled while processing
-                              : () async {
-                                  await context.read<OcrProvider>().startManualOcr(_currentScan.id);
-                                },
-                          child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            decoration: BoxDecoration(
-                              color: isProcessingThis ? Colors.grey.withValues(alpha: 0.3) : accentColor.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: isProcessingThis ? Colors.transparent : accentColor.withValues(alpha: 0.3)),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                if (isProcessingThis)
-                                  const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  )
-                                else
-                                  Icon(LucideIcons.fileText, size: 18, color: accentColor),
-                                const SizedBox(width: 8),
-                                Text(
-                                  buttonText,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: isProcessingThis ? (isDark ? Colors.white70 : Colors.black54) : accentColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
 
                   // ── Action bar ──
                   Padding(

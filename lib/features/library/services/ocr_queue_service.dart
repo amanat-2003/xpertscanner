@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
@@ -7,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/file_utils.dart';
 import '../models/scan_model.dart';
 import '../providers/ocr_provider.dart';
+import '../../../core/logger/app_logger.dart';
 
 class OcrQueueService {
   OcrQueueService._();
@@ -23,6 +23,7 @@ class OcrQueueService {
   Future<void> processNext() async {
     if (_isProcessing) return;
     _isProcessing = true;
+    logger.logBlue('OCR Queue: processNext started');
 
     try {
       while (true) {
@@ -36,6 +37,7 @@ class OcrQueueService {
             .limit(1);
 
         if (response.isEmpty) {
+          logger.logBlue('OCR Queue: Queue is empty, stopping.');
           break; // Queue is empty
         }
 
@@ -43,7 +45,7 @@ class OcrQueueService {
         await _processScan(scan);
       }
     } catch (e) {
-      debugPrint('Error in OCR queue: $e');
+      logger.logRed('OCR Queue: Error in OCR queue: $e');
     } finally {
       _isProcessing = false;
       _ocrProvider?.clearProcessing();
@@ -52,6 +54,7 @@ class OcrQueueService {
 
   Future<void> _processScan(ScanModel scan) async {
     final totalPages = scan.pageNamesInOrder.length;
+    logger.logYellow('OCR Queue: Processing scan ${scan.id} with $totalPages pages');
     _ocrProvider?.setProcessing(scan.id, 0, totalPages);
 
     // Atomicity Rule: Since scan was updated, nuke all old entries.
@@ -75,7 +78,7 @@ class OcrQueueService {
           final recognizedText = await textRecognizer.processImage(inputImage);
           extractedText = recognizedText.text;
         } catch (e) {
-          debugPrint('Error recognizing text for $imageName: $e');
+          logger.logRed('OCR Queue: Error recognizing text for $imageName: $e');
         }
       }
 
@@ -99,5 +102,10 @@ class OcrQueueService {
         .from(AppConstants.scansTable)
         .update({'last_ocr_at': now})
         .eq('id', scan.id);
+        
+    logger.logGreen('OCR Queue: Completed scan ${scan.id}');
+
+    // Update local state so UI instantly switches to 'OCR Again'
+    _ocrProvider?.setCompleted(scan.id, now);
   }
 }
