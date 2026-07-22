@@ -5,6 +5,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/file_utils.dart';
 import '../models/scan_model.dart';
 import '../repository/library_repository.dart';
+import '../services/ocr_queue_service.dart';
 import '../../backup/utils/sync_helper.dart';
 
 /// Manages the list of user scans for the Library tab.
@@ -97,6 +98,7 @@ class LibraryProvider extends ChangeNotifier {
       _sortScans();
       _triggerAutoUploads([scan]);
       notifyListeners();
+      OcrQueueService.instance.processNext();
     } catch (e) {
       _error = e.toString();
       notifyListeners();
@@ -172,6 +174,7 @@ class LibraryProvider extends ChangeNotifier {
       _triggerAutoUploads([scan]);
       notifyListeners();
     }
+    OcrQueueService.instance.processNext();
   }
 
   /// Reflect a mid-session scan change (e.g. page delete) in the in-memory

@@ -278,6 +278,7 @@ class _EditScanPageState extends State<EditScanPage> {
           scanGdBackupId: widget.initialScan.scanGdBackupId,
           lastBackedUpAt: widget.initialScan.lastBackedUpAt,
           scanContentUpdatedAt: contentChanged ? DateTime.now() : widget.initialScan.scanContentUpdatedAt,
+          lastOcrAt: contentChanged ? null : widget.initialScan.lastOcrAt,
           thumbnailGdBackupId: thumbnailGdBackupId,
           createdAt: widget.initialScan.createdAt,
           updatedAt: DateTime.now(),

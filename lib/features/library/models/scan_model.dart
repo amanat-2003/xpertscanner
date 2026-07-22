@@ -18,6 +18,7 @@ class ScanModel {
   final DateTime? lastBackedUpAt;
   final DateTime? scanContentUpdatedAt;
   final String? thumbnailGdBackupId;
+  final DateTime? lastOcrAt;
 
   const ScanModel({
     required this.id,
@@ -35,6 +36,7 @@ class ScanModel {
     this.lastBackedUpAt,
     this.scanContentUpdatedAt,
     this.thumbnailGdBackupId,
+    this.lastOcrAt,
   });
 
   factory ScanModel.fromJson(Map<String, dynamic> json) {
@@ -58,6 +60,9 @@ class ScanModel {
           ? DateTime.parse(json['scan_content_updated_at'] as String).toUtc() 
           : null,
       thumbnailGdBackupId: json['thumbnail_gd_backup_id'] as String?,
+      lastOcrAt: json['last_ocr_at'] != null 
+          ? DateTime.parse(json['last_ocr_at'] as String).toUtc() 
+          : null,
     );
   }
 
@@ -76,6 +81,7 @@ class ScanModel {
       'last_backed_up_at': lastBackedUpAt?.toIso8601String(),
       'scan_content_updated_at': scanContentUpdatedAt?.toIso8601String(),
       'thumbnail_gd_backup_id': thumbnailGdBackupId,
+      'last_ocr_at': lastOcrAt?.toIso8601String(),
     };
   }
 
@@ -97,6 +103,8 @@ class ScanModel {
     DateTime? lastBackedUpAt,
     DateTime? scanContentUpdatedAt,
     String? thumbnailGdBackupId,
+    DateTime? lastOcrAt,
+    bool clearLastOcrAt = false,
   }) {
     return ScanModel(
       id: id,
@@ -114,6 +122,7 @@ class ScanModel {
       lastBackedUpAt: lastBackedUpAt ?? this.lastBackedUpAt,
       scanContentUpdatedAt: scanContentUpdatedAt ?? this.scanContentUpdatedAt,
       thumbnailGdBackupId: thumbnailGdBackupId ?? this.thumbnailGdBackupId,
+      lastOcrAt: clearLastOcrAt ? null : (lastOcrAt ?? this.lastOcrAt),
     );
   }
 }
