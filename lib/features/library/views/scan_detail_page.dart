@@ -200,6 +200,9 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                                             '$_scanDirPath/${_currentScan.pageNamesInOrder[i]}',
                                         isDark: isDark,
                                         resetNotifier: _resetZoomNotifier,
+                                        onSingleTap: () {
+                                          if (!_isZoomed) _setZoomed(true);
+                                        },
                                         onZoomChanged: (zoomed) => _setZoomed(zoomed),
                                       ),
                                       Positioned(
@@ -393,12 +396,14 @@ class _ZoomableImage extends StatefulWidget {
   final String imagePath;
   final bool isDark;
   final ValueNotifier<int> resetNotifier;
+  final VoidCallback? onSingleTap;
   final ValueChanged<bool> onZoomChanged;
 
   const _ZoomableImage({
     required this.imagePath,
     required this.isDark,
     required this.resetNotifier,
+    this.onSingleTap,
     required this.onZoomChanged,
   });
 
@@ -460,25 +465,28 @@ class _ZoomableImageState extends State<_ZoomableImage>
   @override
   Widget build(BuildContext context) {
     final file = File(widget.imagePath);
-    return InteractiveViewer(
-      transformationController: _controller,
-      minScale: 1.0,
-      maxScale: 4.0,
-      onInteractionUpdate: (_) =>
-          widget.onZoomChanged(_controller.value.getMaxScaleOnAxis() > 1.01),
-      onInteractionEnd: (_) =>
-          widget.onZoomChanged(_controller.value.getMaxScaleOnAxis() > 1.01),
-      child: file.existsSync()
-          ? Center(child: Image.file(file, fit: BoxFit.contain))
-          : Center(
-              child: Icon(
-                LucideIcons.imageOff,
-                size: 64,
-                color: widget.isDark
-                    ? AppColors.darkTextHint
-                    : AppColors.textHint,
+    return GestureDetector(
+      onTap: widget.onSingleTap,
+      child: InteractiveViewer(
+        transformationController: _controller,
+        minScale: 1.0,
+        maxScale: 4.0,
+        onInteractionUpdate: (_) =>
+            widget.onZoomChanged(_controller.value.getMaxScaleOnAxis() > 1.01),
+        onInteractionEnd: (_) =>
+            widget.onZoomChanged(_controller.value.getMaxScaleOnAxis() > 1.01),
+        child: file.existsSync()
+            ? Center(child: Image.file(file, fit: BoxFit.contain))
+            : Center(
+                child: Icon(
+                  LucideIcons.imageOff,
+                  size: 64,
+                  color: widget.isDark
+                      ? AppColors.darkTextHint
+                      : AppColors.textHint,
+                ),
               ),
-            ),
+      ),
     );
   }
 }
