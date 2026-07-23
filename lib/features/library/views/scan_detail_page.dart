@@ -35,6 +35,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
   int _currentPage = 0;
   bool _isZoomed = false;
   String? _scanDirPath;
+  final ValueNotifier<int> _resetZoomNotifier = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -46,6 +47,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
 
   @override
   void dispose() {
+    _resetZoomNotifier.dispose();
     _pageController.dispose();
     super.dispose();
   }
@@ -83,12 +85,17 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
       backgroundColor: bgColor,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(kToolbarHeight),
-        child: ClipRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: Container(
-              // Semi-transparent tint so the blur scrim stays readable
-              // over any page background (white or black scanned pages).
+        child: IgnorePointer(
+          ignoring: _isZoomed,
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 200),
+            opacity: _isZoomed ? 0.0 : 1.0,
+            child: ClipRect(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: Container(
+                  // Semi-transparent tint so the blur scrim stays readable
+                  // over any page background (white or black scanned pages).
               color: (isDark ? AppColors.darkSurface : AppColors.surface)
                   .withValues(alpha: 0.6),
               child: AppBar(
@@ -139,9 +146,11 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
         top: false,
         child: _scanDirPath == null
             ? const Center(child: CircularProgressIndicator())
-            : Column(
+            : Stack(
                 children: [
-                  // ── Page viewer ──
+                  Column(
+                    children: [
+                      // ── Page viewer ──
                   Expanded(
                     child: Hero(
                       tag: 'scan-card-${_currentScan.id}',
@@ -169,17 +178,28 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                                 borderRadius: BorderRadius.circular(16),
                                 child: Stack(
                                   children: [
-                                    _ZoomableImage(
-                                      imagePath:
-                                          '$_scanDirPath/${_currentScan.pageNamesInOrder[i]}',
-                                      isDark: isDark,
-                                      onZoomChanged: (zoomed) =>
-                                          setState(() => _isZoomed = zoomed),
-                                    ),
-                                    Positioned(
-                                      bottom: 12,
-                                      right: 12,
-                                      child: BouncyTap(
+                                      _ZoomableImage(
+                                        imagePath:
+                                            '$_scanDirPath/${_currentScan.pageNamesInOrder[i]}',
+                                        isDark: isDark,
+                                        resetNotifier: _resetZoomNotifier,
+                                        onZoomInteractionStart: (pointers) {
+                                          if (pointers >= 2 && !_isZoomed) {
+                                            setState(() => _isZoomed = true);
+                                          }
+                                        },
+                                        onZoomChanged: (zoomed) =>
+                                            setState(() => _isZoomed = zoomed),
+                                      ),
+                                      Positioned(
+                                        bottom: 12,
+                                        right: 12,
+                                        child: IgnorePointer(
+                                          ignoring: _isZoomed,
+                                          child: AnimatedOpacity(
+                                            duration: const Duration(milliseconds: 200),
+                                            opacity: _isZoomed ? 0.0 : 1.0,
+                                            child: BouncyTap(
                                         onTap: () => _showOcrText(
                                           context,
                                           _currentScan.id,
@@ -206,6 +226,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                                             LucideIcons.text,
                                             size: 20,
                                             color: accentColor,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -220,65 +241,115 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                     ),
                   ),
 
-                  // ── Page indicator ──
-                  if (pageCount > 1) ...[
-                    const SizedBox(height: 8),
-                    PageIndicator(count: pageCount, currentIndex: _currentPage),
-                  ],
-
-
-
-                  // ── Action bar ──
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _SharePdfButton(
-                            scan: _currentScan,
-                            accentColor: accentColor,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: BouncyTap(
-                            onTap: () => ScanActions.saveImagesToGallery(
-                              context,
-                              _currentScan,
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              decoration: BoxDecoration(
-                                color: accentColor,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    LucideIcons.download,
-                                    size: 18,
-                                    color: Colors.white,
-                                  ),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    'Save Images',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
+                  // ── Action bar & Page Indicator ──
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeInOut,
+                    child: _isZoomed
+                        ? const SizedBox(width: double.infinity, height: 0)
+                        : Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (pageCount > 1) ...[
+                                const SizedBox(height: 8),
+                                PageIndicator(
+                                    count: pageCount,
+                                    currentIndex: _currentPage),
+                              ],
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: _SharePdfButton(
+                                        scan: _currentScan,
+                                        accentColor: accentColor,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: BouncyTap(
+                                        onTap: () => ScanActions.saveImagesToGallery(
+                                          context,
+                                          _currentScan,
+                                        ),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              vertical: 14),
+                                          decoration: BoxDecoration(
+                                            color: accentColor,
+                                            borderRadius: BorderRadius.circular(14),
+                                          ),
+                                          child: const Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Icon(
+                                                LucideIcons.download,
+                                                size: 18,
+                                                color: Colors.white,
+                                              ),
+                                              SizedBox(width: 8),
+                                              Text(
+                                                'Save Images',
+                                                style: TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: Colors.white,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
+                            ],
                           ),
-                        ),
-                      ],
-                    ),
                   ),
                 ],
               ),
+              
+              // ── Top Right Reset Zoom Button ──
+              Positioned(
+                top: MediaQuery.of(context).padding.top + 16,
+                right: 16,
+                child: IgnorePointer(
+                  ignoring: !_isZoomed,
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 200),
+                    opacity: _isZoomed ? 1.0 : 0.0,
+                    child: BouncyTap(
+                      onTap: () {
+                        _resetZoomNotifier.value++;
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: (isDark ? AppColors.darkSurface : AppColors.surface)
+                              .withValues(alpha: 0.8),
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.2),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          LucideIcons.minimize,
+                          size: 24,
+                          color: accentColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
       ),
     );
   }
@@ -308,11 +379,15 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
 class _ZoomableImage extends StatefulWidget {
   final String imagePath;
   final bool isDark;
+  final ValueNotifier<int> resetNotifier;
+  final ValueChanged<int> onZoomInteractionStart;
   final ValueChanged<bool> onZoomChanged;
 
   const _ZoomableImage({
     required this.imagePath,
     required this.isDark,
+    required this.resetNotifier,
+    required this.onZoomInteractionStart,
     required this.onZoomChanged,
   });
 
@@ -320,13 +395,55 @@ class _ZoomableImage extends StatefulWidget {
   State<_ZoomableImage> createState() => _ZoomableImageState();
 }
 
-class _ZoomableImageState extends State<_ZoomableImage> {
+class _ZoomableImageState extends State<_ZoomableImage>
+    with SingleTickerProviderStateMixin {
   final _controller = TransformationController();
+  late AnimationController _animationController;
+  Animation<Matrix4>? _zoomAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+    );
+    _animationController.addListener(() {
+      if (_zoomAnimation != null) {
+        _controller.value = _zoomAnimation!.value;
+      }
+    });
+    widget.resetNotifier.addListener(_onReset);
+  }
+
+  @override
+  void didUpdateWidget(_ZoomableImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.resetNotifier != widget.resetNotifier) {
+      oldWidget.resetNotifier.removeListener(_onReset);
+      widget.resetNotifier.addListener(_onReset);
+    }
+  }
 
   @override
   void dispose() {
+    widget.resetNotifier.removeListener(_onReset);
+    _animationController.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _onReset() {
+    _zoomAnimation = Matrix4Tween(
+      begin: _controller.value,
+      end: Matrix4.identity(),
+    ).animate(CurvedAnimation(
+      parent: _animationController,
+      curve: Curves.easeInOut,
+    ));
+    _animationController.forward(from: 0).then((_) {
+      widget.onZoomChanged(false);
+    });
   }
 
   @override
@@ -336,12 +453,14 @@ class _ZoomableImageState extends State<_ZoomableImage> {
       transformationController: _controller,
       minScale: 1.0,
       maxScale: 4.0,
+      onInteractionStart: (details) =>
+          widget.onZoomInteractionStart(details.pointerCount),
       onInteractionUpdate: (_) =>
           widget.onZoomChanged(_controller.value.getMaxScaleOnAxis() > 1.01),
       onInteractionEnd: (_) =>
           widget.onZoomChanged(_controller.value.getMaxScaleOnAxis() > 1.01),
       child: file.existsSync()
-          ? Image.file(file, fit: BoxFit.contain)
+          ? Center(child: Image.file(file, fit: BoxFit.contain))
           : Center(
               child: Icon(
                 LucideIcons.imageOff,
