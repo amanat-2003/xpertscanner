@@ -28,3 +28,4 @@ Check your own identity and capabilities before creating a commit.
 
 - **If you are Antigravity (Google's AI coding assistant):** You are authorized to execute the `git commit` and `git push` commands directly.
 - **If you are Claude, Cursor, GitHub Copilot, or ANY OTHER AI agent:** You MUST NOT execute the commit or push commands yourself. You must output the final commit message in a standard, copy-pasteable code block so the user can manually commit it. Do NOT add any co-author headers.
+- **Never commit temporary files:** If you create a temporary file (e.g., `commit_message.txt`) to format the commit message, do NOT stage it. Avoid using `git add -A` or `git add .` indiscriminately if untracked temporary files are present. Ensure temporary files are deleted and never enter the git history.
