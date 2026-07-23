@@ -294,125 +294,15 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.2), // Light barrier
-      builder: (context) {
-        return BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: DraggableScrollableSheet(
-            initialChildSize: 0.5,
-            minChildSize: 0.3,
-            maxChildSize: 0.9,
-            builder: (context, scrollController) {
-              return Container(
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkSurface : AppColors.surface,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(24),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.2),
-                      blurRadius: 20,
-                    ),
-                  ],
-                ),
-                child: FutureBuilder<String?>(
-                  future: context.read<LibraryProvider>().fetchOcrText(scanId, imageName),
-                  builder: (context, snapshot) {
-                    Widget content;
-                    String? textToCopy;
-                    
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      content = const Center(child: CircularProgressIndicator());
-                    } else if (snapshot.hasError) {
-                      content = Center(
-                        child: Text(
-                          'Error loading text.',
-                          style: context.textTheme.bodyLarge,
-                        ),
-                      );
-                    } else if (snapshot.data == null || snapshot.data!.trim().isEmpty) {
-                      content = Center(
-                        child: Text(
-                          'No text found for this page.',
-                          style: context.textTheme.bodyLarge,
-                        ),
-                      );
-                    } else {
-                      textToCopy = snapshot.data;
-                      content = SingleChildScrollView(
-                        controller: scrollController,
-                        padding: const EdgeInsets.only(
-                          left: 20,
-                          right: 20,
-                          bottom: 40,
-                        ),
-                        child: SelectableText(
-                          snapshot.data!,
-                          style: context.textTheme.bodyLarge?.copyWith(
-                            fontSize: 16,
-                            height: 1.6,
-                          ),
-                        ),
-                      );
-                    }
-
-                    return Column(
-                      children: [
-                        // Drag Handle & Copy Button Header
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: IconButton(
-                                  icon: const Icon(LucideIcons.x),
-                                  onPressed: () => Navigator.pop(context),
-                                  tooltip: 'Close',
-                                ),
-                              ),
-                              Container(
-                                width: 40,
-                                height: 4,
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? Colors.white.withValues(alpha: 0.2)
-                                      : Colors.black.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
-                              if (textToCopy != null)
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton.icon(
-                                    onPressed: () {
-                                      Clipboard.setData(ClipboardData(text: textToCopy!));
-                                      SnackbarUtils.showSuccess(context, 'Text copied to clipboard');
-                                    },
-                                    icon: const Icon(LucideIcons.copy, size: 18),
-                                    label: const Text('Copy All'),
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: isDark ? AppColors.accentBlue : AppColors.primary,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        Expanded(child: content),
-                      ],
-                    );
-                  },
-                ),
-              );
-            },
-          ),
-        );
-      },
+      builder: (context) => _OcrTextBottomSheet(
+        scanId: scanId,
+        imageName: imageName,
+        isDark: isDark,
+      ),
     );
   }
 }
+
 
 
 class _ZoomableImage extends StatefulWidget {
@@ -521,6 +411,141 @@ class _SharePdfButton extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _OcrTextBottomSheet extends StatefulWidget {
+  final String scanId;
+  final String imageName;
+  final bool isDark;
+
+  const _OcrTextBottomSheet({
+    required this.scanId,
+    required this.imageName,
+    required this.isDark,
+  });
+
+  @override
+  State<_OcrTextBottomSheet> createState() => _OcrTextBottomSheetState();
+}
+
+class _OcrTextBottomSheetState extends State<_OcrTextBottomSheet> {
+  late Future<String?> _textFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _textFuture = context.read<LibraryProvider>().fetchOcrText(widget.scanId, widget.imageName);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+      child: DraggableScrollableSheet(
+        initialChildSize: 0.5,
+        minChildSize: 0.3,
+        maxChildSize: 0.9,
+        builder: (context, scrollController) {
+          return Container(
+            decoration: BoxDecoration(
+              color: widget.isDark ? AppColors.darkSurface : AppColors.surface,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(24),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.2),
+                  blurRadius: 20,
+                ),
+              ],
+            ),
+            child: FutureBuilder<String?>(
+              future: _textFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                } else if (snapshot.hasError) {
+                  return Center(
+                    child: Text(
+                      'Error loading text.',
+                      style: context.textTheme.bodyLarge,
+                    ),
+                  );
+                } else if (snapshot.data == null || snapshot.data!.trim().isEmpty) {
+                  return Center(
+                    child: Text(
+                      'No text found for this page.',
+                      style: context.textTheme.bodyLarge,
+                    ),
+                  );
+                }
+
+                final textToCopy = snapshot.data!;
+
+                return ListView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.only(bottom: 40),
+                  children: [
+                    // Drag Handle & Copy Button Header
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: IconButton(
+                              icon: const Icon(LucideIcons.x),
+                              onPressed: () => Navigator.pop(context),
+                              tooltip: 'Close',
+                            ),
+                          ),
+                          Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: widget.isDark
+                                  ? Colors.white.withValues(alpha: 0.2)
+                                  : Colors.black.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              onPressed: () {
+                                Clipboard.setData(ClipboardData(text: textToCopy));
+                                SnackbarUtils.showSuccess(context, 'Text copied to clipboard');
+                              },
+                              icon: const Icon(LucideIcons.copy, size: 18),
+                              label: const Text('Copy All'),
+                              style: TextButton.styleFrom(
+                                foregroundColor: widget.isDark ? AppColors.accentBlue : AppColors.primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: SelectableText(
+                        textToCopy,
+                        style: context.textTheme.bodyLarge?.copyWith(
+                          fontSize: 16,
+                          height: 1.6,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          );
+        },
       ),
     );
   }
