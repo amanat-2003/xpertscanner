@@ -89,29 +89,11 @@ Here is the condensed, token-optimized version of your rules. It retains every s
 
 ## 6. Git & GitHub Operations
 
-**Identity (pinned).** `gh`: `amanat-2003`. Git: `Amanat Singh <amanatsinghnain@gmail.com>`. Verify with `gh auth status` + `git config user.email` before any push/commit/`gh` write. Mismatch → STOP. Never run `gh auth login`/`switch` or rewrite `git config`.
+When asked to perform any Git operations (such as committing or pushing), you MUST refer to and use the `git-commit-helper` skill. This skill is located in `.agents/skills/git-commit-helper/SKILL.md` (or the equivalent `.claude/` directory).
 
-**No AI co-author trailers.** Each agent injects trailers differently; prevent at source and rely on the hook as a safety net:
+This skill contains CRITICAL guidelines on:
+- Formatting the commit message structure (50-character subject, 72-character body).
+- Documenting the AI context (the "why" and "alternatives considered" discussed in the chat).
+- Agent-specific execution rules (e.g., Antigravity can commit directly, while other agents must provide copy-pasteable text to avoid inserting co-author headers).
 
-- **Cursor** — triggered by `CURSOR_AGENT=1`. Prefix every commit-producing command with `env -u CURSOR_AGENT` (covers `--amend`, `rebase --continue`, `cherry-pick`, `revert`):
-  ```bash
-  env -u CURSOR_AGENT git commit -m "..."
-  ```
-- **Claude Code** — this file's "no trailers" rule overrides Claude Code's default; no extra command needed.
-- **Other agents** — consult agent docs to find and suppress their injection mechanism.
-
-`.githooks/pre-push` blocks pushes containing trailers from any known AI agent email (Cursor, Claude Code, GitHub Copilot, Devin, Codeium, and others — see the hook's `TRAILER_REGEX`). One-time setup per clone: `git config core.hooksPath .githooks`. Don't rewrite pre-policy trailered commits on origin unless asked.
-
-## Agent skills
-
-### Issue tracker
-
-Issues are tracked in GitHub Issues. Skills use the `gh` CLI to read and write. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Labels follow the canonical five-role vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context layout: `.agents/CONTEXT.md` documents the domain model. Architectural decisions live in `docs/adr/`. See `docs/agents/domain.md`.
+Always review the `git-commit-helper` skill before generating commit messages or attempting to execute Git commands.
