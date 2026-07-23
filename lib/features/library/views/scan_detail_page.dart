@@ -34,8 +34,19 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
   late ScanModel _currentScan;
   int _currentPage = 0;
   bool _isZoomed = false;
+  int _pointerCount = 0;
   String? _scanDirPath;
   final ValueNotifier<int> _resetZoomNotifier = ValueNotifier<int>(0);
+
+  void _setZoomed(bool zoomed) {
+    if (_isZoomed == zoomed) return;
+    setState(() => _isZoomed = zoomed);
+    if (zoomed) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    } else {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    }
+  }
 
   @override
   void initState() {
@@ -47,6 +58,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
 
   @override
   void dispose() {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _resetZoomNotifier.dispose();
     _pageController.dispose();
     super.dispose();
@@ -160,17 +172,26 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                       // during the Hero flight animation.
                       child: Material(
                         type: MaterialType.transparency,
-                        child: PageView.builder(
-                          controller: _pageController,
-                          physics: _isZoomed
-                              ? const NeverScrollableScrollPhysics()
-                              : null,
-                          itemCount: pageCount,
-                          onPageChanged: (i) => setState(() {
-                            _currentPage = i;
-                            _isZoomed = false;
-                          }),
-                          itemBuilder: (_, i) {
+                        child: Listener(
+                          onPointerDown: (_) {
+                            _pointerCount++;
+                            if (_pointerCount >= 2 && !_isZoomed) {
+                              _setZoomed(true);
+                            }
+                          },
+                          onPointerUp: (_) => _pointerCount--,
+                          onPointerCancel: (_) => _pointerCount--,
+                          child: PageView.builder(
+                            controller: _pageController,
+                            physics: _isZoomed
+                                ? const NeverScrollableScrollPhysics()
+                                : null,
+                            itemCount: pageCount,
+                            onPageChanged: (i) {
+                              setState(() => _currentPage = i);
+                              _setZoomed(false);
+                            },
+                            itemBuilder: (_, i) {
                             return Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
@@ -185,13 +206,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                                             '$_scanDirPath/${_currentScan.pageNamesInOrder[i]}',
                                         isDark: isDark,
                                         resetNotifier: _resetZoomNotifier,
-                                        onZoomInteractionStart: (pointers) {
-                                          if (pointers >= 2 && !_isZoomed) {
-                                            setState(() => _isZoomed = true);
-                                          }
-                                        },
-                                        onZoomChanged: (zoomed) =>
-                                            setState(() => _isZoomed = zoomed),
+                                        onZoomChanged: (zoomed) => _setZoomed(zoomed),
                                       ),
                                       Positioned(
                                         bottom: 12,
@@ -243,6 +258,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                       ),
                     ),
                   ),
+                ),
 
                   // ── Action bar & Page Indicator ──
                   AnimatedSize(
@@ -383,14 +399,12 @@ class _ZoomableImage extends StatefulWidget {
   final String imagePath;
   final bool isDark;
   final ValueNotifier<int> resetNotifier;
-  final ValueChanged<int> onZoomInteractionStart;
   final ValueChanged<bool> onZoomChanged;
 
   const _ZoomableImage({
     required this.imagePath,
     required this.isDark,
     required this.resetNotifier,
-    required this.onZoomInteractionStart,
     required this.onZoomChanged,
   });
 
@@ -456,8 +470,6 @@ class _ZoomableImageState extends State<_ZoomableImage>
       transformationController: _controller,
       minScale: 1.0,
       maxScale: 4.0,
-      onInteractionStart: (details) =>
-          widget.onZoomInteractionStart(details.pointerCount),
       onInteractionUpdate: (_) =>
           widget.onZoomChanged(_controller.value.getMaxScaleOnAxis() > 1.01),
       onInteractionEnd: (_) =>
