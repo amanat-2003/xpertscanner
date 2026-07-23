@@ -141,6 +141,8 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
           ),
         ),
       ),
+    ),
+  ),
 
       body: SafeArea(
         top: false,
@@ -231,7 +233,8 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                                         ),
                                       ),
                                     ),
-                                  ],
+                                  ),
+                                ],
                                 ),
                               ),
                             );
