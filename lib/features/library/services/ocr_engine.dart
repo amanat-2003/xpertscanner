@@ -57,7 +57,7 @@ class OcrEngine {
       targetScript = TextRecognitionScript.korean;
     } else if (languageCode == 'hi' || languageCode == 'mr' || languageCode == 'ne') {
       // Common languages using Devanagari script
-      targetScript = TextRecognitionScript.devanagari;
+      targetScript = TextRecognitionScript.devanagiri;
     }
     
     // PASS 2: Accurate Scan if script is non-Latin
