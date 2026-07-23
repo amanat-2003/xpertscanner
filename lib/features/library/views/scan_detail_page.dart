@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -166,12 +167,50 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                               ),
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(16),
-                                child: _ZoomableImage(
-                                  imagePath:
-                                      '$_scanDirPath/${_currentScan.pageNamesInOrder[i]}',
-                                  isDark: isDark,
-                                  onZoomChanged: (zoomed) =>
-                                      setState(() => _isZoomed = zoomed),
+                                child: Stack(
+                                  children: [
+                                    _ZoomableImage(
+                                      imagePath:
+                                          '$_scanDirPath/${_currentScan.pageNamesInOrder[i]}',
+                                      isDark: isDark,
+                                      onZoomChanged: (zoomed) =>
+                                          setState(() => _isZoomed = zoomed),
+                                    ),
+                                    Positioned(
+                                      bottom: 12,
+                                      right: 12,
+                                      child: BouncyTap(
+                                        onTap: () => _showOcrText(
+                                          context,
+                                          _currentScan.id,
+                                          _currentScan.pageNamesInOrder[i],
+                                          isDark,
+                                        ),
+                                        child: Container(
+                                          padding: const EdgeInsets.all(10),
+                                          decoration: BoxDecoration(
+                                            color: (isDark
+                                                    ? AppColors.darkSurface
+                                                    : AppColors.surface)
+                                                .withValues(alpha: 0.8),
+                                            borderRadius: BorderRadius.circular(12),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withValues(alpha: 0.1),
+                                                blurRadius: 4,
+                                                offset: const Offset(0, 2),
+                                              ),
+                                            ],
+                                          ),
+                                          child: Icon(
+                                            LucideIcons.text,
+                                            size: 20,
+                                            color: accentColor,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             );
@@ -243,7 +282,138 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
       ),
     );
   }
+
+  void _showOcrText(
+    BuildContext context,
+    String scanId,
+    String imageName,
+    bool isDark,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: 0.2), // Light barrier
+      builder: (context) {
+        return BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: DraggableScrollableSheet(
+            initialChildSize: 0.5,
+            minChildSize: 0.3,
+            maxChildSize: 0.9,
+            builder: (context, scrollController) {
+              return Container(
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.darkSurface : AppColors.surface,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.2),
+                      blurRadius: 20,
+                    ),
+                  ],
+                ),
+                child: FutureBuilder<String?>(
+                  future: context.read<LibraryProvider>().fetchOcrText(scanId, imageName),
+                  builder: (context, snapshot) {
+                    Widget content;
+                    String? textToCopy;
+                    
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      content = const Center(child: CircularProgressIndicator());
+                    } else if (snapshot.hasError) {
+                      content = Center(
+                        child: Text(
+                          'Error loading text.',
+                          style: context.textTheme.bodyLarge,
+                        ),
+                      );
+                    } else if (snapshot.data == null || snapshot.data!.trim().isEmpty) {
+                      content = Center(
+                        child: Text(
+                          'No text found for this page.',
+                          style: context.textTheme.bodyLarge,
+                        ),
+                      );
+                    } else {
+                      textToCopy = snapshot.data;
+                      content = SingleChildScrollView(
+                        controller: scrollController,
+                        padding: const EdgeInsets.only(
+                          left: 20,
+                          right: 20,
+                          bottom: 40,
+                        ),
+                        child: SelectableText(
+                          snapshot.data!,
+                          style: context.textTheme.bodyLarge?.copyWith(
+                            fontSize: 16,
+                            height: 1.6,
+                          ),
+                        ),
+                      );
+                    }
+
+                    return Column(
+                      children: [
+                        // Drag Handle & Copy Button Header
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: IconButton(
+                                  icon: const Icon(LucideIcons.x),
+                                  onPressed: () => Navigator.pop(context),
+                                  tooltip: 'Close',
+                                ),
+                              ),
+                              Container(
+                                width: 40,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? Colors.white.withValues(alpha: 0.2)
+                                      : Colors.black.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                              if (textToCopy != null)
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed: () {
+                                      Clipboard.setData(ClipboardData(text: textToCopy!));
+                                      SnackbarUtils.showSuccess(context, 'Text copied to clipboard');
+                                    },
+                                    icon: const Icon(LucideIcons.copy, size: 18),
+                                    label: const Text('Copy All'),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: isDark ? AppColors.accentBlue : AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Expanded(child: content),
+                      ],
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
 }
+
 
 class _ZoomableImage extends StatefulWidget {
   final String imagePath;

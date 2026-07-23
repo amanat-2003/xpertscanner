@@ -128,4 +128,16 @@ class LibraryRepository {
         })
         .eq('id', scanId);
   }
+
+  /// Fetch OCR text for a specific page. Returns null if no text exists.
+  Future<String?> fetchOcrText(String scanId, String imageName) async {
+    final response = await _client
+        .from(AppConstants.scanPagesTable)
+        .select('ocr_text')
+        .eq('scan_id', scanId)
+        .eq('image_name', imageName)
+        .maybeSingle();
+        
+    return response?['ocr_text'] as String?;
+  }
 }

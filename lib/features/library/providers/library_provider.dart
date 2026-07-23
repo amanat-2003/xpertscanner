@@ -254,4 +254,15 @@ class LibraryProvider extends ChangeNotifier {
       return bDate.compareTo(aDate);
     });
   }
+
+  /// Fetch OCR text for a specific page.
+  Future<String?> fetchOcrText(String scanId, String imageName) async {
+    try {
+      return await _repo.fetchOcrText(scanId, imageName);
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+      return null;
+    }
+  }
 }
