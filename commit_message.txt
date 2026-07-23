@@ -1,0 +1,18 @@
+Add git-commit-helper skill and update guidelines
+
+Added a new `git-commit-helper` skill to both `.agents/` and `.claude/`
+directories to enforce consistent Git commit formatting across different
+AI coding assistants. Updated the `AI_GUIDELINES.md` to mandate the use
+of this skill whenever a Git operation is requested. Cleaned up several
+deleted obsolete skills.
+
+Design Decisions (from AI discussion):
+- Why this approach: To ensure all AI-generated commits follow the 50/72
+  rule and include AI context (the "why") which is critical for future
+  developers when reviewing hundreds of commits.
+- Alternatives considered: Relying only on a system prompt (rejected
+  because different agents like Claude/Cursor have different prompts and
+  need a unified skill file to avoid inserting unwanted co-author tags).
+- Execution Rules: The skill explicitly allows Antigravity to commit
+  directly, but restricts other agents to outputting copy-pasteable text
+  to prevent automatic co-author header injection.
