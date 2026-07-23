@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+
+import 'ocr_engine.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/file_utils.dart';
@@ -64,7 +65,6 @@ class OcrQueueService {
         .eq('scan_id', scan.id);
 
     final scanDir = await FileUtils.scanDirPath(scan.id);
-    final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
 
     int progress = 0;
     for (final imageName in scan.pageNamesInOrder) {
@@ -73,13 +73,7 @@ class OcrQueueService {
       
       String extractedText = '';
       if (await file.exists()) {
-        final inputImage = InputImage.fromFile(file);
-        try {
-          final recognizedText = await textRecognizer.processImage(inputImage);
-          extractedText = recognizedText.text;
-        } catch (e) {
-          logger.logRed('OCR Queue: Error recognizing text for $imageName: $e');
-        }
+        extractedText = await OcrEngine.instance.processImage(file);
       }
 
       await Supabase.instance.client
@@ -93,8 +87,6 @@ class OcrQueueService {
       progress++;
       _ocrProvider?.setProcessing(scan.id, progress, totalPages);
     }
-
-    textRecognizer.close();
 
     // Mark as done
     final now = DateTime.now().toUtc().toIso8601String();
