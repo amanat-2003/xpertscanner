@@ -41,11 +41,6 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
   void _setZoomed(bool zoomed) {
     if (_isZoomed == zoomed) return;
     setState(() => _isZoomed = zoomed);
-    if (zoomed) {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    } else {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    }
   }
 
   @override
@@ -58,7 +53,6 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
 
   @override
   void dispose() {
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _resetZoomNotifier.dispose();
     _pageController.dispose();
     super.dispose();
