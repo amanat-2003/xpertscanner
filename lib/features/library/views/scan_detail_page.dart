@@ -86,9 +86,17 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
     final accentColor = isDark ? AppColors.accentBlue : AppColors.primary;
     final pageCount = _currentScan.pageNamesInOrder.length;
 
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      backgroundColor: bgColor,
+    return PopScope(
+      canPop: !_isZoomed,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (_isZoomed) {
+          _resetZoomNotifier.value++;
+        }
+      },
+      child: Scaffold(
+        extendBodyBehindAppBar: true,
+        backgroundColor: bgColor,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(kToolbarHeight),
         child: IgnorePointer(
@@ -200,8 +208,12 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                                             '$_scanDirPath/${_currentScan.pageNamesInOrder[i]}',
                                         isDark: isDark,
                                         resetNotifier: _resetZoomNotifier,
-                                        onSingleTap: () {
-                                          if (!_isZoomed) _setZoomed(true);
+                                        onSingleTap: (isAtDefaultScale) {
+                                          if (!_isZoomed) {
+                                            _setZoomed(true);
+                                          } else if (isAtDefaultScale) {
+                                            _setZoomed(false);
+                                          }
                                         },
                                         onZoomChanged: (zoomed) => _setZoomed(zoomed),
                                       ),
@@ -366,6 +378,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
               ),
             ],
           ),
+        ),
       ),
     );
   }
@@ -396,7 +409,7 @@ class _ZoomableImage extends StatefulWidget {
   final String imagePath;
   final bool isDark;
   final ValueNotifier<int> resetNotifier;
-  final VoidCallback? onSingleTap;
+  final ValueChanged<bool>? onSingleTap;
   final ValueChanged<bool> onZoomChanged;
 
   const _ZoomableImage({
@@ -466,7 +479,7 @@ class _ZoomableImageState extends State<_ZoomableImage>
   Widget build(BuildContext context) {
     final file = File(widget.imagePath);
     return GestureDetector(
-      onTap: widget.onSingleTap,
+      onTap: () => widget.onSingleTap?.call(_controller.value.getMaxScaleOnAxis() <= 1.01),
       child: InteractiveViewer(
         transformationController: _controller,
         minScale: 1.0,
