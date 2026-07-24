@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
+import 'page_indicator/compact_bar_indicator.dart';
+import 'page_indicator/dot_row_indicator.dart';
+
+export 'page_indicator/compact_bar_indicator.dart';
+export 'page_indicator/dot_row_indicator.dart';
 
 /// Animated page indicator. Renders dots when they fit, falls back to a
 /// compact track + "n / total" label when the count would overflow the
@@ -9,6 +13,7 @@ import '../theme/app_colors.dart';
 class PageIndicator extends StatelessWidget {
   final int count;
   final int currentIndex;
+  final void Function(int index, bool isDragging)? onPageSelected;
 
   /// Compact mode kicks in when individual dots would not fit; tweak via the
   /// [maxDots] threshold (uses LayoutBuilder regardless to honor real width).
@@ -18,6 +23,7 @@ class PageIndicator extends StatelessWidget {
     super.key,
     required this.count,
     required this.currentIndex,
+    this.onPageSelected,
     this.maxDots = 20,
   });
 
@@ -36,89 +42,23 @@ class PageIndicator extends StatelessWidget {
             count * (inactiveDot + horizontalMargin * 2) +
                 (activeDot - inactiveDot);
 
-        final fits = count <= maxDots && dotsRequiredWidth <= constraints.maxWidth;
+        // Add 32px of extra padding for safe measure in DotRowIndicator layout
+        final fits = count <= maxDots && (dotsRequiredWidth + 32) <= constraints.maxWidth;
 
-        if (fits) return _DotRow(count: count, currentIndex: currentIndex);
-        return _CompactBar(count: count, currentIndex: currentIndex);
-      },
-    );
-  }
-}
-
-class _DotRow extends StatelessWidget {
-  final int count;
-  final int currentIndex;
-  const _DotRow({required this.count, required this.currentIndex});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final activeColor = isDark ? AppColors.accentBlue : AppColors.primary;
-    final inactiveColor = isDark ? AppColors.darkDivider : AppColors.divider;
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(count, (index) {
-        final isActive = index == currentIndex;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          width: isActive ? 24 : 8,
-          height: 8,
-          decoration: BoxDecoration(
-            color: isActive ? activeColor : inactiveColor,
-            borderRadius: BorderRadius.circular(4),
-          ),
+        if (fits) {
+          return DotRowIndicator(
+            count: count, 
+            currentIndex: currentIndex,
+            onPageSelected: onPageSelected,
+          );
+        }
+        
+        return CompactBarIndicator(
+          count: count, 
+          currentIndex: currentIndex,
+          onPageSelected: onPageSelected,
         );
-      }),
-    );
-  }
-}
-
-class _CompactBar extends StatelessWidget {
-  final int count;
-  final int currentIndex;
-  const _CompactBar({required this.count, required this.currentIndex});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final activeColor = isDark ? AppColors.accentBlue : AppColors.primary;
-    final trackColor = isDark ? AppColors.darkDivider : AppColors.divider;
-    final progress = count == 0 ? 0.0 : (currentIndex + 1) / count;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Row(
-        children: [
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: TweenAnimationBuilder<double>(
-                duration: const Duration(milliseconds: 250),
-                tween: Tween(begin: progress, end: progress),
-                builder: (_, value, _) => LinearProgressIndicator(
-                  value: value.clamp(0.0, 1.0),
-                  minHeight: 4,
-                  backgroundColor: trackColor,
-                  valueColor: AlwaysStoppedAnimation(activeColor),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            '${currentIndex + 1} / $count',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: isDark
-                  ? AppColors.darkTextSecondary
-                  : AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
+      },
     );
   }
 }

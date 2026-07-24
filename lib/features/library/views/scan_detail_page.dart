@@ -281,8 +281,20 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                               if (pageCount > 1) ...[
                                 const SizedBox(height: 8),
                                 PageIndicator(
-                                    count: pageCount,
-                                    currentIndex: _currentPage),
+                                  count: pageCount,
+                                  currentIndex: _currentPage,
+                                  onPageSelected: (index, isDragging) {
+                                    if (isDragging) {
+                                      _pageController.jumpToPage(index);
+                                    } else {
+                                      _pageController.animateToPage(
+                                        index,
+                                        duration: const Duration(milliseconds: 300),
+                                        curve: Curves.easeInOut,
+                                      );
+                                    }
+                                  },
+                                ),
                               ],
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
