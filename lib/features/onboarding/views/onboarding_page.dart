@@ -168,6 +168,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   PageIndicator(
                     count: totalPages,
                     currentIndex: provider.currentPage,
+                    onPageSelected: (index, isDragging) {
+                      _pageController.animateToPage(
+                        index,
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeInOut,
+                      );
+                    },
                   ),
                   const SizedBox(height: 24),
 
