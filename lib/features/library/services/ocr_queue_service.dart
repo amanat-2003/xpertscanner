@@ -22,6 +22,12 @@ class OcrQueueService {
   /// Triggers the background queue to start processing if it isn't already.
   Future<void> processNext() async {
     if (_isProcessing) return;
+    
+    // Do not process if the user is not authenticated
+    if (Supabase.instance.client.auth.currentSession == null) {
+      return;
+    }
+
     _isProcessing = true;
     logger.logBlue('OCR Queue: processNext started');
 
