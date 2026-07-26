@@ -104,10 +104,15 @@ class DriveSyncHelper {
       
       // Create a stream that intercepts bytes read to calculate progress
       int bytesSent = 0;
+      double lastReportedProgress = 0.0;
       final stream = file.openRead().map((chunk) {
         bytesSent += chunk.length;
         if (totalBytes > 0) {
-          onProgress(bytesSent / totalBytes);
+          final progress = bytesSent / totalBytes;
+          if (progress - lastReportedProgress >= 0.05 || progress >= 1.0) {
+            lastReportedProgress = progress;
+            onProgress(progress);
+          }
         }
         return chunk;
       });
@@ -189,6 +194,7 @@ class DriveSyncHelper {
       ) as drive.Media;
 
       int bytesReceived = 0;
+      double lastReportedProgress = 0.0;
       final saveFile = File(savePath);
       final sink = saveFile.openWrite();
 
@@ -196,7 +202,11 @@ class DriveSyncHelper {
         sink.add(chunk);
         bytesReceived += chunk.length;
         if (totalBytes > 0) {
-          onProgress(bytesReceived / totalBytes);
+          final progress = bytesReceived / totalBytes;
+          if (progress - lastReportedProgress >= 0.05 || progress >= 1.0) {
+            lastReportedProgress = progress;
+            onProgress(progress);
+          }
         }
       }
 
