@@ -28,7 +28,7 @@ class OcrProvider extends ChangeNotifier {
 
   OcrProvider() {
     OcrQueueService.instance.init(this);
-    OcrQueueService.instance.processNext();
+    // OcrQueueService.instance.processNext(); // Temporarily disabled for hypothesis testing
   }
 
   void setProcessing(String scanId, int progress, int total) {

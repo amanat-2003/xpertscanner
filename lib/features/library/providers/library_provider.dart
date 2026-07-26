@@ -229,7 +229,11 @@ class LibraryProvider extends ChangeNotifier {
     for (final scan in scansToUpload) {
       if (scan.scanContentUpdatedAt != null) {
         if (scan.lastBackedUpAt == null || scan.scanContentUpdatedAt!.isAfter(scan.lastBackedUpAt!)) {
-          await SyncHelper.autoStartUpload(scan);
+          final scanDir = await FileUtils.scanDirPath(scan.id);
+          final dir = Directory(scanDir);
+          if (dir.existsSync() && dir.listSync().isNotEmpty) {
+            await SyncHelper.autoStartUpload(scan);
+          }
         }
       }
     }
@@ -240,7 +244,8 @@ class LibraryProvider extends ChangeNotifier {
     for (final scan in topScans) {
       if (scan.scanGdBackupId != null) {
         final scanDir = await FileUtils.scanDirPath(scan.id);
-        if (!Directory(scanDir).existsSync()) {
+        final dir = Directory(scanDir);
+        if (!dir.existsSync() || dir.listSync().isEmpty) {
           await SyncHelper.autoStartDownload(scan);
         }
       }
