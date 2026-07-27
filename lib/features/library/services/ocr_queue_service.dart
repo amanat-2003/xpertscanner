@@ -32,22 +32,31 @@ class OcrQueueService {
     logger.logBlue('OCR Queue: processNext started');
 
     try {
-      while (true) {
-        // Fetch the next pending scan. Priority goes to most recently updated.
-        final response = await Supabase.instance.client
-            .from(AppConstants.scansTable)
-            .select()
-            .isFilter('last_ocr_at', null)
-            .order('scan_content_updated_at', ascending: false, nullsFirst: false)
-            .order('created_at', ascending: false)
-            .limit(1);
+      final response = await Supabase.instance.client
+          .from(AppConstants.scansTable)
+          .select()
+          .isFilter('last_ocr_at', null)
+          .order('scan_content_updated_at', ascending: false, nullsFirst: false)
+          .order('created_at', ascending: false);
 
-        if (response.isEmpty) {
-          logger.logBlue('OCR Queue: Queue is empty, stopping.');
-          break; // Queue is empty
+      if (response.isEmpty) {
+        logger.logBlue('OCR Queue: Queue is empty, stopping.');
+        return;
+      }
+
+      final scans = response.map((json) => ScanModel.fromJson(json)).toList();
+      for (final scan in scans) {
+        if (Supabase.instance.client.auth.currentSession == null) {
+          break;
         }
 
-        final scan = ScanModel.fromJson(response.first);
+        final scanDir = await FileUtils.scanDirPath(scan.id);
+        final dir = Directory(scanDir);
+        if (!dir.existsSync() || dir.listSync().isEmpty) {
+          logger.logYellow('OCR Queue: Skipping scan ${scan.id} as local files are not downloaded yet.');
+          continue;
+        }
+
         await _processScan(scan);
       }
     } catch (e) {
@@ -71,6 +80,7 @@ class OcrQueueService {
 
     final scanDir = await FileUtils.scanDirPath(scan.id);
     final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
+    final List<Map<String, dynamic>> pagesToInsert = [];
 
     int progress = 0;
     for (final imageName in scan.pageNamesInOrder) {
@@ -88,19 +98,24 @@ class OcrQueueService {
         }
       }
 
-      await Supabase.instance.client
-          .from(AppConstants.scanPagesTable)
-          .insert({
-            'scan_id': scan.id,
-            'image_name': imageName,
-            'ocr_text': extractedText,
-          });
+      pagesToInsert.add({
+        'scan_id': scan.id,
+        'image_name': imageName,
+        'ocr_text': extractedText,
+      });
 
       progress++;
       _ocrProvider?.setProcessing(scan.id, progress, totalPages);
+      await Future.delayed(const Duration(milliseconds: 50));
     }
 
     textRecognizer.close();
+
+    if (pagesToInsert.isNotEmpty) {
+      await Supabase.instance.client
+          .from(AppConstants.scanPagesTable)
+          .insert(pagesToInsert);
+    }
 
     // Mark as done
     final now = DateTime.now().toUtc().toIso8601String();
