@@ -55,9 +55,7 @@ class OcrProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Manually starts OCR for a specific scan.
-  /// This artificially sets its scan_content_updated_at to now and clears last_ocr_at,
-  /// jumping it to the front of the queue.
+  /// Manually starts OCR for a specific scan by clearing last_ocr_at.
   Future<void> startManualOcr(String scanId) async {
     try {
       logger.logYellow('OcrProvider: Manually starting OCR for scan $scanId');
@@ -65,11 +63,9 @@ class OcrProvider extends ChangeNotifier {
       _localOcrTimestamps[scanId] = null; // Instantly marks as 'Waiting in queue'
       notifyListeners();
 
-      final now = DateTime.now().toUtc().toIso8601String();
       await Supabase.instance.client
           .from(AppConstants.scansTable)
           .update({
-            'scan_content_updated_at': now,
             'last_ocr_at': null,
           })
           .eq('id', scanId);
