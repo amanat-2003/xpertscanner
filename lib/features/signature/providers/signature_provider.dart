@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/signature_model.dart';
+import '../../../core/logger/app_logger.dart';
 
 class SignatureProvider extends ChangeNotifier {
   final SupabaseClient _supabase;
@@ -38,7 +39,7 @@ class SignatureProvider extends ChangeNotifier {
         _currentSignature = null;
       }
     } catch (e) {
-      debugPrint('Error fetching signature: $e');
+      logger.logRed('SignatureProvider: Error fetching signature: $e');
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -66,7 +67,7 @@ class SignatureProvider extends ChangeNotifier {
       _currentSignature = SignatureModel.fromJson(response);
       notifyListeners();
     } catch (e) {
-      debugPrint('Error upserting signature: $e');
+      logger.logRed('SignatureProvider: Error upserting signature: $e');
       rethrow;
     }
   }
