@@ -28,10 +28,15 @@ class LibraryProvider extends ChangeNotifier {
     }
   }
 
+  Map<String, List<ScanModel>>? _groupedScansCache;
+  void _invalidateGroupCache() {
+    _groupedScansCache = null;
+  }
+
   Future<void> _updateLocalScanIdsCache() async {
     try {
       final fsDir = await FileUtils.fileSystemDir;
-      if (!fsDir.existsSync()) return;
+      if (!await fsDir.exists()) return;
       final entities = await fsDir.list().toList();
       final newLocalIds = <String>{};
       for (final entity in entities) {
@@ -77,6 +82,7 @@ class LibraryProvider extends ChangeNotifier {
       final fetched = await _repo.fetchScans(limit: _pageSize);
       _scans = fetched;
       _hasMoreScans = fetched.length == _pageSize;
+      _invalidateGroupCache();
       await _updateLocalScanIdsCache();
       _triggerAutoUploads(fetched);
       _triggerAutoDownloads();
@@ -102,6 +108,7 @@ class LibraryProvider extends ChangeNotifier {
       
       _scans.addAll(fetched);
       _hasMoreScans = fetched.length == _pageSize;
+      _invalidateGroupCache();
       await _updateLocalScanIdsCache();
       _triggerAutoUploads(fetched);
     } catch (e) {
@@ -154,6 +161,7 @@ class LibraryProvider extends ChangeNotifier {
     final index = _scans.indexWhere((s) => s.id == scan.id);
     if (index != -1) {
       _scans[index] = _scans[index].copyWith(scanName: newName);
+      _invalidateGroupCache();
       notifyListeners();
     }
   }
@@ -189,6 +197,7 @@ class LibraryProvider extends ChangeNotifier {
         createdAt: scan.createdAt,
         updatedAt: DateTime.now(),
       );
+      _invalidateGroupCache();
       notifyListeners();
     }
   }
@@ -198,6 +207,7 @@ class LibraryProvider extends ChangeNotifier {
     await _repo.deleteScan(scan);
     _scans.removeWhere((s) => s.id == scan.id);
     _localScanIds.remove(scan.id);
+    _invalidateGroupCache();
     notifyListeners();
   }
 
@@ -228,6 +238,10 @@ class LibraryProvider extends ChangeNotifier {
   /// Scans grouped by date label (newest-relative, then calendar).
   /// Pure computed property — no side effects.
   Map<String, List<ScanModel>> get groupedScans {
+    if (_groupedScansCache != null) {
+      return _groupedScansCache!;
+    }
+
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
@@ -259,6 +273,7 @@ class LibraryProvider extends ChangeNotifier {
       result.putIfAbsent(label, () => []).add(scan);
     }
 
+    _groupedScansCache = result;
     return result;
   }
 
@@ -291,6 +306,7 @@ class LibraryProvider extends ChangeNotifier {
       final bDate = b.scanContentUpdatedAt ?? b.createdAt;
       return bDate.compareTo(aDate);
     });
+    _invalidateGroupCache();
   }
 
   /// Fetch OCR text for a specific page.
