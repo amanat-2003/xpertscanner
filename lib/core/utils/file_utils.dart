@@ -9,6 +9,10 @@ class FileUtils {
 
   /// Root application documents directory (cached after first call).
   static Directory? _appDocDir;
+  static Directory? _fileSystemDir;
+  static Directory? _tempScannedImagesDir;
+  static Directory? _remoteThumbnailsCacheDir;
+  static Directory? _pickedSignaturesDir;
 
   static Future<Directory> get appDocDir async {
     _appDocDir ??= await getApplicationDocumentsDirectory();
@@ -21,13 +25,19 @@ class FileUtils {
   @visibleForTesting
   static void debugResetAppDocDir() {
     _appDocDir = null;
+    _fileSystemDir = null;
+    _tempScannedImagesDir = null;
+    _remoteThumbnailsCacheDir = null;
+    _pickedSignaturesDir = null;
   }
 
   /// Returns `applicationDocumentsDirectory/file_system/`.
   static Future<Directory> get fileSystemDir async {
+    if (_fileSystemDir != null) return _fileSystemDir!;
     final root = await appDocDir;
     final dir = Directory('${root.path}/${AppConstants.fileSystemDir}');
     if (!dir.existsSync()) await dir.create(recursive: true);
+    _fileSystemDir = dir;
     return dir;
   }
 
@@ -41,25 +51,31 @@ class FileUtils {
 
   /// Returns `applicationDocumentsDirectory/temporary_scanned_images/`.
   static Future<Directory> get tempScannedImagesDir async {
+    if (_tempScannedImagesDir != null) return _tempScannedImagesDir!;
     final root = await appDocDir;
     final dir = Directory('${root.path}/${AppConstants.tempScannedImagesDir}');
     if (!dir.existsSync()) await dir.create(recursive: true);
+    _tempScannedImagesDir = dir;
     return dir;
   }
 
   /// Returns `applicationDocumentsDirectory/remote_thumbnails_cache/`.
   static Future<Directory> get remoteThumbnailsCacheDir async {
+    if (_remoteThumbnailsCacheDir != null) return _remoteThumbnailsCacheDir!;
     final root = await appDocDir;
     final dir = Directory('${root.path}/${AppConstants.remoteThumbnailsCacheDir}');
     if (!dir.existsSync()) await dir.create(recursive: true);
+    _remoteThumbnailsCacheDir = dir;
     return dir;
   }
 
   /// Returns `applicationDocumentsDirectory/picked_signatures/`.
   static Future<Directory> get pickedSignaturesDir async {
+    if (_pickedSignaturesDir != null) return _pickedSignaturesDir!;
     final root = await appDocDir;
     final dir = Directory('${root.path}/${AppConstants.pickedSignaturesDir}');
     if (!dir.existsSync()) await dir.create(recursive: true);
+    _pickedSignaturesDir = dir;
     return dir;
   }
 

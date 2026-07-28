@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:async';
 
 import 'package:lucide_icons/lucide_icons.dart';
@@ -6,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/utils/file_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/bouncy_tap.dart';
 import '../../../../core/widgets/scan_thumbnail_v2.dart';
@@ -15,6 +13,7 @@ import '../../../backup/utils/sync_helper.dart';
 import '../../../backup/providers/sync_state_provider.dart';
 import '../../../finder/providers/finder_provider.dart';
 import '../../models/scan_model.dart';
+import '../../providers/library_provider.dart';
 
 enum ScanCardDisplayMode { card, list, gallery }
 
@@ -79,8 +78,7 @@ class _ScanCardState extends State<ScanCard> {
   }
 
   Future<void> _computeBaseSyncState() async {
-    final scanDir = await FileUtils.scanDirPath(widget.scan.id);
-    final exists = Directory(scanDir).existsSync();
+    final exists = context.read<LibraryProvider>().isScanLocal(widget.scan.id);
     
     SyncState state;
     if (!exists) {

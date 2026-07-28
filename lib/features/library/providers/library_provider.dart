@@ -17,6 +17,39 @@ class LibraryProvider extends ChangeNotifier {
   List<ScanModel> _scans = [];
   List<ScanModel> get scans => _scans;
 
+  final Set<String> _localScanIds = {};
+  bool isScanLocal(String scanId) => _localScanIds.contains(scanId);
+
+  void setScanLocal(String scanId, bool isLocal) {
+    if (isLocal) {
+      if (_localScanIds.add(scanId)) notifyListeners();
+    } else {
+      if (_localScanIds.remove(scanId)) notifyListeners();
+    }
+  }
+
+  Future<void> _updateLocalScanIdsCache() async {
+    try {
+      final fsDir = await FileUtils.fileSystemDir;
+      if (!fsDir.existsSync()) return;
+      final entities = await fsDir.list().toList();
+      final newLocalIds = <String>{};
+      for (final entity in entities) {
+        if (entity is Directory) {
+          final id = entity.uri.pathSegments.lastWhere((s) => s.isNotEmpty, orElse: () => '');
+          if (id.isNotEmpty) {
+            final contents = await entity.list().take(1).toList();
+            if (contents.isNotEmpty) {
+              newLocalIds.add(id);
+            }
+          }
+        }
+      }
+      _localScanIds.clear();
+      _localScanIds.addAll(newLocalIds);
+    } catch (_) {}
+  }
+
   /// The most recently saved/updated scan.
   ScanModel? get featuredScan => _scans.isNotEmpty ? _scans.first : null;
 
@@ -44,6 +77,7 @@ class LibraryProvider extends ChangeNotifier {
       final fetched = await _repo.fetchScans(limit: _pageSize);
       _scans = fetched;
       _hasMoreScans = fetched.length == _pageSize;
+      await _updateLocalScanIdsCache();
       _triggerAutoUploads(fetched);
       _triggerAutoDownloads();
     } catch (e) {
@@ -68,6 +102,7 @@ class LibraryProvider extends ChangeNotifier {
       
       _scans.addAll(fetched);
       _hasMoreScans = fetched.length == _pageSize;
+      await _updateLocalScanIdsCache();
       _triggerAutoUploads(fetched);
     } catch (e) {
       _error = e.toString();
@@ -95,6 +130,7 @@ class LibraryProvider extends ChangeNotifier {
     try {
       final scan = await _repo.insertScan(metadata);
       _scans.insert(0, scan);
+      _localScanIds.add(scan.id);
       _sortScans();
       _triggerAutoUploads([scan]);
       notifyListeners();
@@ -161,6 +197,7 @@ class LibraryProvider extends ChangeNotifier {
   Future<void> deleteScan(ScanModel scan) async {
     await _repo.deleteScan(scan);
     _scans.removeWhere((s) => s.id == scan.id);
+    _localScanIds.remove(scan.id);
     notifyListeners();
   }
 
@@ -229,9 +266,7 @@ class LibraryProvider extends ChangeNotifier {
     for (final scan in scansToUpload) {
       if (scan.scanContentUpdatedAt != null) {
         if (scan.lastBackedUpAt == null || scan.scanContentUpdatedAt!.isAfter(scan.lastBackedUpAt!)) {
-          final scanDir = await FileUtils.scanDirPath(scan.id);
-          final dir = Directory(scanDir);
-          if (dir.existsSync() && dir.listSync().isNotEmpty) {
+          if (isScanLocal(scan.id)) {
             await SyncHelper.autoStartUpload(scan);
           }
         }
@@ -243,9 +278,7 @@ class LibraryProvider extends ChangeNotifier {
     final topScans = _scans.take(AppConstants.autoDownloadLimit).toList();
     for (final scan in topScans) {
       if (scan.scanGdBackupId != null) {
-        final scanDir = await FileUtils.scanDirPath(scan.id);
-        final dir = Directory(scanDir);
-        if (!dir.existsSync() || dir.listSync().isEmpty) {
+        if (!isScanLocal(scan.id)) {
           await SyncHelper.autoStartDownload(scan);
         }
       }
