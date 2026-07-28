@@ -203,6 +203,7 @@ class SyncStateProvider extends ChangeNotifier {
               final newScan = existingScan.copyWith(
                 lastBackedUpAt: now,
               );
+              _libraryProvider!.setScanLocal(scanId, true);
               _libraryProvider!.syncScanInMemory(newScan);
             }
           }
