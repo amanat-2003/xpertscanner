@@ -36,7 +36,7 @@ class OfficeExportFlow {
     // and wipe any old exports before generating a new one to prevent orphaned files.
     final osTempDir = await getTemporaryDirectory();
     final tempDir = Directory('${osTempDir.path}/${AppConstants.officeExportTempDir}');
-    if (tempDir.existsSync()) {
+    if (await tempDir.exists()) {
       await tempDir.delete(recursive: true);
     }
     await tempDir.create(recursive: true);

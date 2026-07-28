@@ -167,7 +167,7 @@ class FileUtils {
   /// Delete all contents of [tempScannedImagesDir] (clears staging area).
   static Future<void> clearTempScannedImages() async {
     final dir = await tempScannedImagesDir;
-    if (dir.existsSync()) {
+    if (await dir.exists()) {
       await dir.delete(recursive: true);
       await dir.create(); // re-create empty directory
     }
@@ -177,7 +177,7 @@ class FileUtils {
   static Future<void> clearPdfDirectory(String scanId) async {
     final dirPath = await scanDirPath(scanId);
     final pdfDir = Directory('$dirPath/${AppConstants.pdfSubDir}');
-    if (pdfDir.existsSync()) {
+    if (await pdfDir.exists()) {
       await pdfDir.delete(recursive: true);
     }
   }
@@ -185,10 +185,10 @@ class FileUtils {
   /// List image files (jpeg) inside a directory, sorted by name.
   static Future<List<File>> listImages(String directoryPath) async {
     final dir = Directory(directoryPath);
-    if (!dir.existsSync()) return [];
+    if (!await dir.exists()) return [];
+    final entities = await dir.list(followLinks: false).toList();
     final files =
-        dir
-            .listSync()
+        entities
             .whereType<File>()
             .where(
               (f) =>
@@ -204,7 +204,8 @@ class FileUtils {
   /// List immediate sub-directories inside a directory.
   static Future<List<Directory>> listSubDirs(String directoryPath) async {
     final dir = Directory(directoryPath);
-    if (!dir.existsSync()) return [];
-    return dir.listSync().whereType<Directory>().toList();
+    if (!await dir.exists()) return [];
+    final entities = await dir.list(followLinks: false).toList();
+    return entities.whereType<Directory>().toList();
   }
 }

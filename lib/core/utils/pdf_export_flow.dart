@@ -171,8 +171,8 @@ class PdfExportFlow {
           password: scan.password!,
         );
         final oldFile = File(newPath);
-        if (oldFile.existsSync()) oldFile.deleteSync();
-        File(encryptedPath).renameSync(newPath);
+        if (await oldFile.exists()) await oldFile.delete();
+        await File(encryptedPath).rename(newPath);
       }
 
       if (!context.mounted) return null;
@@ -201,11 +201,11 @@ class PdfExportFlow {
     PdfPageSizeFormat newSizeFormat,
   ) async {
     final pdfDir = Directory('$scanDirPath/pdf');
-    if (pdfDir.existsSync()) {
-      for (var file in pdfDir.listSync()) {
+    if (await pdfDir.exists()) {
+      await for (var file in pdfDir.list(followLinks: false)) {
         if (file.path != newPath) {
           try {
-            file.deleteSync();
+            await file.delete();
           } catch (_) {}
         }
       }
