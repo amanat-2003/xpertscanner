@@ -51,9 +51,9 @@ class ThumbnailGenerator {
   }
 
   /// Wipe the existing thumbnail directory for a scan before regeneration.
-  static void clearExisting(String scanDir) {
+  static Future<void> clearExisting(String scanDir) async {
     final thumbDir = Directory('$scanDir/${AppConstants.thumbnailSubDir}');
-    if (thumbDir.existsSync()) thumbDir.deleteSync(recursive: true);
+    if (await thumbDir.exists()) await thumbDir.delete(recursive: true);
   }
 
   static void _generateInIsolate(_ThumbPayload p) {

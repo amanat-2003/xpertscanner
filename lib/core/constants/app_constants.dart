@@ -28,6 +28,13 @@ class AppConstants {
   /// Resize target width in pixels for cached page thumbnails.
   static const int thumbnailWidth = 300;
 
+  // ── Image Decoding & Caching ──
+  static const int minThumbnailCacheWidth = 150;
+  static const int maxThumbnailCacheWidth = 600;
+  static const int defaultThumbnailCacheWidth = 350;
+  static const int minViewerCacheWidth = 500;
+  static const int maxViewerCacheWidth = 2000;
+
   // ── Scanner config ──
   static const int maxScanPages = 100;
   static const double scanImageQuality = 1.0;

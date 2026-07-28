@@ -144,8 +144,13 @@ class _ScanThumbnailV2State extends State<ScanThumbnailV2> {
                 );
               } else {
                 final cacheW = widget.width != null
-                    ? (widget.width! * MediaQuery.of(context).devicePixelRatio).round()
-                    : 400;
+                    ? (widget.width! * MediaQuery.devicePixelRatioOf(context))
+                        .round()
+                        .clamp(
+                          AppConstants.minThumbnailCacheWidth,
+                          AppConstants.maxThumbnailCacheWidth,
+                        )
+                    : AppConstants.defaultThumbnailCacheWidth;
                 content = SizedBox(
                   key: ValueKey('${file.path}_${widget.scan.updatedAt.millisecondsSinceEpoch}'),
                   width: double.infinity,

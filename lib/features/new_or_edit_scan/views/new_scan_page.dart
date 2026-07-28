@@ -189,7 +189,7 @@ class _NewScanPageState extends State<NewScanPage> {
   /// Non-fatal — thumbnail failure must not block the save.
   Future<void> _generateThumbnail(String destPath, String firstPageName) async {
     try {
-      ThumbnailGenerator.clearExisting(destPath);
+      await ThumbnailGenerator.clearExisting(destPath);
       final thumbIsolate = await ThumbnailGenerator.generate(
         sourceImagePath: '$destPath/$firstPageName',
         outputDir: destPath,

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
@@ -490,6 +491,9 @@ class _ZoomableImageState extends State<_ZoomableImage>
   @override
   Widget build(BuildContext context) {
     final file = File(widget.imagePath);
+    final int cacheWidth = (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context))
+        .round()
+        .clamp(AppConstants.minViewerCacheWidth, AppConstants.maxViewerCacheWidth);
     return GestureDetector(
       onTap: () => widget.onSingleTap?.call(_controller.value.getMaxScaleOnAxis() <= 1.01),
       child: InteractiveViewer(
@@ -504,6 +508,7 @@ class _ZoomableImageState extends State<_ZoomableImage>
           child: Image.file(
             file,
             fit: BoxFit.contain,
+            cacheWidth: cacheWidth,
             errorBuilder: (context, error, stackTrace) => Icon(
               LucideIcons.imageOff,
               size: 64,

@@ -53,7 +53,11 @@ class ScanActions {
       final tempFile = File('${tempDir.path}/$safeName.pdf');
       await File(path).copy(tempFile.path);
       await Share.shareXFiles([XFile(tempFile.path)]);
-      tempFile.deleteSync();
+      if (await tempFile.exists()) {
+        try {
+          await tempFile.delete();
+        } catch (_) {}
+      }
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
