@@ -52,7 +52,7 @@ class OcrQueueService {
 
         final scanDir = await FileUtils.scanDirPath(scan.id);
         final dir = Directory(scanDir);
-        if (!dir.existsSync() || dir.listSync().isEmpty) {
+        if (!await dir.exists() || await dir.list().isEmpty) {
           logger.logYellow('OCR Queue: Skipping scan ${scan.id} as local files are not downloaded yet.');
           continue;
         }

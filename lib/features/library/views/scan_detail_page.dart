@@ -500,17 +500,19 @@ class _ZoomableImageState extends State<_ZoomableImage>
             widget.onZoomChanged(_controller.value.getMaxScaleOnAxis() > 1.01),
         onInteractionEnd: (_) =>
             widget.onZoomChanged(_controller.value.getMaxScaleOnAxis() > 1.01),
-        child: file.existsSync()
-            ? Center(child: Image.file(file, fit: BoxFit.contain))
-            : Center(
-                child: Icon(
-                  LucideIcons.imageOff,
-                  size: 64,
-                  color: widget.isDark
-                      ? AppColors.darkTextHint
-                      : AppColors.textHint,
-                ),
-              ),
+        child: Center(
+          child: Image.file(
+            file,
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stackTrace) => Icon(
+              LucideIcons.imageOff,
+              size: 64,
+              color: widget.isDark
+                  ? AppColors.darkTextHint
+                  : AppColors.textHint,
+            ),
+          ),
+        ),
       ),
     );
   }

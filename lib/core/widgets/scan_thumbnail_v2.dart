@@ -75,12 +75,12 @@ class _ScanThumbnailV2State extends State<ScanThumbnailV2> {
 
       // 1. Local active scan
       final thumb = File('$scanDir/${AppConstants.thumbnailSubDir}/thumb.jpg');
-      if (thumb.existsSync()) return thumb;
+      if (await thumb.exists()) return thumb;
 
       // 2. Remote thumbnail cache
       final cacheDir = await FileUtils.remoteThumbnailsCacheDir;
       final cachedThumb = File('${cacheDir.path}/${widget.scan.id}.jpg');
-      if (cachedThumb.existsSync()) {
+      if (await cachedThumb.exists()) {
         return cachedThumb;
       }
 
@@ -92,7 +92,7 @@ class _ScanThumbnailV2State extends State<ScanThumbnailV2> {
             gdBackupId: widget.scan.thumbnailGdBackupId!,
             cachedThumbPath: cachedThumb.path,
           );
-          if (downloadedThumb != null && downloadedThumb.existsSync()) {
+          if (downloadedThumb != null && await downloadedThumb.exists()) {
             return downloadedThumb;
           }
         } catch (_) {}
@@ -101,7 +101,7 @@ class _ScanThumbnailV2State extends State<ScanThumbnailV2> {
       // 3. Actual image files from scan
       if (widget.pageIndex < widget.scan.pageNamesInOrder.length) {
         final page = File('$scanDir/${widget.scan.pageNamesInOrder[widget.pageIndex]}');
-        if (page.existsSync()) return page;
+        if (await page.exists()) return page;
       }
     } catch (_) {}
     // 4. Placeholder
