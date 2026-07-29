@@ -36,7 +36,7 @@ class FileUtils {
     if (_fileSystemDir != null) return _fileSystemDir!;
     final root = await appDocDir;
     final dir = Directory('${root.path}/${AppConstants.fileSystemDir}');
-    if (!dir.existsSync()) await dir.create(recursive: true);
+    if (!await dir.exists()) await dir.create(recursive: true);
     _fileSystemDir = dir;
     return dir;
   }
@@ -54,7 +54,7 @@ class FileUtils {
     if (_tempScannedImagesDir != null) return _tempScannedImagesDir!;
     final root = await appDocDir;
     final dir = Directory('${root.path}/${AppConstants.tempScannedImagesDir}');
-    if (!dir.existsSync()) await dir.create(recursive: true);
+    if (!await dir.exists()) await dir.create(recursive: true);
     _tempScannedImagesDir = dir;
     return dir;
   }
@@ -64,7 +64,7 @@ class FileUtils {
     if (_remoteThumbnailsCacheDir != null) return _remoteThumbnailsCacheDir!;
     final root = await appDocDir;
     final dir = Directory('${root.path}/${AppConstants.remoteThumbnailsCacheDir}');
-    if (!dir.existsSync()) await dir.create(recursive: true);
+    if (!await dir.exists()) await dir.create(recursive: true);
     _remoteThumbnailsCacheDir = dir;
     return dir;
   }
@@ -74,7 +74,7 @@ class FileUtils {
     if (_pickedSignaturesDir != null) return _pickedSignaturesDir!;
     final root = await appDocDir;
     final dir = Directory('${root.path}/${AppConstants.pickedSignaturesDir}');
-    if (!dir.existsSync()) await dir.create(recursive: true);
+    if (!await dir.exists()) await dir.create(recursive: true);
     _pickedSignaturesDir = dir;
     return dir;
   }
@@ -82,7 +82,7 @@ class FileUtils {
   /// Ensure a directory exists, creating it recursively if needed.
   static Future<Directory> ensureDir(String path) async {
     final dir = Directory(path);
-    if (!dir.existsSync()) await dir.create(recursive: true);
+    if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
   }
 
@@ -108,7 +108,7 @@ class FileUtils {
     Directory destDir,
   ) async {
     await ensureDir(destDir.path);
-    final entities = sourceDir.listSync();
+    final entities = await sourceDir.list().toList();
     for (final entity in entities) {
       if (entity is File) {
         final fileName = entity.uri.pathSegments.last;
@@ -128,10 +128,10 @@ class FileUtils {
     String destPath,
   ) async {
     final sourceDir = Directory(sourcePath);
-    if (!sourceDir.existsSync()) return;
+    if (!await sourceDir.exists()) return;
 
     // Fast path: atomic rename when destination doesn't yet exist.
-    if (!Directory(destPath).existsSync()) {
+    if (!await Directory(destPath).exists()) {
       try {
         await ensureDir(Directory(destPath).parent.path);
         await sourceDir.rename(destPath);
@@ -143,7 +143,7 @@ class FileUtils {
 
     // Slow path: merge contents into destination, then delete source.
     await ensureDir(destPath);
-    for (final entity in sourceDir.listSync()) {
+    for (final entity in await sourceDir.list().toList()) {
       final name = entity.path
           .split(RegExp(r'[\\/]'))
           .lastWhere((s) => s.isNotEmpty, orElse: () => '');
@@ -159,7 +159,7 @@ class FileUtils {
   /// Delete a directory and everything inside it.
   static Future<void> deleteDirectory(String path) async {
     final dir = Directory(path);
-    if (dir.existsSync()) {
+    if (await dir.exists()) {
       await dir.delete(recursive: true);
     }
   }

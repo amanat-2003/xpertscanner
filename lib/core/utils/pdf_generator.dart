@@ -211,7 +211,7 @@ class PdfGenerator {
 
     // Ensure pdf/ sub-directory exists.
     final pdfDir = Directory('$outputDir/${AppConstants.pdfSubDir}');
-    if (!pdfDir.existsSync()) pdfDir.createSync(recursive: true);
+    if (!await pdfDir.exists()) await pdfDir.create(recursive: true);
 
     // Compress on the main thread; isolate receives already-compressed paths.
     final inputPaths = quality.isCompressed
@@ -249,7 +249,7 @@ class PdfGenerator {
       // Process images ONE AT A TIME to cap memory usage.
       for (final path in payload.imagePaths) {
         final file = File(path);
-        Uint8List bytes = file.readAsBytesSync();
+        Uint8List bytes = await file.readAsBytes();
 
         final image = pw.MemoryImage(bytes);
 
@@ -293,15 +293,15 @@ class PdfGenerator {
 
       // Write PDF to disk.
       final outputFile = File(payload.outputPath);
-      outputFile.createSync(recursive: true);
+      await outputFile.create(recursive: true);
       final pdfBytes = await pdf.save();
-      outputFile.writeAsBytesSync(pdfBytes);
+      await outputFile.writeAsBytes(pdfBytes);
 
       // Delete compressed temp files — dart:io is available inside isolates.
       for (final p in payload.tempPathsToDelete) {
         try {
           final f = File(p);
-          if (f.existsSync()) f.deleteSync();
+          if (await f.exists()) await f.delete();
         } catch (_) {}
       }
 

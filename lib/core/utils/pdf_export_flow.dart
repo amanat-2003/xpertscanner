@@ -96,8 +96,10 @@ class PdfExportFlow {
         scan.pdfQualityLevel != null &&
         scan.pdfPageSize != null) {
       final pdfPath = '$scanDirPath/pdf/${PdfGenerator.buildPdfFilename(quality, pageSizeFormat)}';
-      if (File(pdfPath).existsSync()) return pdfPath;
+      if (await File(pdfPath).exists()) return pdfPath;
     }
+
+    if (!context.mounted) return null;
 
     // Slow path: generate.
     final statusNotifier = ValueNotifier<String>('Generating PDF...');

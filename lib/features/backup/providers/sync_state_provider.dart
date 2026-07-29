@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -206,11 +207,11 @@ class SyncStateProvider extends ChangeNotifier {
               
               if (existingScan.thumbnailGdBackupId == null && existingScan.pageNamesInOrder.isNotEmpty) {
                 await ThumbnailGenerator.generate(
-                  scanDir,
-                  existingScan.pageNamesInOrder.first,
+                  sourceImagePath: '$scanDir/${existingScan.pageNamesInOrder.first}',
+                  outputDir: scanDir,
                 );
                 final thumbPath = '$scanDir/${AppConstants.thumbnailSubDir}/thumb.jpg';
-                if (File(thumbPath).existsSync()) {
+                if (await File(thumbPath).exists()) {
                   ThumbnailSyncService.instance.queueUpload(scanId, thumbPath);
                 }
               }

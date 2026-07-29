@@ -61,14 +61,14 @@ class _ScanThumbnailState extends State<ScanThumbnail> {
     final thumb = File(
       '$scanDir/${AppConstants.thumbnailSubDir}/thumb.jpg',
     );
-    if (thumb.existsSync()) return thumb;
+    if (await thumb.exists()) return thumb;
 
     // Fallback: original page image.
     if (widget.pageIndex < widget.scan.pageNamesInOrder.length) {
       final original = File(
         '$scanDir/${widget.scan.pageNamesInOrder[widget.pageIndex]}',
       );
-      if (original.existsSync()) return original;
+      if (await original.exists()) return original;
     }
 
     return null;

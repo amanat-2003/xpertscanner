@@ -19,7 +19,6 @@ import '../../../core/widgets/scan_page_thumbnail.dart';
 import '../../finder/providers/finder_provider.dart';
 import '../../library/models/scan_model.dart';
 import '../../library/providers/library_provider.dart';
-import '../../backup/repositories/backup_repository.dart';
 import '../../backup/services/thumbnail_sync_service.dart';
 import '../repository/scanner_repository.dart';
 
@@ -144,7 +143,7 @@ class _EditScanPageState extends State<EditScanPage> {
     for (final i in sorted) {
       if (i >= 0 && i < _imagePaths.length) {
         final file = File(_imagePaths.removeAt(i));
-        if (file.existsSync()) await file.delete();
+        if (await file.exists()) await file.delete();
       }
     }
     setState(() {
@@ -165,7 +164,7 @@ class _EditScanPageState extends State<EditScanPage> {
     if (index < 0 || index >= _imagePaths.length) return;
 
     final file = File(_imagePaths.removeAt(index));
-    if (file.existsSync()) await file.delete();
+    if (await file.exists()) await file.delete();
     setState(() {});
   }
 
@@ -261,7 +260,7 @@ class _EditScanPageState extends State<EditScanPage> {
       if (contentChanged) {
         thumbnailGdBackupId = null;
         final thumbPath = '$scanDir/${AppConstants.thumbnailSubDir}/thumb.jpg';
-        if (File(thumbPath).existsSync()) {
+        if (await File(thumbPath).exists()) {
           ThumbnailSyncService.instance.queueUpload(widget.initialScan.id, thumbPath);
         }
       }

@@ -36,7 +36,7 @@ class ThumbnailGenerator {
     int targetWidth = AppConstants.thumbnailWidth,
   }) async {
     final thumbDir = Directory('$outputDir/${AppConstants.thumbnailSubDir}');
-    if (!thumbDir.existsSync()) thumbDir.createSync(recursive: true);
+    if (!await thumbDir.exists()) await thumbDir.create(recursive: true);
 
     return CancellableIsolate.spawn<String>((SendPort sendPort) {
       _generateInIsolate(
@@ -56,17 +56,17 @@ class ThumbnailGenerator {
     if (await thumbDir.exists()) await thumbDir.delete(recursive: true);
   }
 
-  static void _generateInIsolate(_ThumbPayload p) {
+  static Future<void> _generateInIsolate(_ThumbPayload p) async {
     try {
       final src = File(p.sourceImagePath);
-      if (!src.existsSync()) {
+      if (!await src.exists()) {
         p.sendPort.send(
           IsolateResult<String>.failure('Source image not found: ${p.sourceImagePath}'),
         );
         return;
       }
 
-      final decoded = img.decodeImage(src.readAsBytesSync());
+      final decoded = img.decodeImage(await src.readAsBytes());
       if (decoded == null) {
         p.sendPort.send(
           IsolateResult<String>.failure('Failed to decode image: ${p.sourceImagePath}'),
@@ -85,7 +85,7 @@ class ThumbnailGenerator {
 
       final outPath =
           '${p.outputDir}/${AppConstants.thumbnailSubDir}/thumb.jpg';
-      File(outPath).writeAsBytesSync(img.encodeJpg(resized, quality: 70));
+      await File(outPath).writeAsBytes(img.encodeJpg(resized, quality: 70));
       p.sendPort.send(IsolateResult<String>.success(outPath));
     } catch (e) {
       p.sendPort.send(IsolateResult<String>.failure(e.toString()));

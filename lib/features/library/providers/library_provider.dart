@@ -36,20 +36,20 @@ class LibraryProvider extends ChangeNotifier {
 
   Future<void> _updateLocalScanIdsCache() async {
     try {
-      final scansDir = await FileUtils.scansDir;
-      if (!scansDir.existsSync()) return;
+      final scansDir = await FileUtils.fileSystemDir;
+      if (!await scansDir.exists()) return;
 
-      final subDirs = scansDir.listSync().whereType<Directory>();
+      final subDirs = await scansDir.list().where((e) => e is Directory).toList();
       final newLocalIds = <String>{};
 
       for (var d in subDirs) {
         final scanId = d.path.split(Platform.pathSeparator).last;
         final thumb = File('${d.path}/${AppConstants.thumbnailSubDir}/thumb.jpg');
-        if (thumb.existsSync()) {
+        if (await thumb.exists()) {
           newLocalIds.add(scanId);
         } else {
           final zip = File('${d.path}.zip');
-          if (zip.existsSync()) {
+          if (await zip.exists()) {
             newLocalIds.add(scanId);
           }
         }
@@ -89,7 +89,7 @@ class LibraryProvider extends ChangeNotifier {
       _invalidateGroupCache();
       await _updateLocalScanIdsCache();
       
-      final scansDirPath = (await FileUtils.scansDir).path;
+      final scansDirPath = (await FileUtils.fileSystemDir).path;
       ThumbnailSyncService.instance.initialize(fetched, scansDirPath);
       
       _triggerAutoUploads(fetched);

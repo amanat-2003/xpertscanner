@@ -67,7 +67,7 @@ class ScannerRepository {
         rawPath = Uri.parse(rawPath).toFilePath();
       }
       final source = File(rawPath);
-      if (!source.existsSync()) continue;
+      if (!await source.exists()) continue;
 
       // Generate unique name via UUID.
       final ext = source.path.split('.').last;
@@ -123,7 +123,7 @@ class ScannerRepository {
         rawPath = Uri.parse(rawPath).toFilePath();
       }
       final source = File(rawPath);
-      if (!source.existsSync()) continue;
+      if (!await source.exists()) continue;
 
       final ext = source.path.split('.').last;
       final destName = '${const Uuid().v4()}.$ext';

@@ -87,7 +87,7 @@ class ScanActions {
 
     try {
       final file = File(path);
-      if (!file.existsSync()) return;
+      if (!await file.exists()) return;
 
       final bytes = await file.readAsBytes();
       if (!context.mounted) return;

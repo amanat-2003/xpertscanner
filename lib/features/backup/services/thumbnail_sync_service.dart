@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
 
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../../core/logger/app_logger.dart';
 import '../../../core/constants/app_constants.dart';
 import '../repositories/backup_repository.dart';
@@ -32,7 +34,7 @@ class ThumbnailSyncService {
   static final ThumbnailSyncService instance = ThumbnailSyncService._();
 
   final BackupRepository _backupRepo = BackupRepository();
-  final LibraryRepository _libraryRepo = LibraryRepository();
+  final LibraryRepository _libraryRepo = LibraryRepository(Supabase.instance.client);
   
   static const int _maxConcurrentTasks = 1;
   int _activeTasks = 0;
@@ -51,7 +53,7 @@ class ThumbnailSyncService {
       for (final scan in scans) {
         if (scan.thumbnailGdBackupId == null) {
           final thumbPath = '$scansDirPath/${scan.id}/${AppConstants.thumbnailSubDir}/thumb.jpg';
-          if (File(thumbPath).existsSync()) {
+          if (await File(thumbPath).exists()) {
             queueUpload(scan.id, thumbPath);
           }
         }
@@ -172,7 +174,7 @@ class ThumbnailSyncService {
     try {
       await _backupRepo.downloadThumbnail(task.gdBackupId!, task.localThumbPath);
       final cachedThumb = File(task.localThumbPath);
-      if (cachedThumb.existsSync()) {
+      if (await cachedThumb.exists()) {
         logger.logGreen('ThumbnailSyncService: Successfully downloaded ${task.scanId}');
         _completeDownload(task.scanId, cachedThumb);
       } else {
