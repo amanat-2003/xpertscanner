@@ -88,24 +88,42 @@ class LibraryRepository {
   }
 
   /// Update scan metadata after editing (page order, page count, folder, etc).
-  Future<void> updateScan(ScanModel scan) async {
+  Future<void> updateScan(ScanModel scan, {bool clearThumbnailGdBackupId = false}) async {
+    final updates = {
+      'scan_name': scan.scanName,
+      'folder_id': scan.folderId,
+      'no_of_pages': scan.noOfPages,
+      'page_names_in_order': scan.pageNamesInOrder,
+      'pdf_quality_level': scan.pdfQualityLevel,
+      'pdf_page_size': scan.pdfPageSize,
+      'password': scan.password,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    };
+    
+    if (scan.scanContentUpdatedAt != null) {
+      updates['scan_content_updated_at'] = scan.scanContentUpdatedAt!.toUtc().toIso8601String();
+    }
+    
+    if (clearThumbnailGdBackupId) {
+      updates['thumbnail_gd_backup_id'] = null;
+    } else if (scan.thumbnailGdBackupId != null) {
+      updates['thumbnail_gd_backup_id'] = scan.thumbnailGdBackupId;
+    }
+
+    await _client
+        .from(AppConstants.scansTable)
+        .update(updates)
+        .eq('id', scan.id);
+  }
+
+  /// Update just the thumbnail backup ID after a background upload.
+  Future<void> updateScanThumbnailBackupId(String scanId, String thumbnailGdBackupId) async {
     await _client
         .from(AppConstants.scansTable)
         .update({
-          'scan_name': scan.scanName,
-          'folder_id': scan.folderId,
-          'no_of_pages': scan.noOfPages,
-          'page_names_in_order': scan.pageNamesInOrder,
-          'pdf_quality_level': scan.pdfQualityLevel,
-          'pdf_page_size': scan.pdfPageSize,
-          'password': scan.password,
-          'updated_at': DateTime.now().toUtc().toIso8601String(),
-          if (scan.scanContentUpdatedAt != null)
-            'scan_content_updated_at': scan.scanContentUpdatedAt!.toUtc().toIso8601String(),
-          if (scan.thumbnailGdBackupId != null)
-            'thumbnail_gd_backup_id': scan.thumbnailGdBackupId,
+          'thumbnail_gd_backup_id': thumbnailGdBackupId,
         })
-        .eq('id', scan.id);
+        .eq('id', scanId);
   }
 
   /// Update backup metadata after successful upload/download.

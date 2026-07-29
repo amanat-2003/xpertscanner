@@ -7,6 +7,7 @@ import '../models/scan_model.dart';
 import '../repository/library_repository.dart';
 import '../services/ocr_queue_service.dart';
 import '../../backup/utils/sync_helper.dart';
+import '../../backup/services/thumbnail_sync_service.dart';
 
 /// Manages the list of user scans for the Library tab.
 class LibraryProvider extends ChangeNotifier {
@@ -35,18 +36,21 @@ class LibraryProvider extends ChangeNotifier {
 
   Future<void> _updateLocalScanIdsCache() async {
     try {
-      final fsDir = await FileUtils.fileSystemDir;
-      if (!await fsDir.exists()) return;
-      final entities = await fsDir.list().toList();
+      final scansDir = await FileUtils.scansDir;
+      if (!scansDir.existsSync()) return;
+
+      final subDirs = scansDir.listSync().whereType<Directory>();
       final newLocalIds = <String>{};
-      for (final entity in entities) {
-        if (entity is Directory) {
-          final id = entity.uri.pathSegments.lastWhere((s) => s.isNotEmpty, orElse: () => '');
-          if (id.isNotEmpty) {
-            final contents = await entity.list().take(1).toList();
-            if (contents.isNotEmpty) {
-              newLocalIds.add(id);
-            }
+
+      for (var d in subDirs) {
+        final scanId = d.path.split(Platform.pathSeparator).last;
+        final thumb = File('${d.path}/${AppConstants.thumbnailSubDir}/thumb.jpg');
+        if (thumb.existsSync()) {
+          newLocalIds.add(scanId);
+        } else {
+          final zip = File('${d.path}.zip');
+          if (zip.existsSync()) {
+            newLocalIds.add(scanId);
           }
         }
       }
@@ -84,6 +88,10 @@ class LibraryProvider extends ChangeNotifier {
       _hasMoreScans = fetched.length == _pageSize;
       _invalidateGroupCache();
       await _updateLocalScanIdsCache();
+      
+      final scansDirPath = (await FileUtils.scansDir).path;
+      ThumbnailSyncService.instance.initialize(fetched, scansDirPath);
+      
       _triggerAutoUploads(fetched);
       _triggerAutoDownloads();
     } catch (e) {
@@ -212,8 +220,8 @@ class LibraryProvider extends ChangeNotifier {
   }
 
   /// Update scan after editing.
-  Future<void> updateScan(ScanModel scan) async {
-    await _repo.updateScan(scan);
+  Future<void> updateScan(ScanModel scan, {bool clearThumbnailGdBackupId = false}) async {
+    await _repo.updateScan(scan, clearThumbnailGdBackupId: clearThumbnailGdBackupId);
     final index = _scans.indexWhere((s) => s.id == scan.id);
     if (index != -1) {
       _scans[index] = scan;

@@ -8,6 +8,9 @@ import '../../../core/utils/snackbar_utils.dart';
 import '../../library/providers/library_provider.dart';
 import '../../library/repository/library_repository.dart';
 import '../services/zip_service.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/thumbnail_generator.dart';
+import '../services/thumbnail_sync_service.dart';
 
 enum SyncStatus {
   uploadQueued,
@@ -200,6 +203,18 @@ class SyncStateProvider extends ChangeNotifier {
             final index = _libraryProvider!.scans.indexWhere((s) => s.id == scanId);
             if (index != -1) {
               final existingScan = _libraryProvider!.scans[index];
+              
+              if (existingScan.thumbnailGdBackupId == null && existingScan.pageNamesInOrder.isNotEmpty) {
+                await ThumbnailGenerator.generate(
+                  scanDir,
+                  existingScan.pageNamesInOrder.first,
+                );
+                final thumbPath = '$scanDir/${AppConstants.thumbnailSubDir}/thumb.jpg';
+                if (File(thumbPath).existsSync()) {
+                  ThumbnailSyncService.instance.queueUpload(scanId, thumbPath);
+                }
+              }
+
               final newScan = existingScan.copyWith(
                 lastBackedUpAt: now,
               );

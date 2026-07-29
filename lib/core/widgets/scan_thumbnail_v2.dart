@@ -7,7 +7,7 @@ import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 import '../utils/file_utils.dart';
 import '../widgets/shimmer_box.dart';
-import '../../features/backup/services/thumbnail_download_service.dart';
+import '../../features/backup/services/thumbnail_sync_service.dart';
 import '../../features/library/models/scan_model.dart';
 
 /// Stateful thumbnail widget — caches the resolution Future and only re-reads
@@ -52,7 +52,7 @@ class _ScanThumbnailV2State extends State<ScanThumbnailV2> {
   void didUpdateWidget(ScanThumbnailV2 oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.scan.id != oldWidget.scan.id) {
-      ThumbnailDownloadService.instance.removeInterest(oldWidget.scan.id);
+      ThumbnailSyncService.instance.removeInterest(oldWidget.scan.id);
     }
     if (widget.scan.updatedAt != oldWidget.scan.updatedAt ||
         widget.scan.scanContentUpdatedAt != oldWidget.scan.scanContentUpdatedAt ||
@@ -65,7 +65,7 @@ class _ScanThumbnailV2State extends State<ScanThumbnailV2> {
 
   @override
   void dispose() {
-    ThumbnailDownloadService.instance.removeInterest(widget.scan.id);
+    ThumbnailSyncService.instance.removeInterest(widget.scan.id);
     super.dispose();
   }
 
@@ -87,7 +87,7 @@ class _ScanThumbnailV2State extends State<ScanThumbnailV2> {
       // Download from GD if not in cache
       if (widget.scan.thumbnailGdBackupId != null) {
         try {
-          final downloadedThumb = await ThumbnailDownloadService.instance.getThumbnail(
+          final downloadedThumb = await ThumbnailSyncService.instance.getThumbnail(
             scanId: widget.scan.id,
             gdBackupId: widget.scan.thumbnailGdBackupId!,
             cachedThumbPath: cachedThumb.path,
