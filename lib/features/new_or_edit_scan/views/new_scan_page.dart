@@ -21,6 +21,7 @@ import '../../../core/widgets/scan_page_thumbnail.dart';
 import '../../finder/providers/finder_provider.dart';
 import '../../library/providers/library_provider.dart';
 import '../../backup/repositories/backup_repository.dart';
+import '../../backup/services/thumbnail_sync_service.dart';
 import '../repository/scanner_repository.dart';
 
 /// Page shown right after a new scan. Owns the scan session entirely in local
@@ -224,10 +225,8 @@ class _NewScanPageState extends State<NewScanPage> {
       await _generateThumbnail(destPath, pageNames.first);
       
       final thumbPath = '$destPath/${AppConstants.thumbnailSubDir}/thumb.jpg';
-      String? thumbnailGdBackupId;
       if (File(thumbPath).existsSync()) {
-        final backupRepo = BackupRepository();
-        thumbnailGdBackupId = await backupRepo.uploadThumbnail(scanId, thumbPath);
+        ThumbnailSyncService.instance.queueUpload(scanId, thumbPath);
       }
 
       await FileUtils.clearTempScannedImages();
@@ -241,7 +240,7 @@ class _NewScanPageState extends State<NewScanPage> {
         'pdf_quality_level': null,
         'password': null,
         'scan_content_updated_at': DateTime.now().toUtc().toIso8601String(),
-        'thumbnail_gd_backup_id': thumbnailGdBackupId,
+        'thumbnail_gd_backup_id': null,
       });
 
       if (mounted) {

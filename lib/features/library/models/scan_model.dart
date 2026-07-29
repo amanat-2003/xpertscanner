@@ -103,6 +103,7 @@ class ScanModel {
     DateTime? lastBackedUpAt,
     DateTime? scanContentUpdatedAt,
     String? thumbnailGdBackupId,
+    bool clearThumbnailGdBackupId = false,
     DateTime? lastOcrAt,
     bool clearLastOcrAt = false,
   }) {
@@ -121,7 +122,7 @@ class ScanModel {
       scanGdBackupId: scanGdBackupId ?? this.scanGdBackupId,
       lastBackedUpAt: lastBackedUpAt ?? this.lastBackedUpAt,
       scanContentUpdatedAt: scanContentUpdatedAt ?? this.scanContentUpdatedAt,
-      thumbnailGdBackupId: thumbnailGdBackupId ?? this.thumbnailGdBackupId,
+      thumbnailGdBackupId: clearThumbnailGdBackupId ? null : (thumbnailGdBackupId ?? this.thumbnailGdBackupId),
       lastOcrAt: clearLastOcrAt ? null : (lastOcrAt ?? this.lastOcrAt),
     );
   }
