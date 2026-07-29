@@ -36,24 +36,24 @@ class LibraryProvider extends ChangeNotifier {
 
   Future<void> _updateLocalScanIdsCache() async {
     try {
-      final scansDir = await FileUtils.fileSystemDir;
-      if (!await scansDir.exists()) return;
-
-      final subDirs = await scansDir.list().where((e) => e is Directory).toList();
+      final fsDir = await FileUtils.fileSystemDir;
+      if (!await fsDir.exists()) return;
+      
+      final entities = await fsDir.list().toList();
       final newLocalIds = <String>{};
-
-      for (var d in subDirs) {
-        final scanId = d.path.split(Platform.pathSeparator).last;
-        final thumb = File('${d.path}/${AppConstants.thumbnailSubDir}/thumb.jpg');
-        if (await thumb.exists()) {
-          newLocalIds.add(scanId);
-        } else {
-          final zip = File('${d.path}.zip');
-          if (await zip.exists()) {
-            newLocalIds.add(scanId);
+      
+      for (final entity in entities) {
+        if (entity is Directory) {
+          final id = entity.uri.pathSegments.lastWhere((s) => s.isNotEmpty, orElse: () => '');
+          if (id.isNotEmpty) {
+            final contents = await entity.list().take(1).toList();
+            if (contents.isNotEmpty) {
+              newLocalIds.add(id);
+            }
           }
         }
       }
+      
       _localScanIds.clear();
       _localScanIds.addAll(newLocalIds);
     } catch (_) {}
