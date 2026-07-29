@@ -19,12 +19,12 @@ class ZipService {
     logger.logGreen('ZipService: Successfully created zip at $targetZipPath');
   }
 
-  static void _createZipIsolate(ZipServiceArgs args) {
+  static Future<void> _createZipIsolate(ZipServiceArgs args) async {
     final archive = Archive();
 
     final dir = Directory(args.sourceDir);
-    if (dir.existsSync()) {
-      final entities = dir.listSync(recursive: false);
+    if (await dir.exists()) {
+      final entities = await dir.list(recursive: false).toList();
       for (final entity in entities) {
         if (entity is File) {
           final isImage = entity.path.endsWith('.jpeg') || 
@@ -32,7 +32,7 @@ class ZipService {
                           entity.path.endsWith('.png');
           if (isImage) {
             final fileName = entity.uri.pathSegments.last;
-            final bytes = entity.readAsBytesSync();
+            final bytes = await entity.readAsBytes();
             archive.addFile(ArchiveFile(fileName, bytes.length, bytes));
           }
         }
@@ -40,7 +40,7 @@ class ZipService {
     }
     
     final zipData = ZipEncoder().encode(archive);
-    File(args.targetZipPath).writeAsBytesSync(zipData);
+    await File(args.targetZipPath).writeAsBytes(zipData);
   }
 
   /// Extracts a ZIP file into the [targetDir].
@@ -51,24 +51,24 @@ class ZipService {
     logger.logGreen('ZipService: Successfully extracted zip to $targetDir');
   }
 
-  static void _extractZipIsolate(ZipServiceArgs args) {
+  static Future<void> _extractZipIsolate(ZipServiceArgs args) async {
     final zipFile = File(args.sourceDir); // Here sourceDir is actually the zip path
-    if (!zipFile.existsSync()) return;
+    if (!await zipFile.exists()) return;
 
-    final bytes = zipFile.readAsBytesSync();
+    final bytes = await zipFile.readAsBytes();
     final archive = ZipDecoder().decodeBytes(bytes);
 
     final dir = Directory(args.targetZipPath); // Here targetZipPath is actually the target dir
-    if (!dir.existsSync()) {
-      dir.createSync(recursive: true);
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
     }
 
     for (final file in archive) {
       if (file.isFile) {
         final data = file.content as List<int>;
-        File('${dir.path}/${file.name}')
-          ..createSync(recursive: true)
-          ..writeAsBytesSync(data);
+        final f = File('${dir.path}/${file.name}');
+        await f.create(recursive: true);
+        await f.writeAsBytes(data);
       }
     }
   }
