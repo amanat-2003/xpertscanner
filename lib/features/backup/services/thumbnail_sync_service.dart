@@ -36,7 +36,7 @@ class ThumbnailSyncService {
   final BackupRepository _backupRepo = BackupRepository();
   final LibraryRepository _libraryRepo = LibraryRepository(Supabase.instance.client);
   
-  static const int _maxConcurrentTasks = 1;
+  static const int _maxConcurrentTasks = 5;
   int _activeTasks = 0;
 
   final Queue<_ThumbnailTask> _downloadQueue = Queue<_ThumbnailTask>();
