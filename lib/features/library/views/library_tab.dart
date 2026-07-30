@@ -16,6 +16,7 @@ import '../../finder/providers/finder_provider.dart';
 import '../../shell/providers/navigation_provider.dart';
 import 'widgets/scan_card.dart';
 import 'widgets/shimmer_scan_card.dart';
+import 'search_scans_view.dart';
 
 /// Library tab — date-grouped scan list with SliverAppBar, shimmer loader,
 /// Lottie empty state, and custom pull-to-refresh.
@@ -257,6 +258,27 @@ class _LibraryTabState extends State<LibraryTab> {
         ),
       ),
       actions: [
+        Hero(
+          tag: 'search-bar-hero',
+          child: Material(
+            type: MaterialType.transparency,
+            child: IconButton(
+              icon: const Icon(LucideIcons.search),
+              onPressed: () {
+                Navigator.of(context).push(
+                  PageRouteBuilder(
+                    pageBuilder: (context, animation, secondaryAnimation) => 
+                        const SearchScansView(),
+                    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                      return FadeTransition(opacity: animation, child: child);
+                    },
+                    transitionDuration: const Duration(milliseconds: 300),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.only(right: 16),
           child: UserAvatar(

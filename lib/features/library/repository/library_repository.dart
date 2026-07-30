@@ -158,4 +158,48 @@ class LibraryRepository {
         
     return response?['ocr_text'] as String?;
   }
+
+  /// Search scans across name and OCR text using the Supabase RPC.
+  Future<List<({ScanModel scan, String? matchSnippet, int? matchPageNumber})>> searchScans({
+    required String query,
+    String? folderId,
+    int? minPages,
+    int? maxPages,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    if (_currentUserId == null) return [];
+
+    final response = await _client.rpc('search_user_scans', params: {
+      'p_user_id': _currentUserId,
+      'p_query': query,
+      if (folderId != null) 'p_folder_id': folderId,
+      if (minPages != null) 'p_min_pages': minPages,
+      if (maxPages != null) 'p_max_pages': maxPages,
+      if (startDate != null) 'p_start_date': startDate.toUtc().toIso8601String(),
+      if (endDate != null) 'p_end_date': endDate.toUtc().toIso8601String(),
+    });
+
+    final List<dynamic> data = response;
+    
+    return data.map((json) {
+      final map = Map<String, dynamic>.from(json as Map<String, dynamic>);
+      
+      // The RPC returns scan_id, but ScanModel expects id
+      if (map.containsKey('scan_id') && !map.containsKey('id')) {
+        map['id'] = map['scan_id'];
+      }
+      // The RPC doesn't return user_id, but ScanModel requires it
+      map['user_id'] = _currentUserId;
+
+      final snippet = map['match_snippet'] as String?;
+      final pageNum = map['match_page_number'] as int?;
+      
+      return (
+        scan: ScanModel.fromJson(map),
+        matchSnippet: snippet,
+        matchPageNumber: pageNum,
+      );
+    }).toList();
+  }
 }

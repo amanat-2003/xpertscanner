@@ -25,6 +25,7 @@ import 'snackbar_utils.dart';
 
 import '../../features/library/models/scan_model.dart';
 import '../../features/library/providers/library_provider.dart';
+import '../../features/library/providers/search_provider.dart';
 import '../../features/backup/providers/backup_provider.dart';
 import '../../features/library/providers/ocr_provider.dart';
 
@@ -189,7 +190,12 @@ class ScanActions {
 
     try {
       await context.read<LibraryProvider>().renameScan(scan, newName);
-      if (context.mounted) SnackbarUtils.showSuccess(context, 'Scan renamed.');
+      if (context.mounted) {
+        // Create an updated scan model for SearchProvider sync
+        final updatedScan = scan.copyWith(scanName: newName);
+        context.read<SearchProvider>().updateScanInMemory(updatedScan);
+        SnackbarUtils.showSuccess(context, 'Scan renamed.');
+      }
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
@@ -215,6 +221,7 @@ class ScanActions {
       await context.read<LibraryProvider>().updateScan(updated);
       
       if (context.mounted) {
+        context.read<SearchProvider>().updateScanInMemory(updated);
         if (newPass.isEmpty) {
           SnackbarUtils.showSuccess(context, 'Password removed. PDF cache cleared.');
         } else {
@@ -265,7 +272,10 @@ class ScanActions {
       if (loadingCtx != null && loadingCtx!.mounted) {
         Navigator.of(loadingCtx!).pop();
       }
-      if (context.mounted) SnackbarUtils.showSuccess(context, 'Scan deleted.');
+      if (context.mounted) {
+        context.read<SearchProvider>().removeScan(scan.id);
+        SnackbarUtils.showSuccess(context, 'Scan deleted.');
+      }
     } catch (e) {
       if (loadingCtx != null && loadingCtx!.mounted) {
         Navigator.of(loadingCtx!).pop();
