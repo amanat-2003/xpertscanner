@@ -69,22 +69,30 @@ class SearchProvider extends ChangeNotifier {
   void performSearch(String query) {
     _searchQuery = query;
     notifyListeners();
+    _triggerSearch(instant: false);
+  }
 
+  void _triggerSearch({bool instant = false}) {
     _debounceTimer?.cancel();
     
     // Don't search if query is empty and no filters are applied
-    if (query.isEmpty && _startDate == null && _endDate == null && _selectedFolderIds.isEmpty && _minPages == null && _maxPages == null) {
+    if (_searchQuery.isEmpty && _startDate == null && _endDate == null && _selectedFolderIds.isEmpty && _minPages == null && _maxPages == null) {
       _searchResults = [];
       _matchSnippets = {};
+      _matchPageNumbers = {};
       _isLoading = false;
       _error = null;
       notifyListeners();
       return;
     }
 
-    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+    if (instant) {
       _executeSearch();
-    });
+    } else {
+      _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+        _executeSearch();
+      });
+    }
   }
 
   Future<void> _executeSearch() async {
@@ -135,7 +143,7 @@ class SearchProvider extends ChangeNotifier {
   void setDateFilter(DateTime? start, DateTime? end) {
     _startDate = start;
     _endDate = end;
-    _executeSearch(); // Immediate execution on filter change
+    _triggerSearch(instant: true); // Immediate execution on filter change
   }
 
   void toggleFolderFilter(String folderId) {
@@ -145,13 +153,13 @@ class SearchProvider extends ChangeNotifier {
       // Currently only supporting one folder at a time for simplicity with backend RPC
       _selectedFolderIds = [folderId]; 
     }
-    _executeSearch();
+    _triggerSearch(instant: true);
   }
 
   void setPageCountFilter(int? min, int? max) {
     _minPages = min;
     _maxPages = max;
-    _executeSearch();
+    _triggerSearch(instant: true);
   }
 
   void clearFilters() {
@@ -160,7 +168,7 @@ class SearchProvider extends ChangeNotifier {
     _selectedFolderIds.clear();
     _minPages = null;
     _maxPages = null;
-    _executeSearch();
+    _triggerSearch(instant: true);
   }
 
   // --- Thread Operations from ScanActions ---

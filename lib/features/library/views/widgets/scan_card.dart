@@ -58,16 +58,8 @@ class ScanCard extends StatefulWidget {
 }
 
 class _ScanCardState extends State<ScanCard> {
-  SyncState _baseSyncState = SyncState.calculating;
-  
   // Optimistic ephemeral state to immediately show feedback on tap before the background service echoes back
   SyncState? _optimisticState;
-
-  @override
-  void initState() {
-    super.initState();
-    _computeBaseSyncState();
-  }
 
   @override
   void didUpdateWidget(ScanCard oldWidget) {
@@ -77,31 +69,6 @@ class _ScanCardState extends State<ScanCard> {
         widget.scan.scanContentUpdatedAt != oldWidget.scan.scanContentUpdatedAt) {
       // Clear optimistic state because actual data has changed
       _optimisticState = null;
-      _computeBaseSyncState();
-    }
-  }
-
-  Future<void> _computeBaseSyncState() async {
-    final exists = context.read<LibraryProvider>().isScanLocal(widget.scan.id);
-    
-    SyncState state;
-    if (!exists) {
-      state = SyncState.remote;
-    } else {
-      final updated = widget.scan.scanContentUpdatedAt ?? widget.scan.updatedAt;
-      final backedUp = widget.scan.lastBackedUpAt;
-      
-      if (backedUp == null || updated.isAfter(backedUp)) {
-        state = SyncState.local;
-      } else {
-        state = SyncState.synced;
-      }
-    }
-    
-    if (mounted) {
-      setState(() {
-        _baseSyncState = state;
-      });
     }
   }
 
@@ -234,9 +201,31 @@ class _ScanCardState extends State<ScanCard> {
   @override
   Widget build(BuildContext context) {
     final globalState = context.select<SyncStateProvider, ScanSyncState?>((p) => p.getState(widget.scan.id));
+    final exists = context.select<LibraryProvider, bool>((p) => p.isScanLocal(widget.scan.id));
+    
+    SyncState baseSyncState;
+    if (!exists) {
+      baseSyncState = SyncState.remote;
+    } else {
+      final updated = widget.scan.scanContentUpdatedAt ?? widget.scan.updatedAt;
+      final backedUp = widget.scan.lastBackedUpAt;
+      
+      if (backedUp == null || updated.isAfter(backedUp)) {
+        baseSyncState = SyncState.local;
+      } else {
+        baseSyncState = SyncState.synced;
+      }
+    }
+
+    SyncState? optimistic = _optimisticState;
+    // Clear optimistic states when real state contradicts it
+    if (exists && optimistic == SyncState.downloadQueued) {
+      optimistic = null;
+    }
+
     final effectiveSyncState = globalState != null 
         ? _mapGlobalToLocal(globalState.status) 
-        : (_optimisticState ?? _baseSyncState);
+        : (optimistic ?? baseSyncState);
     final effectiveProgress = globalState?.progress;
 
     switch (widget.displayMode) {
