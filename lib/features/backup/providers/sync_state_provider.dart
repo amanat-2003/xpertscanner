@@ -97,7 +97,7 @@ class SyncStateProvider extends ChangeNotifier {
 
     // Duplicate Rejected
     _subscriptions.add(service.on('duplicate_task_rejected').listen((event) {
-      SnackbarUtils.showInfo(null, 'Scan is already in the queue. Please wait.');
+      logger.logYellow('SyncStateProvider: Duplicate task rejected. Ignoring silently.');
     }));
 
     // Upload Progress

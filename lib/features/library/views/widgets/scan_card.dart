@@ -145,12 +145,15 @@ class _ScanCardState extends State<ScanCard> {
       SnackbarUtils.showInfo(context, 'Calculating sync state, please wait.');
     } else if (currentEffectiveState == SyncState.remote) {
       _startDownload();
-    } else if (currentEffectiveState == SyncState.synced || currentEffectiveState == SyncState.local) {
+    } else if (currentEffectiveState == SyncState.synced ||
+        currentEffectiveState == SyncState.local ||
+        currentEffectiveState == SyncState.uploadQueued ||
+        currentEffectiveState == SyncState.uploading) {
       action();
-    } else if (currentEffectiveState == SyncState.uploadQueued || currentEffectiveState == SyncState.downloadQueued) {
-      SnackbarUtils.showInfo(context, 'Scan is currently queued for sync.');
+    } else if (currentEffectiveState == SyncState.downloadQueued) {
+      SnackbarUtils.showInfo(context, 'Scan is currently queued for download.');
     } else {
-      SnackbarUtils.showInfo(context, 'Sync in progress, please wait.');
+      SnackbarUtils.showInfo(context, 'Download in progress, please wait.');
     }
   }
 
