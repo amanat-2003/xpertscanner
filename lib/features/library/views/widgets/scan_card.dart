@@ -24,6 +24,8 @@ class ScanCard extends StatefulWidget {
   final ScanCardDisplayMode displayMode;
   final String heroTagPrefix;
   final bool isExpanded;
+  final String? matchSnippet;
+  final int? matchPageNumber;
   
   // Required for card mode, optional for others (usually handled by onMore bottom sheet)
   final VoidCallback? onSharePdf;
@@ -41,6 +43,8 @@ class ScanCard extends StatefulWidget {
     this.displayMode = ScanCardDisplayMode.card,
     this.heroTagPrefix = '',
     this.isExpanded = false,
+    this.matchSnippet,
+    this.matchPageNumber,
     this.onSharePdf,
     this.onSaveToGallery,
     this.onDelete,
@@ -169,6 +173,62 @@ class _ScanCardState extends State<ScanCard> {
   String get _subtitleDateString {
     final updated = (widget.scan.scanContentUpdatedAt ?? widget.scan.createdAt).toLocal();
     return DateFormat('MMM d').format(updated);
+  }
+
+  Widget _buildSnippetText(BuildContext context, String snippet, int? pageNumber) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final spans = <TextSpan>[];
+    int current = 0;
+    
+    // Add page number prefix if available
+    if (pageNumber != null) {
+      spans.add(TextSpan(
+        text: 'Page $pageNumber: ',
+        style: TextStyle(
+          fontWeight: FontWeight.w700, 
+          fontStyle: FontStyle.normal,
+          color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
+        ),
+      ));
+    }
+    
+    // Parse the <b> and </b> tags returned by ts_headline
+    while (true) {
+      final start = snippet.indexOf('<b>', current);
+      if (start == -1) {
+        spans.add(TextSpan(text: snippet.substring(current)));
+        break;
+      }
+      spans.add(TextSpan(text: snippet.substring(current, start)));
+      
+      final end = snippet.indexOf('</b>', start + 3);
+      if (end == -1) {
+        spans.add(TextSpan(
+          text: snippet.substring(start + 3), 
+          style: TextStyle(fontWeight: FontWeight.w700, color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
+        ));
+        break;
+      }
+      spans.add(TextSpan(
+        text: snippet.substring(start + 3, end), 
+        style: TextStyle(fontWeight: FontWeight.w700, color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
+      ));
+      current = end + 4;
+    }
+
+    return RichText(
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      text: TextSpan(
+        style: TextStyle(
+          fontSize: 12,
+          height: 1.3,
+          fontStyle: FontStyle.italic,
+          color: isDark ? AppColors.darkTextHint : AppColors.textHint,
+        ),
+        children: spans,
+      ),
+    );
   }
 
   @override
@@ -389,6 +449,10 @@ class _ScanCardState extends State<ScanCard> {
                                 : AppColors.textSecondary,
                           ),
                         ),
+                        if (widget.matchSnippet != null) ...[
+                          const SizedBox(height: 6),
+                          _buildSnippetText(context, widget.matchSnippet!, widget.matchPageNumber),
+                        ],
                       ],
                     ),
                   ),

@@ -9,6 +9,7 @@ import 'features/auth/repository/auth_repository.dart';
 import 'features/finder/providers/finder_provider.dart';
 import 'features/finder/repository/finder_repository.dart';
 import 'features/library/providers/library_provider.dart';
+import 'features/library/providers/search_provider.dart';
 import 'features/library/repository/library_repository.dart';
 import 'features/onboarding/providers/onboarding_provider.dart';
 import 'features/onboarding/repository/onboarding_repository.dart';
@@ -53,6 +54,11 @@ class App extends StatelessWidget {
         //    same ScanRepository to the scanner for in-place edits) ──
         ChangeNotifierProvider(
           create: (_) => LibraryProvider(LibraryRepository(supabase)),
+        ),
+
+        // ── Search (depends on LibraryRepository) ──
+        ChangeNotifierProvider(
+          create: (_) => SearchProvider(LibraryRepository(supabase)),
         ),
 
         // ── Sync State (depends on LibraryProvider) ──
