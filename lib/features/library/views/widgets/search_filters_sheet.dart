@@ -40,7 +40,8 @@ class _SearchFiltersSheetState extends State<SearchFiltersSheet> {
     );
 
     if (picked != null) {
-      search.setDateFilter(picked.start, picked.end);
+      final adjustedEnd = DateTime(picked.end.year, picked.end.month, picked.end.day, 23, 59, 59, 999);
+      search.setDateFilter(picked.start, adjustedEnd);
     }
   }
 
@@ -139,15 +140,16 @@ class _SearchFiltersSheetState extends State<SearchFiltersSheet> {
     final finder = context.watch<FinderProvider>();
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
+    final endOfToday = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
     
     // Custom date label
     String customDateLabel = 'Custom Range';
     if (search.startDate != null && search.endDate != null && 
-        !(search.startDate == today && search.endDate == today) &&
-        !(search.startDate == today.subtract(const Duration(days: 7)) && search.endDate == today) &&
-        !(search.startDate == today.subtract(const Duration(days: 30)) && search.endDate == today) &&
-        !(search.startDate == today.subtract(const Duration(days: 180)) && search.endDate == today) &&
-        !(search.startDate == today.subtract(const Duration(days: 365)) && search.endDate == today)) {
+        !(search.startDate == today && search.endDate == endOfToday) &&
+        !(search.startDate == today.subtract(const Duration(days: 7)) && search.endDate == endOfToday) &&
+        !(search.startDate == today.subtract(const Duration(days: 30)) && search.endDate == endOfToday) &&
+        !(search.startDate == today.subtract(const Duration(days: 180)) && search.endDate == endOfToday) &&
+        !(search.startDate == today.subtract(const Duration(days: 365)) && search.endDate == endOfToday)) {
       final df = DateFormat('MMM d, yyyy');
       customDateLabel = '${df.format(search.startDate!)} - ${df.format(search.endDate!)}';
     }
@@ -214,11 +216,11 @@ class _SearchFiltersSheetState extends State<SearchFiltersSheet> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _buildDateChip('Today', today, today, search),
-              _buildDateChip('Past 7 days', today.subtract(const Duration(days: 7)), today, search),
-              _buildDateChip('Past 30 days', today.subtract(const Duration(days: 30)), today, search),
-              _buildDateChip('Past 6 months', today.subtract(const Duration(days: 180)), today, search),
-              _buildDateChip('Past Year', today.subtract(const Duration(days: 365)), today, search),
+              _buildDateChip('Today', today, endOfToday, search),
+              _buildDateChip('Past 7 days', today.subtract(const Duration(days: 7)), endOfToday, search),
+              _buildDateChip('Past 30 days', today.subtract(const Duration(days: 30)), endOfToday, search),
+              _buildDateChip('Past 6 months', today.subtract(const Duration(days: 180)), endOfToday, search),
+              _buildDateChip('Past Year', today.subtract(const Duration(days: 365)), endOfToday, search),
               ActionChip(
                 label: Text(customDateLabel),
                 avatar: const Icon(Icons.date_range, size: 16),

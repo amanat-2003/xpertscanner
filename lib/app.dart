@@ -61,11 +61,11 @@ class App extends StatelessWidget {
           create: (_) => SearchProvider(LibraryRepository(supabase)),
         ),
 
-        // ── Sync State (depends on LibraryProvider) ──
-        ChangeNotifierProxyProvider<LibraryProvider, SyncStateProvider>(
+        // ── Sync State (depends on LibraryProvider and SearchProvider) ──
+        ChangeNotifierProxyProvider2<LibraryProvider, SearchProvider, SyncStateProvider>(
           create: (_) => SyncStateProvider(),
-          update: (_, libraryProvider, syncStateProvider) {
-            return syncStateProvider!..updateLibraryProvider(libraryProvider);
+          update: (_, libraryProvider, searchProvider, syncStateProvider) {
+            return syncStateProvider!..updateProviders(libraryProvider, searchProvider);
           },
         ),
 

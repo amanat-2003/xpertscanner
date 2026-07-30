@@ -6,7 +6,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/logger/app_logger.dart';
 import '../../../core/utils/file_utils.dart';
 import '../../../core/utils/snackbar_utils.dart';
+import '../../library/models/scan_model.dart';
 import '../../library/providers/library_provider.dart';
+import '../../library/providers/search_provider.dart';
 import '../../library/repository/library_repository.dart';
 import '../services/zip_service.dart';
 import '../../../core/constants/app_constants.dart';
@@ -38,13 +40,15 @@ class SyncStateProvider extends ChangeNotifier {
   final Map<String, ScanSyncState> _states = {};
   final List<StreamSubscription> _subscriptions = [];
   LibraryProvider? _libraryProvider;
+  SearchProvider? _searchProvider;
 
   SyncStateProvider() {
     _initListeners();
   }
 
-  void updateLibraryProvider(LibraryProvider libraryProvider) {
+  void updateProviders(LibraryProvider libraryProvider, SearchProvider searchProvider) {
     _libraryProvider = libraryProvider;
+    _searchProvider = searchProvider;
   }
 
   ScanSyncState? getState(String scanId) {
@@ -155,15 +159,30 @@ class SyncStateProvider extends ChangeNotifier {
             await LibraryRepository(Supabase.instance.client)
                 .updateBackupMetadata(scanId, fileId, now);
 
+            ScanModel? existingScan;
             if (_libraryProvider != null) {
               final index = _libraryProvider!.scans.indexWhere((s) => s.id == scanId);
               if (index != -1) {
-                final existingScan = _libraryProvider!.scans[index];
-                final newScan = existingScan.copyWith(
-                  scanGdBackupId: fileId,
-                  lastBackedUpAt: now,
-                );
+                existingScan = _libraryProvider!.scans[index];
+              }
+            }
+            if (existingScan == null && _searchProvider != null) {
+              final index = _searchProvider!.searchResults.indexWhere((s) => s.id == scanId);
+              if (index != -1) {
+                existingScan = _searchProvider!.searchResults[index];
+              }
+            }
+
+            if (existingScan != null) {
+              final newScan = existingScan.copyWith(
+                scanGdBackupId: fileId,
+                lastBackedUpAt: now,
+              );
+              if (_libraryProvider != null) {
                 _libraryProvider!.syncScanInMemory(newScan);
+              }
+              if (_searchProvider != null) {
+                _searchProvider!.updateScanInMemory(newScan);
               }
             }
           } catch (e) {
@@ -200,27 +219,45 @@ class SyncStateProvider extends ChangeNotifier {
           await LibraryRepository(Supabase.instance.client)
               .markDownloadCompleted(scanId, now);
 
+          ScanModel? existingScan;
           if (_libraryProvider != null) {
             final index = _libraryProvider!.scans.indexWhere((s) => s.id == scanId);
             if (index != -1) {
-              final existingScan = _libraryProvider!.scans[index];
-              
-              if (existingScan.thumbnailGdBackupId == null && existingScan.pageNamesInOrder.isNotEmpty) {
-                await ThumbnailGenerator.generate(
-                  sourceImagePath: '$scanDir/${existingScan.pageNamesInOrder.first}',
-                  outputDir: scanDir,
-                );
-                final thumbPath = '$scanDir/${AppConstants.thumbnailSubDir}/thumb.jpg';
-                if (await File(thumbPath).exists()) {
-                  ThumbnailSyncService.instance.queueUpload(scanId, thumbPath);
-                }
-              }
+              existingScan = _libraryProvider!.scans[index];
+            }
+          }
+          if (existingScan == null && _searchProvider != null) {
+            final index = _searchProvider!.searchResults.indexWhere((s) => s.id == scanId);
+            if (index != -1) {
+              existingScan = _searchProvider!.searchResults[index];
+            }
+          }
 
-              final newScan = existingScan.copyWith(
-                lastBackedUpAt: now,
+          if (_libraryProvider != null) {
+            _libraryProvider!.setScanLocal(scanId, true);
+          }
+
+          if (existingScan != null) {
+            if (existingScan.thumbnailGdBackupId == null && existingScan.pageNamesInOrder.isNotEmpty) {
+              await ThumbnailGenerator.generate(
+                sourceImagePath: '$scanDir/${existingScan.pageNamesInOrder.first}',
+                outputDir: scanDir,
               );
-              _libraryProvider!.setScanLocal(scanId, true);
+              final thumbPath = '$scanDir/${AppConstants.thumbnailSubDir}/thumb.jpg';
+              if (await File(thumbPath).exists()) {
+                ThumbnailSyncService.instance.queueUpload(scanId, thumbPath);
+              }
+            }
+
+            final newScan = existingScan.copyWith(
+              lastBackedUpAt: now,
+            );
+            
+            if (_libraryProvider != null) {
               _libraryProvider!.syncScanInMemory(newScan);
+            }
+            if (_searchProvider != null) {
+              _searchProvider!.updateScanInMemory(newScan);
             }
           }
         } catch (e) {
