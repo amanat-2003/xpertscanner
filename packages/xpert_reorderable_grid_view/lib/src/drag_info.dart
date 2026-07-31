@@ -91,7 +91,7 @@ class DragInfo extends Drag {
     dragSize = renderBox.size;
 
     // you can not delete !, because in some flutter version is option.
-    scrollable = Scrollable.of(item.context)!;
+    scrollable = Scrollable.of(item.context);
   }
 
   NavigatorState? findNavigator(BuildContext context) {
@@ -146,7 +146,7 @@ class DragInfo extends Drag {
 
   OverlayState _getOverlay() {
     // you can not delete !, because in some flutter version is option.
-    return overlay?? Overlay.of(context)!;
+    return overlay ?? Overlay.of(context);
   }
 
   void startDrag(ImageProvider? screenshot) {
@@ -300,7 +300,7 @@ class _ScreenshotWidgetState extends State<ScreenshotWidget> {
     _load();
   }
 
-  _load() async {
+  Future<void> _load() async {
     if (widget.renderRepaintBoundary.debugNeedsPaint) {
       Timer(const Duration(microseconds: 1), () => _load());
       return;
