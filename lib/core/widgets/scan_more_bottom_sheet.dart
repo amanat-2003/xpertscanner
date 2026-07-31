@@ -130,6 +130,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
           ),
           
           _tile(LucideIcons.share2, 'Share PDF', onSharePdf, context),
+          _tile(LucideIcons.fileArchive, 'Compress PDF', onSharePdf, context),
           _tile(LucideIcons.fileOutput, 'Export Document...', onExportDocument, context),
           _tile(
             LucideIcons.fileDown,
