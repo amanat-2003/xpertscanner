@@ -27,6 +27,8 @@ import '../providers/finder_provider.dart';
 import 'widgets/create_folder_dialog.dart';
 import 'widgets/folder_tile.dart';
 import '../../library/views/widgets/scan_card.dart';
+import '../../library/views/search_scans_view.dart';
+import '../../library/providers/search_provider.dart';
 
 const _kGridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
   crossAxisCount: 3,
@@ -52,6 +54,7 @@ class _FinderTabState extends State<FinderTab> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<FinderProvider>().loadFolders();
+      context.read<FinderProvider>().loadScansForFolder(null);
       context.read<LibraryProvider>().loadScans();
     });
   }
@@ -70,7 +73,7 @@ class _FinderTabState extends State<FinderTab> {
 
   Future<void> _moveScanToFolder(ScanModel scan, FolderModel folder) async {
     try {
-      await context.read<LibraryProvider>().moveScan(scan, folder.id);
+      await ScanActions.performMove(context, scan, folder.id);
       if (mounted) {
         SnackbarUtils.showSuccess(
           context,
@@ -228,8 +231,7 @@ class _FinderTabState extends State<FinderTab> {
 
     return Consumer2<FinderProvider, LibraryProvider>(
       builder: (context, finder, library, child) {
-        final rootScans =
-            library.scans.where((s) => s.folderId == null).toList();
+        final rootScans = finder.getScans(null);
         final folders = finder.folders;
         final isEmpty = folders.isEmpty && rootScans.isEmpty;
         final isShimmer =
@@ -244,6 +246,7 @@ class _FinderTabState extends State<FinderTab> {
             onRefresh: () async {
               await Future.wait([
                 finder.loadFolders(),
+                finder.loadScansForFolder(null),
                 library.loadScans(),
               ]);
             },
@@ -342,6 +345,23 @@ class _FinderTabState extends State<FinderTab> {
           icon: const Icon(LucideIcons.folderPlus),
           onPressed: _createFolder,
           tooltip: 'New Folder',
+        ),
+        IconButton(
+          icon: const Icon(LucideIcons.search),
+          onPressed: () {
+            context.read<SearchProvider>().clearFilters();
+            Navigator.of(context).push(
+              PageRouteBuilder(
+                pageBuilder: (context, animation, secondaryAnimation) => 
+                    const SearchScansView(),
+                transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                  return FadeTransition(opacity: animation, child: child);
+                },
+                transitionDuration: const Duration(milliseconds: 300),
+              ),
+            );
+          },
+          tooltip: 'Search',
         ),
         IconButton(
           icon: const Icon(LucideIcons.refreshCw),

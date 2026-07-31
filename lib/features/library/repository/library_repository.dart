@@ -32,6 +32,27 @@ class LibraryRepository {
     return data.map((json) => ScanModel.fromJson(json)).toList();
   }
 
+  /// Fetch all scans for a specific folder without pagination.
+  /// If [folderId] is null, fetches root scans.
+  Future<List<ScanModel>> fetchScansForFolder(String? folderId) async {
+    if (_currentUserId == null) return [];
+
+    var query = _client
+        .from(AppConstants.scansTable)
+        .select()
+        .eq('user_id', _currentUserId!);
+
+    if (folderId == null) {
+      query = query.filter('folder_id', 'is', null);
+    } else {
+      query = query.eq('folder_id', folderId);
+    }
+
+    final data = await query.order('scan_content_updated_at', ascending: false);
+
+    return data.map((json) => ScanModel.fromJson(json)).toList();
+  }
+
   /// Insert a new scan record.
   Future<ScanModel> insertScan(Map<String, dynamic> metadata) async {
     final row = {
