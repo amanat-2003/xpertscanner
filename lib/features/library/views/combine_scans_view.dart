@@ -14,6 +14,7 @@ import '../../../core/utils/uuid_generator.dart';
 import '../../../core/widgets/bouncy_tap.dart';
 import '../../../core/widgets/scan_thumbnail_v2.dart';
 import '../models/scan_model.dart';
+import '../providers/library_provider.dart';
 import '../providers/search_provider.dart';
 import 'widgets/scan_card.dart';
 
@@ -229,22 +230,31 @@ class _CombineScansViewState extends State<CombineScansView> {
 }
 
   Widget _buildSearchResults(BuildContext context, SearchProvider search, bool isDark) {
-    if (search.isLoading) {
-      return const Center(child: CircularProgressIndicator());
+    final isSearchEmpty = _searchController.text.trim().isEmpty;
+    final List<ScanModel> displayScans;
+
+    if (isSearchEmpty) {
+      displayScans = context.watch<LibraryProvider>().scans;
+    } else {
+      if (search.isLoading) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (search.error != null) {
+        return Center(
+          child: Text('Error: ${search.error}', style: const TextStyle(color: AppColors.error)),
+        );
+      }
+      displayScans = search.searchResults;
     }
-    if (search.error != null) {
-      return Center(
-        child: Text('Error: ${search.error}', style: const TextStyle(color: AppColors.error)),
-      );
-    }
-    if (search.searchResults.isEmpty) {
+
+    if (displayScans.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(LucideIcons.search, size: 64, color: isDark ? AppColors.darkTextHint : AppColors.textHint),
             const SizedBox(height: 16),
-            Text('No results found', style: Theme.of(context).textTheme.titleMedium),
+            Text(isSearchEmpty ? 'No scans available' : 'No results found', style: Theme.of(context).textTheme.titleMedium),
           ],
         ),
       );
@@ -252,9 +262,9 @@ class _CombineScansViewState extends State<CombineScansView> {
 
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 20, left: 16, right: 16),
-      itemCount: search.searchResults.length,
+      itemCount: displayScans.length,
       itemBuilder: (context, index) {
-        final scan = search.searchResults[index];
+        final scan = displayScans[index];
         final isSelected = _selectedScans.any((s) => s.id == scan.id);
 
         return Padding(
