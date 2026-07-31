@@ -1,9 +1,10 @@
 import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:reorderable_grid_view/reorderable_grid_view.dart';
+import 'package:xpert_reorderable_grid_view/xpert_reorderable_grid_view.dart';
 import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
@@ -54,6 +55,7 @@ class _NewScanPageState extends State<NewScanPage> {
   bool _isSelectionMode = false;
   bool _isScanning = false;
   bool _isSaving = false;
+  bool _isReordering = false;
 
   /// Stateless native-scanner wrapper, used to add more pages.
   final ScannerRepository _scanner = ScannerRepository();
@@ -400,42 +402,91 @@ class _NewScanPageState extends State<NewScanPage> {
                           ),
                         ),
                       )
-                    : ReorderableGridView.builder(
-                        padding: const EdgeInsets.all(12),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              mainAxisSpacing: 8,
-                              crossAxisSpacing: 8,
-                              childAspectRatio: 0.7,
-                            ),
-                        itemCount: _imagePaths.length,
-                        onReorder: (oldIndex, newIndex) {
-                          setState(() {
-                            final path = _imagePaths.removeAt(oldIndex);
-                            _imagePaths.insert(newIndex, path);
-                            // update selected indices to follow the items if needed
-                            // For simplicity, we can clear selection on reorder,
-                            // or just ignore since reordering in selection mode is a weird edge case.
-                            _selectedIndices.clear();
-                            _isSelectionMode = false;
-                          });
-                        },
-                        itemBuilder: (_, index) {
-                          final path = _imagePaths[index];
-                          return ScanPageThumbnail(
-                            key: ValueKey(path),
-                            imagePath: path,
-                            pageIndex: index,
-                            isSelected: _selectedIndices.contains(index),
-                            isSelectionMode: _isSelectionMode,
-                            onTap: () {
-                              if (_isSelectionMode) _toggleSelection(index);
+                    : _isSelectionMode
+                        ? GridView.builder(
+                            padding: const EdgeInsets.all(12),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 3,
+                                  mainAxisSpacing: 8,
+                                  crossAxisSpacing: 8,
+                                  childAspectRatio: 0.7,
+                                ),
+                            itemCount: _imagePaths.length,
+                            itemBuilder: (_, index) {
+                              final path = _imagePaths[index];
+                              return ScanPageThumbnail(
+                                key: ValueKey(path),
+                                imagePath: path,
+                                pageIndex: index,
+                                isSelected: _selectedIndices.contains(index),
+                                isSelectionMode: _isSelectionMode,
+                                onTap: () {
+                                  if (_isSelectionMode) _toggleSelection(index);
+                                },
+                                onDelete: () => _deleteSinglePage(index),
+                              );
                             },
-                            onDelete: () => _deleteSinglePage(index),
-                          );
-                        },
-                      ),
+                          )
+                        : Listener(
+                            onPointerUp: (_) {
+                              if (_isReordering) {
+                                setState(() => _isReordering = false);
+                                HapticFeedback.heavyImpact();
+                              }
+                            },
+                            child: ReorderableGridView.builder(
+                              padding: const EdgeInsets.all(12),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 3,
+                                    mainAxisSpacing: 8,
+                                    crossAxisSpacing: 8,
+                                    childAspectRatio: 0.7,
+                                  ),
+                              itemCount: _imagePaths.length,
+                              onDragStart: (_) {
+                                setState(() => _isReordering = true);
+                                HapticFeedback.heavyImpact();
+                              },
+                              dragWidgetBuilderV2: DragWidgetBuilderV2(
+                                isScreenshotDragWidget: false,
+                                builder: (index, child, screenshot) {
+                                  return Material(
+                                    elevation: 8,
+                                    color: Colors.transparent,
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Transform.scale(
+                                      scale: 1.15,
+                                      child: child,
+                                    ),
+                                  );
+                                },
+                              ),
+                              onReorder: (oldIndex, newIndex) {
+                                setState(() {
+                                  final path = _imagePaths.removeAt(oldIndex);
+                                  _imagePaths.insert(newIndex, path);
+                                  _selectedIndices.clear();
+                                  _isSelectionMode = false;
+                                });
+                              },
+                              itemBuilder: (_, index) {
+                                final path = _imagePaths[index];
+                                return ScanPageThumbnail(
+                                  key: ValueKey(path),
+                                  imagePath: path,
+                                  pageIndex: index,
+                                  isSelected: _selectedIndices.contains(index),
+                                  isSelectionMode: _isSelectionMode,
+                                  onTap: () {
+                                    if (_isSelectionMode) _toggleSelection(index);
+                                  },
+                                  onDelete: () => _deleteSinglePage(index),
+                                );
+                              },
+                            ),
+                          ),
               ),
             ],
           ),
@@ -448,7 +499,7 @@ class _NewScanPageState extends State<NewScanPage> {
               width: double.infinity,
               child: BouncyTapButton(
                 variant: ButtonVariant.primary,
-                onPressed: (_imagePaths.isEmpty || _isSaving) ? null : _saveScan,
+                onPressed: (_imagePaths.isEmpty || _isSaving || _isReordering) ? null : _saveScan,
                 child: _isSaving
                     ? const SizedBox(
                         width: 18,
@@ -458,7 +509,7 @@ class _NewScanPageState extends State<NewScanPage> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text('Save Scan'),
+                    : Text(_isReordering ? 'Reordering pages...' : 'Save Scan'),
               ),
             ),
           ),
