@@ -1240,14 +1240,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.1.0"
-  reorderable_grid_view:
-    dependency: "direct main"
-    description:
-      name: reorderable_grid_view
-      sha256: e36c6229a97105a10c79e15ab4b9b14ee9f6c488574ff2be9e858c82af47cda6
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.2.8"
   retry:
     dependency: transitive
     description:
@@ -1669,6 +1661,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.6.1"
+  xpert_reorderable_grid_view:
+    dependency: "direct main"
+    description:
+      path: "packages/xpert_reorderable_grid_view"
+      relative: true
+    source: path
+    version: "2.2.8"
   yaml:
     dependency: transitive
     description:
