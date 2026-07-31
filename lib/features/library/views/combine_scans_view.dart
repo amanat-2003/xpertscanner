@@ -127,8 +127,10 @@ class _CombineScansViewState extends State<CombineScansView> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final search = context.watch<SearchProvider>();
 
-    return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
+    return PopScope(
+      canPop: !_isProcessing,
+      child: Scaffold(
+        backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
       body: Stack(
         children: [
           SafeArea(
@@ -222,8 +224,9 @@ class _CombineScansViewState extends State<CombineScansView> {
             ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildSearchResults(BuildContext context, SearchProvider search, bool isDark) {
     if (search.isLoading) {
