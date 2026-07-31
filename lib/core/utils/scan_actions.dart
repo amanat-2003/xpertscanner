@@ -400,6 +400,7 @@ class ScanActions {
       onSetPassword: onSetPasswordOverride ?? () => setPassword(context, scan),
       onSignPdf: () => signPdf(context, scan),
       onPrintPdf: () => printPdf(context, scan),
+      onCombineScans: () => context.push(RoutePaths.combineScans, extra: scan),
       scan: scan,
       onOcr: () async {
         await context.read<OcrProvider>().startManualOcr(scan.id);

@@ -16,6 +16,7 @@ class RoutePaths {
 
   // ── Library sub-routes ──
   static const String scanDetail = '/scan-detail';
+  static const String combineScans = '/combine-scans';
 
   // ── Finder sub-routes ──
   static const String moveScan = '/move-scan';
