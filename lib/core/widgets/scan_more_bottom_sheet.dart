@@ -22,6 +22,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
   final VoidCallback onSetPassword;
   final VoidCallback onSignPdf;
   final VoidCallback onPrintPdf;
+  final VoidCallback onCombineScans;
   final bool hasPassword;
   final ScanModel scan;
   final VoidCallback onOcr;
@@ -40,6 +41,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
     required this.onSetPassword,
     required this.onSignPdf,
     required this.onPrintPdf,
+    required this.onCombineScans,
     required this.hasPassword,
     required this.scan,
     required this.onOcr,
@@ -59,6 +61,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
     required VoidCallback onSetPassword,
     required VoidCallback onSignPdf,
     required VoidCallback onPrintPdf,
+    required VoidCallback onCombineScans,
     required bool hasPassword,
     required ScanModel scan,
     required VoidCallback onOcr,
@@ -86,6 +89,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
             onSetPassword: onSetPassword,
             onSignPdf: onSignPdf,
             onPrintPdf: onPrintPdf,
+            onCombineScans: onCombineScans,
             hasPassword: hasPassword,
             scan: scan,
             onOcr: onOcr,
@@ -145,6 +149,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
             context,
           ),
           _tile(LucideIcons.pencil, 'Edit Scan', onEditScan, context),
+          _tile(LucideIcons.layers, 'Combine Scans', onCombineScans, context),
           _tile(LucideIcons.fileEdit, 'Rename', onRename, context),
           _tile(LucideIcons.folderInput, 'Move', onMove, context),
           const Divider(),
