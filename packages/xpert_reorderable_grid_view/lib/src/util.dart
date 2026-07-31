@@ -5,7 +5,7 @@ import 'package:flutter/rendering.dart';
 
 const isDebug = false;
 
-debug(String msg) {
+void debug(String msg) {
   if (isDebug) {
     debugPrint("ReorderableGridView: $msg");
   }
@@ -21,4 +21,5 @@ Future<ui.Image?> takeScreenShot(State state) async {
     var devicePixelRatio = MediaQuery.of(state.context).devicePixelRatio;
     return renderRepaintBoundary.toImage(pixelRatio: devicePixelRatio);
   }
+  return null;
 }

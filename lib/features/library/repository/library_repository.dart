@@ -173,9 +173,9 @@ class LibraryRepository {
     final response = await _client.rpc('search_user_scans', params: {
       'p_user_id': _currentUserId,
       'p_query': query,
-      if (folderId != null) 'p_folder_id': folderId,
-      if (minPages != null) 'p_min_pages': minPages,
-      if (maxPages != null) 'p_max_pages': maxPages,
+      'p_folder_id': ?folderId,
+      'p_min_pages': ?minPages,
+      'p_max_pages': ?maxPages,
       if (startDate != null) 'p_start_date': startDate.toUtc().toIso8601String(),
       if (endDate != null) 'p_end_date': endDate.toUtc().toIso8601String(),
     });
