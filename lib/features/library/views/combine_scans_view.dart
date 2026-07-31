@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -128,70 +129,98 @@ class _CombineScansViewState extends State<CombineScansView> {
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // ── Search Bar ──
-            Hero(
-              tag: 'search-bar-hero',
-              child: Material(
-                type: MaterialType.transparency,
-                child: Container(
-                  margin: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.darkSurface : AppColors.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(LucideIcons.arrowLeft),
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                      Expanded(
-                        child: TextField(
-                          controller: _searchController,
-                          autofocus: true,
-                          decoration: InputDecoration(
-                            hintText: 'Search scans to combine...',
-                            hintStyle: TextStyle(
-                              color: isDark ? AppColors.darkTextHint : AppColors.textHint,
-                            ),
-                            border: InputBorder.none,
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Column(
+              children: [
+                // ── Search Bar ──
+                Hero(
+                  tag: 'search-bar-hero',
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Container(
+                      margin: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: isDark ? AppColors.darkSurface : AppColors.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
                           ),
-                          onChanged: (val) => search.performSearch(val),
-                        ),
+                        ],
                       ),
-                      if (_searchController.text.isNotEmpty)
-                        IconButton(
-                          icon: const Icon(LucideIcons.x, size: 20),
-                          onPressed: () {
-                            _searchController.clear();
-                            search.performSearch('');
-                          },
+                      child: Row(
+                        children: [
+                          IconButton(
+                            icon: const Icon(LucideIcons.arrowLeft),
+                            onPressed: () => Navigator.of(context).pop(),
+                          ),
+                          Expanded(
+                            child: TextField(
+                              controller: _searchController,
+                              autofocus: true,
+                              decoration: InputDecoration(
+                                hintText: 'Search scans to combine...',
+                                hintStyle: TextStyle(
+                                  color: isDark ? AppColors.darkTextHint : AppColors.textHint,
+                                ),
+                                border: InputBorder.none,
+                              ),
+                              onChanged: (val) => search.performSearch(val),
+                            ),
+                          ),
+                          if (_searchController.text.isNotEmpty)
+                            IconButton(
+                              icon: const Icon(LucideIcons.x, size: 20),
+                              onPressed: () {
+                                _searchController.clear();
+                                search.performSearch('');
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+                // ── Search Results ──
+                Expanded(
+                  child: _buildSearchResults(context, search, isDark),
+                ),
+
+                // ── Bottom Selection Strip ──
+                _buildBottomStrip(context, isDark),
+              ],
+            ),
+          ),
+          if (_isProcessing)
+            Positioned.fill(
+              child: Container(
+                color: Colors.black.withValues(alpha: 0.4),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Combining Scans...',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: Colors.white,
+                          ),
                         ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-
-            // ── Search Results ──
-            Expanded(
-              child: _buildSearchResults(context, search, isDark),
-            ),
-
-            // ── Bottom Selection Strip ──
-            _buildBottomStrip(context, isDark),
-          ],
-        ),
+        ],
       ),
     );
   }
