@@ -85,12 +85,11 @@ class ScanModel {
     };
   }
 
-  /// Surface-level copy. folderId is intentionally omitted — the only call
-  /// site that changes folder construct a new ScanModel directly, so we
-  /// avoid the sentinel-object dance needed to distinguish "set to null"
-  /// from "leave unchanged" for a nullable field.
+  /// Surface-level copy.
   ScanModel copyWith({
     String? scanName,
+    String? folderId,
+    bool clearFolderId = false,
     int? noOfPages,
     List<String>? pageNamesInOrder,
     String? pdfQualityLevel,
@@ -111,7 +110,7 @@ class ScanModel {
       id: id,
       scanName: scanName ?? this.scanName,
       userId: userId,
-      folderId: folderId,
+      folderId: clearFolderId ? null : (folderId ?? this.folderId),
       noOfPages: noOfPages ?? this.noOfPages,
       pageNamesInOrder: pageNamesInOrder ?? this.pageNamesInOrder,
       pdfQualityLevel: clearPdfQualityLevel ? null : (pdfQualityLevel ?? this.pdfQualityLevel),

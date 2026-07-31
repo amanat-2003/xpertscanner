@@ -61,13 +61,6 @@ class App extends StatelessWidget {
           create: (_) => SearchProvider(LibraryRepository(supabase)),
         ),
 
-        // ── Sync State (depends on LibraryProvider and SearchProvider) ──
-        ChangeNotifierProxyProvider2<LibraryProvider, SearchProvider, SyncStateProvider>(
-          create: (_) => SyncStateProvider(),
-          update: (_, libraryProvider, searchProvider, syncStateProvider) {
-            return syncStateProvider!..updateProviders(libraryProvider, searchProvider);
-          },
-        ),
 
         // ── OCR ──
         ChangeNotifierProvider(
@@ -83,7 +76,10 @@ class App extends StatelessWidget {
 
         // ── Finder ──
         ChangeNotifierProvider(
-          create: (_) => FinderProvider(FinderRepository(supabase)),
+          create: (_) => FinderProvider(
+            FinderRepository(supabase),
+            LibraryRepository(supabase),
+          ),
         ),
 
         // ── Signature ──
@@ -96,6 +92,14 @@ class App extends StatelessWidget {
 
         // ── Backup ──
         ChangeNotifierProvider(create: (_) => BackupProvider(BackupRepository())),
+
+        // ── Sync State (depends on LibraryProvider, SearchProvider, and FinderProvider) ──
+        ChangeNotifierProxyProvider3<LibraryProvider, SearchProvider, FinderProvider, SyncStateProvider>(
+          create: (_) => SyncStateProvider(),
+          update: (_, libraryProvider, searchProvider, finderProvider, syncStateProvider) {
+            return syncStateProvider!..updateProviders(libraryProvider, searchProvider, finderProvider);
+          },
+        ),
 
         // ── Premium / subscriptions ──
         ChangeNotifierProvider(

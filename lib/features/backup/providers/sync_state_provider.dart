@@ -10,6 +10,7 @@ import '../../library/models/scan_model.dart';
 import '../../library/providers/library_provider.dart';
 import '../../library/providers/search_provider.dart';
 import '../../library/repository/library_repository.dart';
+import '../../finder/providers/finder_provider.dart';
 import '../services/zip_service.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/thumbnail_generator.dart';
@@ -41,14 +42,16 @@ class SyncStateProvider extends ChangeNotifier {
   final List<StreamSubscription> _subscriptions = [];
   LibraryProvider? _libraryProvider;
   SearchProvider? _searchProvider;
+  FinderProvider? _finderProvider;
 
   SyncStateProvider() {
     _initListeners();
   }
 
-  void updateProviders(LibraryProvider libraryProvider, SearchProvider searchProvider) {
+  void updateProviders(LibraryProvider libraryProvider, SearchProvider searchProvider, FinderProvider finderProvider) {
     _libraryProvider = libraryProvider;
     _searchProvider = searchProvider;
+    _finderProvider = finderProvider;
   }
 
   ScanSyncState? getState(String scanId) {
@@ -184,6 +187,9 @@ class SyncStateProvider extends ChangeNotifier {
               if (_searchProvider != null) {
                 _searchProvider!.updateScanInMemory(newScan);
               }
+              if (_finderProvider != null) {
+                _finderProvider!.updateScanInMemory(newScan);
+              }
             }
           } catch (e) {
             logger.logRed('SyncStateProvider: Failed to update backup metadata: $e');
@@ -258,6 +264,9 @@ class SyncStateProvider extends ChangeNotifier {
             }
             if (_searchProvider != null) {
               _searchProvider!.updateScanInMemory(newScan);
+            }
+            if (_finderProvider != null) {
+              _finderProvider!.updateScanInMemory(newScan);
             }
           }
         } catch (e) {

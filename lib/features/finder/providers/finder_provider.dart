@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/folder_model.dart';
 import '../repository/finder_repository.dart';
+import '../../library/models/scan_model.dart';
+import '../../library/repository/library_repository.dart';
 
 /// Display mode for the Finder grid.
 enum FinderViewMode { gallery, list }
@@ -11,8 +13,9 @@ enum FinderViewMode { gallery, list }
 /// from LibraryProvider. The disk is purely image storage now.
 class FinderProvider extends ChangeNotifier {
   final FinderRepository _repo;
+  final LibraryRepository _libraryRepo;
 
-  FinderProvider(this._repo) {
+  FinderProvider(this._repo, this._libraryRepo) {
     _loadViewMode();
   }
 
@@ -25,6 +28,13 @@ class FinderProvider extends ChangeNotifier {
   // ── View mode (persisted) ──
   FinderViewMode _viewMode = FinderViewMode.list;
   FinderViewMode get viewMode => _viewMode;
+
+  // ── Scans cache by folder (null key = root) ──
+  final Map<String?, List<ScanModel>> _scansByFolder = {};
+
+  List<ScanModel> getScans(String? folderId) {
+    return _scansByFolder[folderId] ?? [];
+  }
 
   bool _isLoading = false;
   bool get isLoading => _isLoading;
@@ -103,5 +113,69 @@ class FinderProvider extends ChangeNotifier {
         .map((f) => f.id == folderId ? updated : f)
         .toList();
     notifyListeners();
+  }
+
+  // ── Scan State Management for Finder ──
+
+  /// Load all scans for a specific folder without pagination.
+  Future<void> loadScansForFolder(String? folderId) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final scans = await _libraryRepo.fetchScansForFolder(folderId);
+      _scansByFolder[folderId] = scans;
+    } catch (e) {
+      _error = e.toString();
+    }
+
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  void updateScanInMemory(ScanModel scan) {
+    final folderId = scan.folderId;
+    if (_scansByFolder.containsKey(folderId)) {
+      final list = _scansByFolder[folderId]!;
+      final idx = list.indexWhere((s) => s.id == scan.id);
+      if (idx != -1) {
+        list[idx] = scan;
+        _sortScans(folderId);
+        notifyListeners();
+      }
+    }
+  }
+
+  void removeScan(String scanId) {
+    for (final folderId in _scansByFolder.keys) {
+      final list = _scansByFolder[folderId]!;
+      final idx = list.indexWhere((s) => s.id == scanId);
+      if (idx != -1) {
+        list.removeAt(idx);
+        notifyListeners();
+        return; // assuming a scan can only be in one place
+      }
+    }
+  }
+
+  void addScanInMemory(ScanModel scan) {
+    final folderId = scan.folderId;
+    if (_scansByFolder.containsKey(folderId)) {
+      _scansByFolder[folderId]!.insert(0, scan);
+      _sortScans(folderId);
+      notifyListeners();
+    }
+  }
+
+  void _sortScans(String? folderId) {
+    final list = _scansByFolder[folderId];
+    if (list != null) {
+      list.sort((a, b) {
+        final aDate = a.scanContentUpdatedAt ?? a.createdAt;
+        final bDate = b.scanContentUpdatedAt ?? b.createdAt;
+        return bDate.compareTo(aDate);
+      });
+    }
   }
 }
