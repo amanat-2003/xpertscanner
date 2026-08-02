@@ -13,10 +13,11 @@ import '../../../core/utils/file_utils.dart';
 import '../../../core/utils/uuid_generator.dart';
 import '../../../core/widgets/bouncy_tap.dart';
 import '../../../core/widgets/scan_thumbnail_v2.dart';
+import '../../../core/extensions/context_extensions.dart';
 import '../models/scan_model.dart';
-import '../providers/library_provider.dart';
 import '../providers/search_provider.dart';
 import 'widgets/scan_card.dart';
+import 'widgets/search_filters_sheet.dart';
 
 class CombineScansView extends StatefulWidget {
   final ScanModel? initialScan;
@@ -37,7 +38,6 @@ class _CombineScansViewState extends State<CombineScansView> {
   void initState() {
     super.initState();
     _searchProvider = context.read<SearchProvider>();
-    _searchProvider.performSearch(''); // Reset search
     if (widget.initialScan != null) {
       _selectedScans.add(widget.initialScan!);
     }
@@ -132,184 +132,238 @@ class _CombineScansViewState extends State<CombineScansView> {
       canPop: !_isProcessing,
       child: Scaffold(
         backgroundColor: isDark ? AppColors.darkBackground : AppColors.background,
-      body: Stack(
-        children: [
-          SafeArea(
-            child: Column(
-              children: [
-                // ── Search Bar ──
-                Hero(
-                  tag: 'search-bar-hero',
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: Container(
-                      margin: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: isDark ? AppColors.darkSurface : AppColors.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(LucideIcons.arrowLeft),
-                            onPressed: () => Navigator.of(context).pop(),
-                          ),
-                          Expanded(
-                            child: TextField(
-                              controller: _searchController,
-                              autofocus: true,
-                              decoration: InputDecoration(
-                                hintText: 'Search scans to combine...',
-                                hintStyle: TextStyle(
-                                  color: isDark ? AppColors.darkTextHint : AppColors.textHint,
-                                ),
-                                border: InputBorder.none,
-                              ),
-                              onChanged: (val) => search.performSearch(val),
+        body: Stack(
+          children: [
+            SafeArea(
+              child: Column(
+                children: [
+                  // Hero App Bar with Search & Filters
+                  Hero(
+                    tag: 'search-bar-hero',
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: Container(
+                        margin: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: isDark ? AppColors.darkSurface : AppColors.surface,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
                             ),
-                          ),
-                          if (_searchController.text.isNotEmpty)
+                          ],
+                        ),
+                        child: Row(
+                          children: [
                             IconButton(
-                              icon: const Icon(LucideIcons.x, size: 20),
-                              onPressed: () {
-                                _searchController.clear();
-                                search.performSearch('');
-                              },
+                              icon: const Icon(LucideIcons.arrowLeft),
+                              onPressed: () => Navigator.of(context).pop(),
                             ),
-                        ],
+                            Expanded(
+                              child: TextField(
+                                controller: _searchController,
+                                autofocus: true,
+                                decoration: InputDecoration(
+                                  hintText: 'Search scans to combine...',
+                                  hintStyle: TextStyle(
+                                    color: isDark ? AppColors.darkTextHint : AppColors.textHint,
+                                  ),
+                                  border: InputBorder.none,
+                                ),
+                                onChanged: (val) => search.performSearch(val),
+                              ),
+                            ),
+                            if (_searchController.text.isNotEmpty)
+                              IconButton(
+                                icon: const Icon(LucideIcons.x, size: 20),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  search.performSearch('');
+                                },
+                              ),
+                            IconButton(
+                              icon: Badge(
+                                isLabelVisible: search.startDate != null || search.selectedFolderIds.isNotEmpty || search.minPages != null,
+                                child: const Icon(LucideIcons.slidersHorizontal),
+                              ),
+                              onPressed: () => SearchFiltersSheet.show(context),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
 
-                // ── Search Results ──
-                Expanded(
-                  child: _buildSearchResults(context, search, isDark),
-                ),
+                  // Results Area
+                  Expanded(
+                    child: _buildBody(context, search, isDark),
+                  ),
 
-                // ── Bottom Selection Strip ──
-                _buildBottomStrip(context, isDark),
-              ],
+                  // Bottom Selection Strip
+                  _buildBottomStrip(context, isDark),
+                ],
+              ),
             ),
-          ),
-          if (_isProcessing)
-            Positioned.fill(
-              child: Container(
-                color: Colors.black.withValues(alpha: 0.4),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const CircularProgressIndicator(),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Combining Scans...',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: Colors.white,
+            if (_isProcessing)
+              Positioned.fill(
+                child: Container(
+                  color: Colors.black.withValues(alpha: 0.4),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircularProgressIndicator(),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Combining Scans...',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              color: Colors.white,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-        ],
-      ),
-    ),
-  );
-}
-
-  Widget _buildSearchResults(BuildContext context, SearchProvider search, bool isDark) {
-    final isSearchEmpty = _searchController.text.trim().isEmpty;
-    final List<ScanModel> displayScans;
-
-    if (isSearchEmpty) {
-      displayScans = context.watch<LibraryProvider>().scans;
-    } else {
-      if (search.isLoading) {
-        return const Center(child: CircularProgressIndicator());
-      }
-      if (search.error != null) {
-        return Center(
-          child: Text('Error: ${search.error}', style: const TextStyle(color: AppColors.error)),
-        );
-      }
-      displayScans = search.searchResults;
-    }
-
-    if (displayScans.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(LucideIcons.search, size: 64, color: isDark ? AppColors.darkTextHint : AppColors.textHint),
-            const SizedBox(height: 16),
-            Text(isSearchEmpty ? 'No scans available' : 'No results found', style: Theme.of(context).textTheme.titleMedium),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, SearchProvider search, bool isDark) {
+    if (search.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (search.error != null) {
+      return Center(
+        child: Text(
+          'Error: ${search.error}',
+          style: const TextStyle(color: AppColors.error),
+        ),
+      );
+    }
+
+    if (search.searchResults.isEmpty) {
+      if (search.searchQuery.isEmpty && 
+          search.startDate == null && 
+          search.selectedFolderIds.isEmpty && 
+          search.minPages == null) {
+        return _buildEmptyState(
+          isDark, 
+          'Search Library', 
+          'Type to search by name or document content.',
+        );
+      }
+      return _buildEmptyState(
+        isDark, 
+        'No results found', 
+        'Try adjusting your search query or filters.',
       );
     }
 
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 20, left: 16, right: 16),
-      itemCount: displayScans.length,
+      itemCount: search.searchResults.length,
       itemBuilder: (context, index) {
-        final scan = displayScans[index];
+        final scan = search.searchResults[index];
+        final snippet = search.getSnippetFor(scan.id);
+        final pageNum = search.getPageNumberFor(scan.id);
         final isSelected = _selectedScans.any((s) => s.id == scan.id);
 
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 8.0),
-          child: Stack(
-            children: [
-              ScanCard(
-                scan: scan,
-                displayMode: ScanCardDisplayMode.list,
-                heroTagPrefix: 'combine-',
-                onTap: () => _toggleSelection(scan),
+        return TweenAnimationBuilder<double>(
+          key: ValueKey('search-res-${scan.id}'),
+          tween: Tween(begin: 0.0, end: 1.0),
+          duration: Duration(milliseconds: 300 + (index * 50).clamp(0, 500)),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, child) {
+            return Transform.translate(
+              offset: Offset(0, 20 * (1 - value)),
+              child: Opacity(
+                opacity: value,
+                child: child,
               ),
-              Positioned.fill(
-                child: AnimatedOpacity(
-                  opacity: isSelected ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 200),
-                  child: IgnorePointer(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.primary, width: 2),
-                      ),
-                      child: Align(
-                        alignment: Alignment.topRight,
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: const BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 8.0),
+            child: Stack(
+              children: [
+                ScanCard(
+                  scan: scan,
+                  displayMode: ScanCardDisplayMode.list,
+                  matchSnippet: snippet,
+                  matchPageNumber: pageNum,
+                  heroTagPrefix: 'combine-',
+                  onTap: () => _toggleSelection(scan),
+                ),
+                Positioned.fill(
+                  child: AnimatedOpacity(
+                    opacity: isSelected ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 200),
+                    child: IgnorePointer(
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.primary, width: 2),
+                        ),
+                        child: Align(
+                          alignment: Alignment.topRight,
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: const BoxDecoration(
+                                color: AppColors.primary,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(LucideIcons.check, color: Colors.white, size: 16),
                             ),
-                            child: const Icon(LucideIcons.check, color: Colors.white, size: 16),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildEmptyState(bool isDark, String title, String subtitle) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          LucideIcons.search,
+          size: 64,
+          color: isDark ? AppColors.darkTextHint : AppColors.textHint,
+        ),
+        const SizedBox(height: 16),
+        Text(
+          title,
+          style: context.textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          subtitle,
+          style: context.textTheme.bodyMedium?.copyWith(
+            color: isDark ? AppColors.darkTextHint : AppColors.textHint,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
   }
 
@@ -337,24 +391,28 @@ class _CombineScansViewState extends State<CombineScansView> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SizedBox(
-                    height: 120,
-                    child: ReorderableListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      onReorder: _onReorder,
-                      itemCount: _selectedScans.length,
-                      proxyDecorator: (child, index, animation) {
-                        return Material(
-                          color: Colors.transparent,
-                          child: Transform.scale(
-                            scale: 1.05,
-                            child: child,
-                          ),
-                        );
-                      },
-                      itemBuilder: (context, index) {
-                        final scan = _selectedScans[index];
-                        return _buildDraggableThumbnail(scan, index);
-                      },
+                    height: 135,
+                    child: ScrollConfiguration(
+                      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+                      child: ReorderableListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        onReorder: _onReorder,
+                        itemCount: _selectedScans.length,
+                        proxyDecorator: (child, index, animation) {
+                          return Material(
+                            color: Colors.transparent,
+                            child: Transform.scale(
+                              scale: 1.05,
+                              child: child,
+                            ),
+                          );
+                        },
+                        itemBuilder: (context, index) {
+                          final scan = _selectedScans[index];
+                          return _buildDraggableThumbnail(scan, index);
+                        },
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -394,7 +452,7 @@ class _CombineScansViewState extends State<CombineScansView> {
   Widget _buildDraggableThumbnail(ScanModel scan, int index) {
     return Padding(
       key: ValueKey(scan.id),
-      padding: const EdgeInsets.only(right: 12),
+      padding: const EdgeInsets.only(right: 12, top: 6, bottom: 6),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
