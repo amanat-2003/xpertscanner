@@ -9,9 +9,9 @@ class AiChatBubble extends StatelessWidget {
   final ScanMessage message;
 
   const AiChatBubble({
-    Key? key,
+    super.key,
     required this.message,
-  }) : super(key: key);
+  });
 
   bool get isUser => message.role == 'user';
 
@@ -30,12 +30,14 @@ class AiChatBubble extends StatelessWidget {
             children: [
               if (!isUser) ...[
                 CircleAvatar(
-                  backgroundColor: Theme.of(context).primaryColor.withValues(alpha: 0.2),
+                  backgroundColor: isDark 
+                      ? Colors.blue[400]!.withValues(alpha: 0.2)
+                      : Theme.of(context).primaryColor.withValues(alpha: 0.2),
                   radius: 14,
                   child: Icon(
                     LucideIcons.sparkles,
                     size: 16,
-                    color: Theme.of(context).primaryColor,
+                    color: isDark ? Colors.blue[400] : Theme.of(context).primaryColor,
                   ),
                 ),
                 const SizedBox(width: 8),

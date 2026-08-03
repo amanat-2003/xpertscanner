@@ -146,17 +146,23 @@ class AiChatProvider extends ChangeNotifier {
         ocrText: _ocrText ?? '',
       );
 
-      DateTime lastHapticTime = DateTime.now();
+      bool isHapticPlaying = false;
 
       _streamSubscription = stream.listen(
         (chunk) {
           currentResponseText += chunk;
           
-          // Throttle haptics so the phone doesn't vibrate violently
-          final now = DateTime.now();
-          if (now.difference(lastHapticTime).inMilliseconds > 200) {
-            HapticFeedback.selectionClick();
-            lastHapticTime = now;
+          // Future-based lock for haptics to prevent platform channel queue build-up
+          if (!isHapticPlaying) {
+            isHapticPlaying = true;
+            HapticFeedback.selectionClick().then((_) {
+              // Add a small buffer after the haptic finishes before allowing the next one
+              Future.delayed(const Duration(milliseconds: 80), () {
+                isHapticPlaying = false;
+              });
+            }).catchError((_) {
+              isHapticPlaying = false;
+            });
           }
           
           // Update the temp message

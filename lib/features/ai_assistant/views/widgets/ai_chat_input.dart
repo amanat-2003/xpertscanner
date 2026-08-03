@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -8,11 +9,11 @@ class AiChatInput extends StatefulWidget {
   final VoidCallback onStop;
 
   const AiChatInput({
-    Key? key,
+    super.key,
     required this.isGenerating,
     required this.onSend,
     required this.onStop,
-  }) : super(key: key);
+  });
 
   @override
   State<AiChatInput> createState() => _AiChatInputState();
@@ -52,12 +53,15 @@ class _AiChatInputState extends State<AiChatInput> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     
-    return Container(
-      padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 24),
-      decoration: BoxDecoration(
-        color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.8),
-      ),
-      child: SafeArea(
+    return ClipRRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 24),
+          decoration: BoxDecoration(
+            color: (isDark ? Colors.black : Colors.white).withValues(alpha: 0.7),
+          ),
+          child: SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -112,7 +116,7 @@ class _AiChatInputState extends State<AiChatInput> {
           ],
         ),
       ),
-    );
+    )));
   }
 
   Widget _buildActionButton(bool isDark) {
