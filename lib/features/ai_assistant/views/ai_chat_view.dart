@@ -14,7 +14,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class AiChatView extends StatelessWidget {
   final ScanModel scan;
 
-  const AiChatView({Key? key, required this.scan}) : super(key: key);
+  const AiChatView({super.key, required this.scan});
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +29,7 @@ class AiChatView extends StatelessWidget {
 }
 
 class _AiChatContent extends StatefulWidget {
-  const _AiChatContent({Key? key}) : super(key: key);
+  const _AiChatContent();
 
   @override
   State<_AiChatContent> createState() => _AiChatContentState();

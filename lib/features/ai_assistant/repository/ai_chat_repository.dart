@@ -3,7 +3,6 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/scan_chat.dart';
 import '../models/scan_message.dart';
-import '../../library/models/scan_model.dart';
 
 class AiChatRepository {
   final SupabaseClient _supabase;

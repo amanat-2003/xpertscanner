@@ -9,12 +9,12 @@ class AiChatEmptyState extends StatelessWidget {
   final Function(String) onQuestionTap;
 
   const AiChatEmptyState({
-    Key? key,
+    super.key,
     required this.pageCount,
     required this.suggestedQuestions,
     required this.isFetchingSuggestions,
     required this.onQuestionTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
