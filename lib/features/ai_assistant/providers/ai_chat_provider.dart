@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/scan_chat.dart';
 import '../models/scan_message.dart';
 import '../repository/ai_chat_repository.dart';
 import '../../library/models/scan_model.dart';
 import 'package:uuid/uuid.dart';
+import '../../../core/logger/app_logger.dart';
 
 class AiChatProvider extends ChangeNotifier {
   final AiChatRepository _repo;
@@ -12,8 +14,11 @@ class AiChatProvider extends ChangeNotifier {
   
   ScanChat? _currentChat;
   List<ScanMessage> _messages = [];
+  List<String> _suggestedQuestions = [];
   bool _isInitializing = false;
   bool _isGenerating = false;
+  bool _isFetchingSuggestions = false;
+  String? _ocrText;
   String? _error;
   
   StreamSubscription<String>? _streamSubscription;
@@ -23,15 +28,17 @@ class AiChatProvider extends ChangeNotifier {
     required AiChatRepository repo,
     required ScanModel scan,
   })  : _repo = repo,
-        _scan = scan {
+        _scan = scan,
+        _suggestedQuestions = List.from(scan.suggestedQuestions) {
     _init();
   }
 
   // --- Getters ---
   List<ScanMessage> get messages => List.unmodifiable(_messages);
-  List<String> get suggestedQuestions => _scan.suggestedQuestions;
+  List<String> get suggestedQuestions => List.unmodifiable(_suggestedQuestions);
   ScanModel get scan => _scan;
   bool get isInitializing => _isInitializing;
+  bool get isFetchingSuggestions => _isFetchingSuggestions;
   bool get isGenerating => _isGenerating;
   String? get error => _error;
   bool get hasMessages => _messages.isNotEmpty;
@@ -49,6 +56,36 @@ class AiChatProvider extends ChangeNotifier {
       _error = 'Failed to load chat history: $e';
     } finally {
       _isInitializing = false;
+      notifyListeners();
+    }
+
+    if (_suggestedQuestions.isEmpty || _ocrText == null) {
+      _fetchSuggestions();
+    }
+  }
+
+  Future<void> _fetchSuggestions() async {
+    _isFetchingSuggestions = true;
+    notifyListeners();
+
+    try {
+      if (_ocrText == null) {
+        logger.logBlue('AiChatProvider: Fetching OCR text for scan ${_scan.id} to get suggestions');
+        _ocrText = await _repo.fetchOcrTextForScan(_scan.id);
+      }
+      
+      if (_ocrText != null && _ocrText!.trim().isNotEmpty && _suggestedQuestions.isEmpty) {
+        logger.logBlue('AiChatProvider: Requesting suggestions from Edge Function...');
+        _suggestedQuestions = await _repo.fetchSuggestedQuestions(_scan.id, _ocrText!);
+        logger.logGreen('AiChatProvider: Successfully loaded ${_suggestedQuestions.length} suggestions');
+      } else if (_ocrText == null || _ocrText!.trim().isEmpty) {
+        logger.logYellow('AiChatProvider: OCR text is empty, cannot fetch suggestions yet.');
+      }
+    } catch (e) {
+      logger.logRed('AiChatProvider: Error fetching suggestions: $e');
+      // Ignore errors for suggestions so UI still loads
+    } finally {
+      _isFetchingSuggestions = false;
       notifyListeners();
     }
   }
@@ -93,15 +130,34 @@ class AiChatProvider extends ChangeNotifier {
 
     String currentResponseText = '';
 
+    // Make sure we have OCR text
+    if (_ocrText == null) {
+      try {
+        _ocrText = await _repo.fetchOcrTextForScan(_scan.id);
+      } catch (e) {
+        logger.logRed('AiChatProvider: Failed to fetch OCR text for chat: $e');
+      }
+    }
+
     try {
       final stream = _repo.streamAiResponse(
         scanId: _scan.id,
         history: history,
+        ocrText: _ocrText ?? '',
       );
+
+      DateTime lastHapticTime = DateTime.now();
 
       _streamSubscription = stream.listen(
         (chunk) {
           currentResponseText += chunk;
+          
+          // Throttle haptics so the phone doesn't vibrate violently
+          final now = DateTime.now();
+          if (now.difference(lastHapticTime).inMilliseconds > 200) {
+            HapticFeedback.selectionClick();
+            lastHapticTime = now;
+          }
           
           // Update the temp message
           final index = _messages.indexWhere((m) => m.id == tempAssistantId);

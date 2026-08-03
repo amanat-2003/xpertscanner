@@ -70,10 +70,11 @@ class AiChatRepository {
   }
 
   /// Streams the AI response from the Edge Function.
-  /// Yields chunks of text as they arrive.
+  /// Streams the AI response for a chat.
   Stream<String> streamAiResponse({
     required String scanId,
-    required List<Map<String, String>> history,
+    required List<Map<String, dynamic>> history,
+    required String ocrText,
   }) async* {
     final session = _supabase.auth.currentSession;
     if (session == null) throw Exception('User not logged in');
@@ -89,6 +90,7 @@ class AiChatRepository {
         'mode': 'chat',
         'scanId': scanId,
         'history': history,
+        'ocrText': ocrText,
       });
 
     final response = await _httpClient.send(request);
@@ -102,5 +104,52 @@ class AiChatRepository {
     await for (final chunk in response.stream.transform(utf8.decoder)) {
       yield chunk;
     }
+  }
+
+  /// Fetches suggested questions from the AI based on OCR text, and saves them to the DB.
+  Future<List<String>> fetchSuggestedQuestions(String scanId, String ocrText) async {
+    final session = _supabase.auth.currentSession;
+    if (session == null) throw Exception('User not logged in');
+
+    final functionUrl = Uri.parse('${_supabase.rest.url.replaceAll('/rest/v1', '')}/functions/v1/ai-assistant');
+    
+    final request = http.Request('POST', functionUrl)
+      ..headers.addAll({
+        'Authorization': 'Bearer ${session.accessToken}',
+        'Content-Type': 'application/json',
+      })
+      ..body = jsonEncode({
+        'mode': 'suggest',
+        'ocrText': ocrText,
+      });
+
+    final response = await _httpClient.send(request);
+    if (response.statusCode != 200) {
+      final errorBody = await response.stream.bytesToString();
+      throw Exception('Failed to fetch suggestions: $errorBody');
+    }
+
+    final responseString = await response.stream.bytesToString();
+    final List<dynamic> jsonList = jsonDecode(responseString);
+    final List<String> suggestions = jsonList.map((e) => e.toString()).toList();
+
+    // Save to the scans table
+    await _supabase
+        .from('scans')
+        .update({'suggested_questions': suggestions})
+        .eq('id', scanId);
+
+    return suggestions;
+  }
+
+  /// Fetches the full OCR text for a scan from the scan_pages table.
+  Future<String> fetchOcrTextForScan(String scanId) async {
+    final response = await _supabase
+        .from('scan_pages')
+        .select('ocr_text')
+        .eq('scan_id', scanId)
+        .order('image_name', ascending: true);
+
+    return (response as List).map((row) => row['ocr_text'] as String).join('\n\n');
   }
 }

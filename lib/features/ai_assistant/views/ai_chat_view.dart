@@ -118,7 +118,7 @@ class _AiChatContentState extends State<_AiChatContent> {
           
           if (_showScrollToBottom)
             Positioned(
-              bottom: 120, // Above the input area
+              bottom: 160, // Above the input area
               right: 16,
               child: FloatingActionButton(
                 mini: true,
@@ -167,6 +167,7 @@ class _AiChatContentState extends State<_AiChatContent> {
       return AiChatEmptyState(
         pageCount: provider.scan.noOfPages,
         suggestedQuestions: provider.suggestedQuestions,
+        isFetchingSuggestions: provider.isFetchingSuggestions,
         onQuestionTap: (question) {
           provider.sendMessage(question);
           Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);

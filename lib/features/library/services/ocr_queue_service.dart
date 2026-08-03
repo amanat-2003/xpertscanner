@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/file_utils.dart';
 import '../models/scan_model.dart';
 import '../providers/ocr_provider.dart';
+import '../../ai_assistant/repository/ai_chat_repository.dart';
 import '../../../core/logger/app_logger.dart';
 
 class OcrQueueService {
@@ -128,5 +129,17 @@ class OcrQueueService {
 
     // Update local state so UI instantly switches to 'OCR Again'
     _ocrProvider?.setCompleted(scan.id, now);
+
+    // Fetch AI suggested questions in the background using the concatenated text
+    if (pagesToInsert.isNotEmpty) {
+      final fullText = pagesToInsert.map((p) => p['ocr_text']).join('\n\n');
+      if (fullText.trim().isNotEmpty) {
+        final aiRepo = AiChatRepository(supabase: Supabase.instance.client);
+        aiRepo.fetchSuggestedQuestions(scan.id, fullText).catchError((e) {
+          logger.logRed('OCR Queue: Error fetching AI suggestions: $e');
+          return <String>[];
+        });
+      }
+    }
   }
 }
