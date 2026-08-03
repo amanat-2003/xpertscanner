@@ -67,6 +67,7 @@ class _AiChatInputState extends State<AiChatInput> {
               children: [
                 Expanded(
                   child: Container(
+                    clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
                       color: isDark ? Colors.grey[900] : Colors.grey[100],
                       borderRadius: BorderRadius.circular(24),
@@ -81,7 +82,12 @@ class _AiChatInputState extends State<AiChatInput> {
                       textInputAction: TextInputAction.newline,
                       decoration: const InputDecoration(
                         hintText: 'Ask about this document...',
+                        filled: false,
                         border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
                         contentPadding: EdgeInsets.symmetric(
                           horizontal: 20,
                           vertical: 14,

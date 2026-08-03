@@ -5,12 +5,14 @@ import 'package:flutter/services.dart';
 class AiChatEmptyState extends StatelessWidget {
   final int pageCount;
   final List<String> suggestedQuestions;
+  final bool isFetchingSuggestions;
   final Function(String) onQuestionTap;
 
   const AiChatEmptyState({
     Key? key,
     required this.pageCount,
     required this.suggestedQuestions,
+    required this.isFetchingSuggestions,
     required this.onQuestionTap,
   }) : super(key: key);
 
@@ -73,7 +75,14 @@ class AiChatEmptyState extends StatelessWidget {
             const SizedBox(height: 32),
 
             // Suggested Questions (Expandable/List)
-            if (suggestedQuestions.isNotEmpty)
+            if (isFetchingSuggestions)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24.0),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else if (suggestedQuestions.isNotEmpty)
               Container(
                 decoration: BoxDecoration(
                   color: isDark ? Colors.grey[900] : Colors.white,
