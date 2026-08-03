@@ -26,6 +26,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
   final bool hasPassword;
   final ScanModel scan;
   final VoidCallback onOcr;
+  final VoidCallback onAskAi;
   final ScrollController? scrollController;
 
   const ScanMoreBottomSheet({
@@ -45,6 +46,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
     required this.hasPassword,
     required this.scan,
     required this.onOcr,
+    required this.onAskAi,
     this.scrollController,
   });
 
@@ -65,6 +67,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
     required bool hasPassword,
     required ScanModel scan,
     required VoidCallback onOcr,
+    required VoidCallback onAskAi,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -93,6 +96,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
             hasPassword: hasPassword,
             scan: scan,
             onOcr: onOcr,
+            onAskAi: onAskAi,
             scrollController: controller,
           ),
         ),
@@ -132,6 +136,14 @@ class ScanMoreBottomSheet extends StatelessWidget {
               );
             },
           ),
+          
+          _tile(
+            LucideIcons.sparkles,
+            'Ask AI / Summary',
+            onAskAi,
+            context,
+          ),
+          const Divider(),
           
           _tile(LucideIcons.share2, 'Share PDF', onSharePdf, context),
           _tile(LucideIcons.fileArchive, 'Compress PDF', onSharePdf, context),

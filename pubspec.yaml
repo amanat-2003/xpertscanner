@@ -86,6 +86,7 @@ dependencies:
   open_xml: ^0.3.1
   file: ^7.0.1
   google_mlkit_text_recognition: ^0.16.0
+  flutter_markdown: ^0.7.7+1
 
 dev_dependencies:
   flutter_test:
