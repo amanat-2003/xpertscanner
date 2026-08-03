@@ -8,6 +8,7 @@ import '../features/finder/views/move_scan_page.dart';
 import '../features/library/models/scan_model.dart';
 import '../features/library/views/scan_detail_page.dart';
 import '../features/library/views/combine_scans_view.dart';
+import '../features/ai_assistant/views/ai_chat_view.dart';
 import '../features/new_or_edit_scan/views/new_scan_page.dart';
 import '../features/onboarding/views/onboarding_page.dart';
 import '../features/new_or_edit_scan/views/edit_scan_page.dart';
@@ -117,6 +118,15 @@ class AppRouter {
           builder: (_, state) {
             final scan = state.extra as ScanModel;
             return ScanDetailPage(scan: scan);
+          },
+        ),
+
+        // ── AI Chat ──
+        GoRoute(
+          path: RoutePaths.aiChat,
+          builder: (_, state) {
+            final scan = state.extra as ScanModel;
+            return AiChatView(scan: scan);
           },
         ),
 

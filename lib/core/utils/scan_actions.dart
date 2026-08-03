@@ -402,6 +402,7 @@ class ScanActions {
       onPrintPdf: () => printPdf(context, scan),
       onCombineScans: () => context.push(RoutePaths.combineScans, extra: scan),
       scan: scan,
+      onAskAi: () => context.push(RoutePaths.aiChat, extra: scan),
       onOcr: () async {
         await context.read<OcrProvider>().startManualOcr(scan.id);
       },
