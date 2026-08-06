@@ -129,24 +129,12 @@ class _AiChatInputState extends State<AiChatInput> {
           widget.onStop();
         },
       );
-    } else if (_hasText) {
-      return _CircleButton(
-        icon: LucideIcons.send,
-        color: Theme.of(context).primaryColor,
-        onPressed: _handleSend,
-      );
     } else {
       return _CircleButton(
-        icon: LucideIcons.mic,
-        color: isDark ? Colors.grey[800]! : Colors.grey[300]!,
-        iconColor: isDark ? Colors.white : Colors.black87,
-        onPressed: () {
-          // Voice typing integration can go here
-          HapticFeedback.lightImpact();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Voice typing coming soon')),
-          );
-        },
+        icon: LucideIcons.send,
+        color: _hasText ? Theme.of(context).primaryColor : (isDark ? Colors.grey[800]! : Colors.grey[300]!),
+        iconColor: _hasText ? Colors.white : (isDark ? Colors.white54 : Colors.black38),
+        onPressed: _hasText ? _handleSend : () {},
       );
     }
   }
