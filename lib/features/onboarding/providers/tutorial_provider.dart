@@ -64,6 +64,22 @@ class TutorialProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> completeAllTasks() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kTaskScan, true);
+    await prefs.setBool(_kTaskAskAi, true);
+    await prefs.setBool(_kTaskOcr, true);
+    await prefs.setBool(_kTaskSetPassword, true);
+    
+    _hasScanned = true;
+    _hasAskedAi = true;
+    _hasOcr = true;
+    _hasSetPassword = true;
+    _activeTask = TutorialTask.none;
+    
+    notifyListeners();
+  }
+
   void setActiveTask(TutorialTask task) {
     _activeTask = task;
     notifyListeners();

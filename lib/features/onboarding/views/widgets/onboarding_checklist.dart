@@ -126,7 +126,21 @@ class OnboardingChecklistSheet extends StatelessWidget {
                     }
                   },
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
+                Center(
+                  child: TextButton(
+                    onPressed: () {
+                      tutorial.completeAllTasks();
+                      Navigator.of(context).pop();
+                      SnackbarUtils.showSuccess(context, 'Tutorial completed and dismissed!');
+                    },
+                    style: TextButton.styleFrom(
+                      foregroundColor: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                    ),
+                    child: const Text('Skip Tutorial'),
+                  ),
+                ),
+                const SizedBox(height: 8),
               ],
             ),
           ),
