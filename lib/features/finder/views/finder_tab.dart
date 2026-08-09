@@ -1,6 +1,7 @@
 import 'package:lucide_icons/lucide_icons.dart';
 
 import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
+import '../../../core/widgets/premium_refresh_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -49,6 +50,9 @@ class FinderTab extends StatefulWidget {
 }
 
 class _FinderTabState extends State<FinderTab> {
+  final GlobalKey<CustomRefreshIndicatorState> _refreshKey =
+      GlobalKey<CustomRefreshIndicatorState>();
+
   @override
   void initState() {
     super.initState();
@@ -242,48 +246,14 @@ class _FinderTabState extends State<FinderTab> {
             context.read<NavigationProvider>().onScroll(n);
             return false;
           },
-          child: CustomRefreshIndicator(
+          child: PremiumRefreshIndicator(
+            indicatorKey: _refreshKey,
             onRefresh: () async {
               await Future.wait([
                 finder.loadFolders(),
                 finder.loadScansForFolder(null),
                 library.loadScans(),
               ]);
-            },
-            builder: (ctx, scrollable, controller) {
-              return AnimatedBuilder(
-                animation: controller,
-                builder: (_, c) {
-                  final pullFraction = controller.value.clamp(0.0, 1.0);
-                  return Stack(
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.only(top: pullFraction * 60),
-                        child: c,
-                      ),
-                      Positioned(
-                        top: MediaQuery.of(ctx).padding.top + 8,
-                        left: 0,
-                        right: 0,
-                        child: Center(
-                          child: Opacity(
-                            opacity: pullFraction,
-                            child: Transform.rotate(
-                              angle: controller.value * 3.14159 * 2,
-                              child: Icon(
-                                LucideIcons.refreshCw,
-                                color: accentColor,
-                                size: 24,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-                child: scrollable,
-              );
             },
             child: CustomScrollView(
               slivers: [
@@ -365,7 +335,7 @@ class _FinderTabState extends State<FinderTab> {
         ),
         IconButton(
           icon: const Icon(LucideIcons.refreshCw),
-          onPressed: finder.loadFolders,
+          onPressed: () => _refreshKey.currentState?.show(),
           tooltip: 'Refresh',
         ),
         Padding(

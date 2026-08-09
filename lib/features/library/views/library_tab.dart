@@ -1,5 +1,5 @@
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
+import '../../../core/widgets/premium_refresh_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
@@ -55,7 +55,6 @@ class _LibraryTabState extends State<LibraryTab> {
   Widget build(BuildContext context) {
     final nav = context.read<NavigationProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accentColor = isDark ? AppColors.accentBlue : AppColors.primary;
 
     return Consumer<LibraryProvider>(
       builder: (_, library, _) {
@@ -134,51 +133,8 @@ class _LibraryTabState extends State<LibraryTab> {
             }
             return false;
           },
-          child: CustomRefreshIndicator(
+          child: PremiumRefreshIndicator(
             onRefresh: library.loadScans,
-            builder: (context, child, controller) {
-              return AnimatedBuilder(
-                animation: controller,
-                builder: (_, _) {
-                  return Stack(
-                    children: [
-                      // Custom indicator: rotating arc at the top.
-                      if (controller.value > 0)
-                        Positioned(
-                          top: MediaQuery.of(context).padding.top + 8,
-                          left: 0,
-                          right: 0,
-                          child: Center(
-                            child: Transform.rotate(
-                              angle: controller.value * 4 * 3.14159,
-                              child: SizedBox(
-                                width: 28,
-                                height: 28,
-                                child: CircularProgressIndicator(
-                                  value: controller.isLoading
-                                      ? null
-                                      : controller.value.clamp(0.0, 1.0),
-                                  strokeWidth: 2.5,
-                                  color: accentColor,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      Transform.translate(
-                        offset: Offset(
-                          0,
-                          controller.value *
-                              50 *
-                              controller.value.clamp(0.0, 1.0),
-                        ),
-                        child: child,
-                      ),
-                    ],
-                  );
-                },
-              );
-            },
             child: CustomScrollView(
               slivers: [
                 _buildSliverAppBar(context),
