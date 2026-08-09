@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:xpertscanner/core/logger/app_logger.dart';
 import '../models/user_model.dart';
 import '../repository/auth_repository.dart';
+import '../../../core/utils/snackbar_utils.dart';
 
 /// Manages authentication state and exposes it to the widget tree.
 class AuthProvider extends ChangeNotifier {
@@ -117,25 +118,24 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       await action();
-      _isLoading = false;
-      notifyListeners();
       return true;
     } on AuthException catch (e) {
-      _isLoading = false;
       if (e.code == 'over_email_send_rate_limit') {
         _errorMessage = 'Too many requests. Please try again later.';
       } else {
         _errorMessage = e.message;
       }
       logger.logRed("{_guardedAction} - ${e.toString()}");
-      notifyListeners();
+      SnackbarUtils.showError(null, _errorMessage!);
       return false;
     } catch (e) {
-      _isLoading = false;
       _errorMessage = 'An unexpected error occurred. Please try again.';
       logger.logRed("{_guardedAction} - ${e.toString()}");
-      notifyListeners();
+      SnackbarUtils.showError(null, _errorMessage!);
       return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 }

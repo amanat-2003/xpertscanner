@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/file_utils.dart';
+import '../../../core/utils/snackbar_utils.dart';
+import '../../../core/utils/retry_utils.dart';
 import '../models/scan_model.dart';
 import '../repository/library_repository.dart';
 import '../services/ocr_queue_service.dart';
@@ -83,7 +85,7 @@ class LibraryProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final fetched = await _repo.fetchScans(limit: _pageSize);
+      final fetched = await RetryUtils.withRetry(() => _repo.fetchScans(limit: _pageSize));
       _scans = fetched;
       _hasMoreScans = fetched.length == _pageSize;
       _invalidateGroupCache();
@@ -96,11 +98,12 @@ class LibraryProvider extends ChangeNotifier {
       _triggerAutoDownloads();
     } catch (e) {
       _error = e.toString();
+      SnackbarUtils.showError(null, 'Failed to load scans: $_error');
+    } finally {
+      _isLoading = false;
+      _isFetchingMore = false;
+      notifyListeners();
     }
-
-    _isLoading = false;
-    _isFetchingMore = false;
-    notifyListeners();
   }
 
   /// Fetch the next page of scans.
@@ -112,7 +115,7 @@ class LibraryProvider extends ChangeNotifier {
 
     try {
       final cursor = _scans.last.scanContentUpdatedAt ?? _scans.last.createdAt;
-      final fetched = await _repo.fetchScans(cursor: cursor, limit: _pageSize);
+      final fetched = await RetryUtils.withRetry(() => _repo.fetchScans(cursor: cursor, limit: _pageSize));
       
       _scans.addAll(fetched);
       _hasMoreScans = fetched.length == _pageSize;
@@ -121,10 +124,11 @@ class LibraryProvider extends ChangeNotifier {
       _triggerAutoUploads(fetched);
     } catch (e) {
       _error = e.toString();
+      SnackbarUtils.showError(null, 'Failed to load more scans: $_error');
+    } finally {
+      _isFetchingMore = false;
+      notifyListeners();
     }
-
-    _isFetchingMore = false;
-    notifyListeners();
   }
 
   /// Check if a scan with the given name exists in [folderId]'s scope
@@ -143,7 +147,7 @@ class LibraryProvider extends ChangeNotifier {
   /// Insert a scan record and refresh the list.
   Future<void> insertScan(Map<String, dynamic> metadata) async {
     try {
-      final scan = await _repo.insertScan(metadata);
+      final scan = await RetryUtils.withRetry(() => _repo.insertScan(metadata));
       _scans.insert(0, scan);
       _localScanIds.add(scan.id);
       _sortScans();
@@ -152,6 +156,7 @@ class LibraryProvider extends ChangeNotifier {
       OcrQueueService.instance.processNext();
     } catch (e) {
       _error = e.toString();
+      SnackbarUtils.showError(null, 'Failed to save scan: $_error');
       notifyListeners();
       rethrow;
     }
@@ -320,9 +325,10 @@ class LibraryProvider extends ChangeNotifier {
   /// Fetch OCR text for a specific page.
   Future<String?> fetchOcrText(String scanId, String imageName) async {
     try {
-      return await _repo.fetchOcrText(scanId, imageName);
+      return await RetryUtils.withRetry(() => _repo.fetchOcrText(scanId, imageName));
     } catch (e) {
       _error = e.toString();
+      SnackbarUtils.showError(null, 'Failed to fetch OCR text: $_error');
       notifyListeners();
       return null;
     }

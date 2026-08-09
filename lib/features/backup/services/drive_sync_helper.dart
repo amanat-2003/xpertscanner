@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import '../../../core/config/app_config.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/logger/app_logger.dart';
+import '../../../core/utils/retry_utils.dart';
 
 class DriveSyncHelper {
   final http.Client _authClient;
@@ -18,11 +19,11 @@ class DriveSyncHelper {
   Future<String> getOrCreatePackageFolder() async {
     final folderName = AppConfig.backupFolderName;
     
-    final fileList = await _driveApi.files.list(
+    final fileList = await RetryUtils.withRetry(() => _driveApi.files.list(
       q: "mimeType = 'application/vnd.google-apps.folder' and name = '$folderName' and trashed = false",
       spaces: 'drive',
       $fields: 'files(id, name)',
-    );
+    ));
     
     if (fileList.files != null && fileList.files!.isNotEmpty) {
       return fileList.files!.first.id!;
@@ -33,18 +34,18 @@ class DriveSyncHelper {
       ..name = folderName
       ..mimeType = 'application/vnd.google-apps.folder';
       
-    final createdFolder = await _driveApi.files.create(newFolder);
+    final createdFolder = await RetryUtils.withRetry(() => _driveApi.files.create(newFolder));
     return createdFolder.id!;
   }
 
   /// Gets or creates the 'thumbnails' subfolder inside the package folder.
   Future<String> getOrCreateThumbnailsFolder(String parentFolderId) async {
     final name = AppConstants.gdThumbnailsFolder;
-    final fileList = await _driveApi.files.list(
+    final fileList = await RetryUtils.withRetry(() => _driveApi.files.list(
       q: "mimeType = 'application/vnd.google-apps.folder' and name = '$name' and '$parentFolderId' in parents and trashed = false",
       spaces: 'drive',
       $fields: 'files(id, name)',
-    );
+    ));
     
     if (fileList.files != null && fileList.files!.isNotEmpty) {
       return fileList.files!.first.id!;
@@ -56,7 +57,7 @@ class DriveSyncHelper {
       ..parents = [parentFolderId]
       ..mimeType = 'application/vnd.google-apps.folder';
       
-    final createdFolder = await _driveApi.files.create(newFolder);
+    final createdFolder = await RetryUtils.withRetry(() => _driveApi.files.create(newFolder));
     return createdFolder.id!;
   }
 
@@ -72,11 +73,11 @@ class DriveSyncHelper {
         query += " and '$folderId' in parents";
       }
 
-      final fileList = await _driveApi.files.list(
+      final fileList = await RetryUtils.withRetry(() => _driveApi.files.list(
         q: query,
         spaces: space,
         $fields: 'files(id, name)',
-      );
+      ));
       if (fileList.files != null && fileList.files!.isNotEmpty) {
         logger.logBlue('DriveSyncHelper: File found, returning ID: ${fileList.files!.first.id}');
         return fileList.files!.first.id;
@@ -160,7 +161,7 @@ class DriveSyncHelper {
       final existingFileId = await checkIfFileExists(fileName, appDataFolder: appDataFolder);
       if (existingFileId != null) {
         logger.logBlue('DriveSyncHelper: Deleting file $fileName with ID $existingFileId');
-        await _driveApi.files.delete(existingFileId);
+        await RetryUtils.withRetry(() => _driveApi.files.delete(existingFileId));
         logger.logGreen('DriveSyncHelper: Successfully deleted $fileName from Drive');
       } else {
         logger.logBlue('DriveSyncHelper: File $fileName not found in Drive, skipping deletion');
