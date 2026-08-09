@@ -312,6 +312,7 @@ class _ScanCardState extends State<ScanCard> {
                       ),
                       const SizedBox(width: 8),
                       TutorialHighlight(
+                        enabled: widget.isExpanded,
                         targetTasks: const [TutorialTask.askAi, TutorialTask.ocr, TutorialTask.setPassword],
                         tooltipMessage: 'Tap here to open options',
                         borderRadius: BorderRadius.circular(8),
@@ -459,6 +460,7 @@ class _ScanCardState extends State<ScanCard> {
                   ),
                   if (widget.onMore != null)
                     TutorialHighlight(
+                      enabled: widget.isExpanded,
                       targetTasks: const [TutorialTask.askAi, TutorialTask.ocr, TutorialTask.setPassword],
                       tooltipMessage: 'Tap here for options',
                       borderRadius: BorderRadius.circular(8),

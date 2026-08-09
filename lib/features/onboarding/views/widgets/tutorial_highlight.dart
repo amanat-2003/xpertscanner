@@ -10,6 +10,7 @@ class TutorialHighlight extends StatefulWidget {
   final List<TutorialTask>? targetTasks;
   final BorderRadius? borderRadius;
   final String? tooltipMessage;
+  final bool enabled;
 
   const TutorialHighlight({
     super.key,
@@ -18,6 +19,7 @@ class TutorialHighlight extends StatefulWidget {
     this.targetTasks,
     this.borderRadius,
     this.tooltipMessage,
+    this.enabled = true,
   });
 
   @override
@@ -27,7 +29,7 @@ class TutorialHighlight extends StatefulWidget {
 class _TutorialHighlightState extends State<TutorialHighlight> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   final JustTheController _tooltipController = JustTheController();
-  bool _hasShownTooltip = false;
+  TutorialTask? _lastActiveTask;
 
   @override
   void initState() {
@@ -48,16 +50,21 @@ class _TutorialHighlightState extends State<TutorialHighlight> with SingleTicker
   Widget build(BuildContext context) {
     return Consumer<TutorialProvider>(
       builder: (context, tutorial, _) {
+        if (!widget.enabled) {
+          return widget.child;
+        }
+
         final tasks = widget.targetTasks ?? (widget.targetTask != null ? [widget.targetTask!] : []);
         final isActive = tasks.contains(tutorial.activeTask);
         
         if (!isActive) {
+          _lastActiveTask = null; // Reset when inactive
           return widget.child;
         }
 
-        // Show tooltip automatically if we have a message and it's active
-        if (widget.tooltipMessage != null && !_hasShownTooltip) {
-          _hasShownTooltip = true; // prevent calling it repeatedly
+        // Show tooltip automatically if the task just became active
+        if (widget.tooltipMessage != null && _lastActiveTask != tutorial.activeTask) {
+          _lastActiveTask = tutorial.activeTask;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
               try {

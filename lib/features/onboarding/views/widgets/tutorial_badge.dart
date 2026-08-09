@@ -54,7 +54,7 @@ class TutorialBadge extends StatelessWidget {
                     ),
                   ),
                   Icon(
-                    LucideIcons.star,
+                    LucideIcons.graduationCap,
                     size: 18,
                     color: accentColor,
                   ),

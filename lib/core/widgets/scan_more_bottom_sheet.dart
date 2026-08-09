@@ -108,6 +108,20 @@ class ScanMoreBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Auto-scroll to the bottom if the user is looking for the password task
+    final tutorial = context.read<TutorialProvider>();
+    if (tutorial.activeTask == TutorialTask.setPassword && scrollController != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (scrollController!.hasClients) {
+          scrollController!.animateTo(
+            scrollController!.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 500),
+            curve: Curves.easeOut,
+          );
+        }
+      });
+    }
+
     return SafeArea(
       child: ListView(
         controller: scrollController,

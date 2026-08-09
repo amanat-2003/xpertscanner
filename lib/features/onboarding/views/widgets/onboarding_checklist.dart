@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/bouncy_tap.dart';
 import '../../providers/tutorial_provider.dart';
 
@@ -45,7 +46,10 @@ class OnboardingChecklistSheet extends StatelessWidget {
                     ),
                     IconButton(
                       icon: Icon(LucideIcons.x, size: 24, color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary),
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: () {
+                        tutorial.clearActiveTask();
+                        Navigator.of(context).pop();
+                      },
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                     ),
@@ -80,31 +84,46 @@ class OnboardingChecklistSheet extends StatelessWidget {
                   isCompleted: tutorial.hasScanned,
                   isActive: tutorial.activeTask == TutorialTask.scan,
                   onTap: () {
-                    if (!tutorial.hasScanned) tutorial.setActiveTask(TutorialTask.scan);
+                    if (!tutorial.hasScanned) {
+                      tutorial.setActiveTask(TutorialTask.scan);
+                      Navigator.of(context).pop();
+                    }
                   },
                 ),
                 _ChecklistItem(
                   title: 'Ask the AI a question',
                   isCompleted: tutorial.hasAskedAi,
                   isActive: tutorial.activeTask == TutorialTask.askAi,
+                  isDisabled: !tutorial.hasScanned,
                   onTap: () {
-                    if (!tutorial.hasAskedAi) tutorial.setActiveTask(TutorialTask.askAi);
+                    if (!tutorial.hasAskedAi) {
+                      tutorial.setActiveTask(TutorialTask.askAi);
+                      Navigator.of(context).pop();
+                    }
                   },
                 ),
                 _ChecklistItem(
                   title: 'Extract text (OCR)',
                   isCompleted: tutorial.hasOcr,
                   isActive: tutorial.activeTask == TutorialTask.ocr,
+                  isDisabled: !tutorial.hasScanned,
                   onTap: () {
-                    if (!tutorial.hasOcr) tutorial.setActiveTask(TutorialTask.ocr);
+                    if (!tutorial.hasOcr) {
+                      tutorial.setActiveTask(TutorialTask.ocr);
+                      Navigator.of(context).pop();
+                    }
                   },
                 ),
                 _ChecklistItem(
                   title: 'Lock a document with password',
                   isCompleted: tutorial.hasSetPassword,
                   isActive: tutorial.activeTask == TutorialTask.setPassword,
+                  isDisabled: !tutorial.hasScanned,
                   onTap: () {
-                    if (!tutorial.hasSetPassword) tutorial.setActiveTask(TutorialTask.setPassword);
+                    if (!tutorial.hasSetPassword) {
+                      tutorial.setActiveTask(TutorialTask.setPassword);
+                      Navigator.of(context).pop();
+                    }
                   },
                 ),
                 const SizedBox(height: 16),
@@ -122,21 +141,33 @@ class _ChecklistItem extends StatelessWidget {
   final bool isCompleted;
   final bool isActive;
   final VoidCallback onTap;
+  final bool isDisabled;
 
   const _ChecklistItem({
     required this.title,
     required this.isCompleted,
     required this.isActive,
     required this.onTap,
+    this.isDisabled = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accentColor = isDark ? AppColors.accentBlue : AppColors.primary;
+    final Color textColor = isCompleted || isDisabled
+        ? (isDark ? AppColors.darkTextHint : AppColors.textHint)
+        : (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary);
     
     return BouncyTap(
-      onTap: isCompleted ? () {} : onTap,
+      onTap: isCompleted 
+          ? () {} 
+          : (isDisabled 
+              ? () {
+                  Navigator.of(context).pop();
+                  SnackbarUtils.showInfo(context, 'Please complete the first scanning task to unlock this!');
+                }
+              : onTap),
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -152,7 +183,9 @@ class _ChecklistItem extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              isCompleted ? LucideIcons.checkCircle2 : LucideIcons.circle,
+              isDisabled 
+                  ? LucideIcons.lock 
+                  : (isCompleted ? LucideIcons.checkCircle2 : LucideIcons.circle),
               color: isCompleted ? AppColors.success : (isActive ? accentColor : (isDark ? AppColors.darkTextHint : AppColors.textHint)),
               size: 24,
             ),
@@ -161,9 +194,7 @@ class _ChecklistItem extends StatelessWidget {
               child: Text(
                 title,
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: isCompleted 
-                      ? (isDark ? AppColors.darkTextHint : AppColors.textHint)
-                      : (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
+                  color: textColor,
                   decoration: isCompleted ? TextDecoration.lineThrough : null,
                   fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
                   fontSize: 15,
