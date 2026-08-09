@@ -100,7 +100,9 @@ class FloatingTtsController extends StatelessWidget {
         provider.cycleSpeed();
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        width: 48, // Fixed width to prevent jank when switching texts
+        alignment: Alignment.center,
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 300),
           transitionBuilder: (Widget child, Animation<double> animation) {
