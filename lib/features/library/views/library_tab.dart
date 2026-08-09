@@ -200,9 +200,22 @@ class _LibraryTabState extends State<LibraryTab> {
       surfaceTintColor: Colors.transparent,
       flexibleSpace: FlexibleSpaceBar(
         titlePadding: const EdgeInsets.only(left: 20, bottom: 14),
-        title: Text(
-          'Library',
-          style: context.textTheme.titleLarge,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Image.asset(
+              'assets/icons/logo_transparent.png',
+              width: 24,
+              height: 24,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'XpertScanner',
+              style: context.textTheme.titleLarge,
+            ),
+          ],
         ),
         background: Container(
           decoration: BoxDecoration(

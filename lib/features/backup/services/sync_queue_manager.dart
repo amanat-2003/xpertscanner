@@ -205,7 +205,7 @@ class SyncQueueManager {
         android: AndroidNotificationDetails(
           _channelId,
           'Sync Service',
-          icon: '@mipmap/ic_launcher',
+          icon: '@drawable/ic_notification',
           ongoing: true,
           onlyAlertOnce: true,
           showProgress: true,
@@ -225,7 +225,7 @@ class SyncQueueManager {
         android: AndroidNotificationDetails(
           _channelId,
           'Sync Service',
-          icon: '@mipmap/ic_launcher',
+          icon: '@drawable/ic_notification',
           ongoing: false,
           showProgress: false,
         ),
