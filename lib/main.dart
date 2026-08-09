@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'core/config/app_config.dart';
+import 'core/logger/app_logger.dart';
 import 'features/backup/services/background_sync_service.dart';
 
 /// Entry point — initialize Supabase, configure system UI, and run the app.
@@ -23,7 +24,11 @@ void main() async {
   );
 
   // Initialize background service for Google Drive sync
-  await initializeBackgroundService();
+  try {
+    await initializeBackgroundService();
+  } catch (e) {
+    logger.logRed('Failed to initialize background service: $e');
+  }
 
   runApp(const App());
 }
