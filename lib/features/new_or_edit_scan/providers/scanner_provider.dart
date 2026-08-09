@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/snackbar_utils.dart';
 import '../repository/scanner_repository.dart';
 
 class ScannerProvider extends ChangeNotifier {
@@ -44,12 +45,11 @@ class ScannerProvider extends ChangeNotifier {
           '${now.hour}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}';
     } catch (e) {
       _error = e.toString();
+      SnackbarUtils.showError(null, 'Failed to scan: $_error');
+      rethrow;
+    } finally {
       _isLoading = false;
       notifyListeners();
-      rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 }

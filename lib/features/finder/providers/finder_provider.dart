@@ -4,6 +4,8 @@ import '../models/folder_model.dart';
 import '../repository/finder_repository.dart';
 import '../../library/models/scan_model.dart';
 import '../../library/repository/library_repository.dart';
+import '../../../core/utils/snackbar_utils.dart';
+import '../../../core/utils/retry_utils.dart';
 
 /// Display mode for the Finder grid.
 enum FinderViewMode { gallery, list }
@@ -78,22 +80,28 @@ class FinderProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _folders = await _repo.fetchFolders();
+      _folders = await RetryUtils.withRetry(() => _repo.fetchFolders());
     } catch (e) {
       _error = e.toString();
+      SnackbarUtils.showError(null, 'Failed to load folders: $_error');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   /// Create a folder, append to local list, return the new model so the
   /// caller (e.g. folder picker) can reference its id immediately.
   Future<FolderModel> createFolder(String name) async {
-    final folder = await _repo.createFolder(name);
-    _folders = [..._folders, folder];
-    notifyListeners();
-    return folder;
+    try {
+      final folder = await RetryUtils.withRetry(() => _repo.createFolder(name));
+      _folders = [..._folders, folder];
+      notifyListeners();
+      return folder;
+    } catch (e) {
+      SnackbarUtils.showError(null, 'Failed to create folder: $e');
+      rethrow;
+    }
   }
 
   /// Delete a folder (optionally moving contents to root via FK SET NULL).
@@ -101,18 +109,28 @@ class FinderProvider extends ChangeNotifier {
     String folderId, {
     bool moveContentsToRoot = false,
   }) async {
-    await _repo.deleteFolder(folderId, moveContentsToRoot: moveContentsToRoot);
-    _folders = _folders.where((f) => f.id != folderId).toList();
-    notifyListeners();
+    try {
+      await RetryUtils.withRetry(() => _repo.deleteFolder(folderId, moveContentsToRoot: moveContentsToRoot));
+      _folders = _folders.where((f) => f.id != folderId).toList();
+      notifyListeners();
+    } catch (e) {
+      SnackbarUtils.showError(null, 'Failed to delete folder: $e');
+      rethrow;
+    }
   }
 
   /// Rename a folder. Single DB update — scans don't need any patching.
   Future<void> renameFolder(String folderId, String newName) async {
-    final updated = await _repo.renameFolder(folderId, newName);
-    _folders = _folders
-        .map((f) => f.id == folderId ? updated : f)
-        .toList();
-    notifyListeners();
+    try {
+      final updated = await RetryUtils.withRetry(() => _repo.renameFolder(folderId, newName));
+      _folders = _folders
+          .map((f) => f.id == folderId ? updated : f)
+          .toList();
+      notifyListeners();
+    } catch (e) {
+      SnackbarUtils.showError(null, 'Failed to rename folder: $e');
+      rethrow;
+    }
   }
 
   // ── Scan State Management for Finder ──
@@ -124,14 +142,15 @@ class FinderProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final scans = await _libraryRepo.fetchScansForFolder(folderId);
+      final scans = await RetryUtils.withRetry(() => _libraryRepo.fetchScansForFolder(folderId));
       _scansByFolder[folderId] = scans;
     } catch (e) {
       _error = e.toString();
+      SnackbarUtils.showError(null, 'Failed to load folder contents: $_error');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   void updateScanInMemory(ScanModel scan) {

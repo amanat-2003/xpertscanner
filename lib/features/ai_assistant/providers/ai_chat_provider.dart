@@ -7,6 +7,8 @@ import '../repository/ai_chat_repository.dart';
 import '../../library/models/scan_model.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/logger/app_logger.dart';
+import '../../../core/utils/snackbar_utils.dart';
+import '../../../core/utils/retry_utils.dart';
 
 class AiChatProvider extends ChangeNotifier {
   final AiChatRepository _repo;
@@ -50,10 +52,11 @@ class AiChatProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _currentChat = await _repo.getOrCreateChatForScan(_scan.id);
-      _messages = await _repo.getMessagesForChat(_currentChat!.id);
+      _currentChat = await RetryUtils.withRetry(() => _repo.getOrCreateChatForScan(_scan.id));
+      _messages = await RetryUtils.withRetry(() => _repo.getMessagesForChat(_currentChat!.id));
     } catch (e) {
       _error = 'Failed to load chat history: $e';
+      SnackbarUtils.showError(null, _error!);
     } finally {
       _isInitializing = false;
       notifyListeners();
@@ -71,12 +74,12 @@ class AiChatProvider extends ChangeNotifier {
     try {
       if (_ocrText == null) {
         logger.logBlue('AiChatProvider: Fetching OCR text for scan ${_scan.id} to get suggestions');
-        _ocrText = await _repo.fetchOcrTextForScan(_scan.id);
+        _ocrText = await RetryUtils.withRetry(() => _repo.fetchOcrTextForScan(_scan.id));
       }
       
       if (_ocrText != null && _ocrText!.trim().isNotEmpty && _suggestedQuestions.isEmpty) {
         logger.logBlue('AiChatProvider: Requesting suggestions from Edge Function...');
-        _suggestedQuestions = await _repo.fetchSuggestedQuestions(_scan.id, _ocrText!);
+        _suggestedQuestions = await RetryUtils.withRetry(() => _repo.fetchSuggestedQuestions(_scan.id, _ocrText!));
         logger.logGreen('AiChatProvider: Successfully loaded ${_suggestedQuestions.length} suggestions');
       } else if (_ocrText == null || _ocrText!.trim().isEmpty) {
         logger.logYellow('AiChatProvider: OCR text is empty, cannot fetch suggestions yet.');
@@ -99,10 +102,11 @@ class AiChatProvider extends ChangeNotifier {
     
     // 1. Save user message to DB and add to local state
     try {
-      final userMessage = await _repo.saveMessage(_currentChat!.id, 'user', userContent);
+      final userMessage = await RetryUtils.withRetry(() => _repo.saveMessage(_currentChat!.id, 'user', userContent));
       _messages.add(userMessage);
     } catch (e) {
       _error = 'Failed to send message: $e';
+      SnackbarUtils.showError(null, _error!);
       notifyListeners();
       return;
     }
@@ -133,7 +137,7 @@ class AiChatProvider extends ChangeNotifier {
     // Make sure we have OCR text
     if (_ocrText == null) {
       try {
-        _ocrText = await _repo.fetchOcrTextForScan(_scan.id);
+        _ocrText = await RetryUtils.withRetry(() => _repo.fetchOcrTextForScan(_scan.id));
       } catch (e) {
         logger.logRed('AiChatProvider: Failed to fetch OCR text for chat: $e');
       }
@@ -177,6 +181,7 @@ class AiChatProvider extends ChangeNotifier {
         },
         onError: (e) {
           _error = 'Stream error: $e';
+          SnackbarUtils.showError(null, _error!);
           _finalizeGeneration(tempAssistantId, currentResponseText);
         },
         onDone: () {
@@ -185,6 +190,7 @@ class AiChatProvider extends ChangeNotifier {
       );
     } catch (e) {
       _error = 'Failed to generate response: $e';
+      SnackbarUtils.showError(null, _error!);
       _finalizeGeneration(tempAssistantId, currentResponseText);
     }
   }
@@ -198,7 +204,7 @@ class AiChatProvider extends ChangeNotifier {
     if (finalContent.isNotEmpty && _currentChat != null) {
       try {
         // Save the generated content to DB
-        final savedMessage = await _repo.saveMessage(_currentChat!.id, 'assistant', finalContent);
+        final savedMessage = await RetryUtils.withRetry(() => _repo.saveMessage(_currentChat!.id, 'assistant', finalContent));
         
         // Replace temp message with the real one from DB
         final index = _messages.indexWhere((m) => m.id == tempId);
@@ -207,6 +213,7 @@ class AiChatProvider extends ChangeNotifier {
         }
       } catch (e) {
         _error = 'Failed to save assistant message: $e';
+        SnackbarUtils.showError(null, _error!);
       }
     } else if (finalContent.isEmpty) {
       // If it failed before generating anything, remove the empty bubble
@@ -234,11 +241,12 @@ class AiChatProvider extends ChangeNotifier {
     if (_currentChat == null) return;
     
     try {
-      await _repo.clearChat(_currentChat!.id);
+      await RetryUtils.withRetry(() => _repo.clearChat(_currentChat!.id));
       _messages.clear();
       notifyListeners();
     } catch (e) {
       _error = 'Failed to clear chat: $e';
+      SnackbarUtils.showError(null, _error!);
       notifyListeners();
     }
   }
