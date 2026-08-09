@@ -278,63 +278,124 @@ class SettingsPage extends StatelessWidget {
       return;
     }
 
-    // Attempt to filter by device locale roughly (e.g. "en" if device is English)
-    // For simplicity, we just show all if we can't reliably detect, but flutter_tts voices
-    // usually have a "locale" property. 
-    // Just showing all for now, as flutter_tts locale strings vary wildly.
+    final deviceLanguageCode = Localizations.localeOf(context).languageCode;
     final voices = tts.availableVoices;
+    
+    final systemVoices = voices.where((v) {
+      final locale = v['locale']?.toString() ?? '';
+      return locale.toLowerCase().startsWith(deviceLanguageCode.toLowerCase());
+    }).toList();
+    
+    final otherVoices = voices.where((v) {
+      final locale = v['locale']?.toString() ?? '';
+      return !locale.toLowerCase().startsWith(deviceLanguageCode.toLowerCase());
+    }).toList();
+
+    final items = <dynamic>[];
+    if (systemVoices.isNotEmpty) {
+      items.add("Device's System Languages");
+      items.addAll(systemVoices);
+    }
+    if (otherVoices.isNotEmpty) {
+      items.add("Other Languages");
+      items.addAll(otherVoices);
+    }
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
       builder: (ctx) {
-        return Container(
-          padding: const EdgeInsets.symmetric(vertical: 24),
-          height: MediaQuery.of(context).size.height * 0.6,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24),
-                child: Text(
-                  'Select Voice',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
+        return DraggableScrollableSheet(
+          initialChildSize: 0.6,
+          minChildSize: 0.4,
+          maxChildSize: 1.0, // Go all the way to the top
+          builder: (context, scrollController) {
+            return Container(
+              decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
               ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: voices.length,
-                  itemBuilder: (context, index) {
-                    final voice = voices[index];
-                    final name = voice['name']?.toString() ?? 'Unknown';
-                    final locale = voice['locale']?.toString() ?? '';
-                    final isSelected = tts.selectedVoice?['name'] == name;
-
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-                      title: Text(name),
-                      subtitle: Text(locale),
-                      trailing: isSelected
-                          ? const Icon(LucideIcons.check, color: AppColors.primary)
-                          : null,
-                      onTap: () async {
-                        final stringMap = {
-                          "name": name,
-                          "locale": locale,
-                        };
-                        await tts.setPreferredVoice(stringMap);
-                        if (ctx.mounted) {
-                          Navigator.of(ctx).pop();
-                        }
-                      },
+              child: ListView.builder(
+                controller: scrollController, // Controller at the root makes the whole sheet draggable
+                itemCount: items.length + 1, // +1 for the persistent header
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    // Top Drag Handle and Title
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 12),
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.grey.withOpacity(0.3),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 24),
+                          child: Text(
+                            'Select Voice',
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                     );
-                  },
-                ),
+                  }
+
+                  final item = items[index - 1];
+
+                  if (item is String) {
+                    // Section Header - Increased size, weight, and changed color to primary
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                      child: Text(
+                        item.toUpperCase(),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primary,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    );
+                  }
+
+                  // Voice Tile
+                  final voice = item as Map<Object?, Object?>;
+                  final name = voice['name']?.toString() ?? 'Unknown';
+                  final locale = voice['locale']?.toString() ?? '';
+                  final isSelected = tts.selectedVoice?['name'] == name;
+
+                  return ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                    title: Text(name),
+                    subtitle: Text(locale),
+                    trailing: isSelected
+                        ? const Icon(LucideIcons.check, color: AppColors.primary)
+                        : null,
+                    onTap: () async {
+                      final stringMap = {
+                        "name": name,
+                        "locale": locale,
+                      };
+                      await tts.setPreferredVoice(stringMap);
+                      if (ctx.mounted) {
+                        Navigator.of(ctx).pop();
+                      }
+                    },
+                  );
+                },
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );

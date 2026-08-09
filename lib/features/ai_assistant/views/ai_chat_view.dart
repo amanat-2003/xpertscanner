@@ -44,17 +44,19 @@ class _AiChatContent extends StatefulWidget {
 class _AiChatContentState extends State<_AiChatContent> {
   final ScrollController _scrollController = ScrollController();
   bool _showScrollToBottom = false;
+  late final AiTtsProvider _ttsProvider;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_scrollListener);
+    _ttsProvider = context.read<AiTtsProvider>();
   }
 
   @override
   void dispose() {
     // Stop any ongoing speech when leaving the chat
-    Provider.of<AiTtsProvider>(context, listen: false).stop();
+    _ttsProvider.stop();
     _scrollController.dispose();
     super.dispose();
   }
