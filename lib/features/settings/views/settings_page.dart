@@ -17,6 +17,7 @@ import '../../ai_assistant/providers/ai_tts_provider.dart';
 import '../widgets/developer_section.dart';
 import '../widgets/settings_tile.dart';
 import '../widgets/theme_mode_selector.dart';
+import '../../onboarding/providers/tutorial_provider.dart';
 
 /// Main Settings hub. Sections: Account, Appearance, About, Developer.
 class SettingsPage extends StatelessWidget {
@@ -117,6 +118,17 @@ class SettingsPage extends StatelessWidget {
               icon: LucideIcons.share2,
               title: 'Share this app',
               onTap: ShareAppUtils.shareThisApp,
+            ),
+
+            const SettingsSectionHeader(title: 'Onboarding & Tutorials'),
+            SettingsTile(
+              icon: LucideIcons.refreshCcw,
+              title: 'Reset Tutorial',
+              subtitle: 'Show the Master XpertScanner training again',
+              onTap: () {
+                context.read<TutorialProvider>().resetTutorial();
+                SnackbarUtils.showSuccess(context, 'Tutorial progress has been reset.');
+              },
             ),
 
             const SettingsSectionHeader(title: 'Session'),

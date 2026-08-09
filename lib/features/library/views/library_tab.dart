@@ -17,7 +17,7 @@ import '../../shell/providers/navigation_provider.dart';
 import 'widgets/scan_card.dart';
 import 'widgets/shimmer_scan_card.dart';
 import 'search_scans_view.dart';
-import '../../onboarding/views/widgets/onboarding_checklist.dart';
+import '../../onboarding/views/widgets/tutorial_badge.dart';
 
 /// Library tab — date-grouped scan list with SliverAppBar, shimmer loader,
 /// Lottie empty state, and custom pull-to-refresh.
@@ -64,7 +64,6 @@ class _LibraryTabState extends State<LibraryTab> {
           return CustomScrollView(
             slivers: [
               _buildSliverAppBar(context),
-              const OnboardingChecklistSliver(),
               SliverPadding(
                 padding: const EdgeInsets.only(top: 8, bottom: 100),
                 sliver: SliverList.builder(
@@ -81,7 +80,6 @@ class _LibraryTabState extends State<LibraryTab> {
           return CustomScrollView(
             slivers: [
               _buildSliverAppBar(context),
-              const OnboardingChecklistSliver(),
               SliverFillRemaining(
                 child: Padding(
                   padding: EdgeInsets.only(
@@ -141,7 +139,6 @@ class _LibraryTabState extends State<LibraryTab> {
             child: CustomScrollView(
               slivers: [
                 _buildSliverAppBar(context),
-                const OnboardingChecklistSliver(),
                 SliverPadding(
                   padding: EdgeInsets.only(
                     top: 8,
@@ -239,6 +236,7 @@ class _LibraryTabState extends State<LibraryTab> {
             ),
           ),
         ),
+        const TutorialBadge(),
         Padding(
           padding: const EdgeInsets.only(right: 16),
           child: UserAvatar(
