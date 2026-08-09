@@ -14,6 +14,8 @@ import '../../../core/utils/file_utils.dart';
 import '../../../core/utils/scan_actions.dart';
 import '../utils/scan_detail_page_actions.dart';
 import '../../../core/utils/snackbar_utils.dart';
+import '../../onboarding/providers/tutorial_provider.dart';
+import '../../onboarding/views/widgets/tutorial_highlight.dart';
 import '../../../core/widgets/bouncy_tap.dart';
 import '../../../core/widgets/page_indicator.dart';
 import '../../../core/widgets/rename_dialog.dart';
@@ -134,20 +136,29 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                   ),
                 ),
                 actions: [
-                  BouncyTap(
-                    onTap: () => ScanDetailPageActions.showMoreSheet(
-                      context,
-                      _currentScan,
-                      _renameScan,
-                    ),
-                    child: const Padding(
-                      padding: EdgeInsets.only(
-                        left: 8,
-                        right: 12,
-                        top: 8,
-                        bottom: 8,
+                  TutorialHighlight(
+                    targetTask: TutorialTask.ocr,
+                    child: TutorialHighlight(
+                      targetTask: TutorialTask.setPassword,
+                      child: TutorialHighlight(
+                        targetTask: TutorialTask.askAi,
+                        child: BouncyTap(
+                          onTap: () => ScanDetailPageActions.showMoreSheet(
+                            context,
+                            _currentScan,
+                            _renameScan,
+                          ),
+                          child: const Padding(
+                            padding: EdgeInsets.only(
+                              left: 8,
+                              right: 12,
+                              top: 8,
+                              bottom: 8,
+                            ),
+                            child: Icon(LucideIcons.moreVertical),
+                          ),
+                        ),
                       ),
-                      child: Icon(LucideIcons.moreVertical),
                     ),
                   ),
                 ],
