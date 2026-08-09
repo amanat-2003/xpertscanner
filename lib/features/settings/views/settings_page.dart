@@ -42,7 +42,7 @@ class SettingsPage extends StatelessWidget {
           children: [
             _buildHeader(context, isDark),
 
-            const SettingsSectionHeader(title: 'Account'),
+            const SettingsSectionHeader(title: 'Account & Data'),
             Consumer<AuthProvider>(
               builder: (_, auth, _) => SettingsTile(
                 icon: LucideIcons.user,
@@ -59,7 +59,7 @@ class SettingsPage extends StatelessWidget {
                     title: 'Subscription',
                     subtitle: 'Pro — Active',
                     iconColor: AppColors.premiumBadge,
-                    trailing: _ProActiveBadge(),
+                    trailing: const _ProActiveBadge(),
                     onTap: () => _showManageSubscriptionDialog(context),
                   );
                 }
@@ -72,8 +72,15 @@ class SettingsPage extends StatelessWidget {
                 );
               },
             ),
+            const BackupTile(),
 
-            const SettingsSectionHeader(title: 'AI Assistant'),
+            const SettingsSectionHeader(title: 'App Preferences'),
+            Consumer<ThemeProvider>(
+              builder: (_, theme, _) => _ThemeAppearanceTile(
+                themeMode: theme.themeMode,
+                onChanged: theme.setMode,
+              ),
+            ),
             Consumer<AiTtsProvider>(
               builder: (_, tts, _) => SettingsTile(
                 icon: LucideIcons.mic,
@@ -83,22 +90,20 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
 
-            const SettingsSectionHeader(title: 'Cloud Backup'),
-            const BackupTile(),
-
-            const SettingsSectionHeader(title: 'Appearance'),
-            Consumer<ThemeProvider>(
-              builder: (_, theme, _) => _ThemeAppearanceTile(
-                themeMode: theme.themeMode,
-                onChanged: theme.setMode,
-              ),
-            ),
-
-            const SettingsSectionHeader(title: 'About'),
+            const SettingsSectionHeader(title: 'Support & About'),
             SettingsTile(
               icon: LucideIcons.helpCircle,
               title: 'Help & FAQ',
               onTap: () => _showHelpDialog(context),
+            ),
+            SettingsTile(
+              icon: LucideIcons.refreshCcw,
+              title: 'Reset Tutorial',
+              subtitle: 'Show the Master XpertScanner training again',
+              onTap: () {
+                context.read<TutorialProvider>().resetTutorial();
+                SnackbarUtils.showSuccess(context, 'Tutorial progress has been reset.');
+              },
             ),
             SettingsTile(
               icon: LucideIcons.star,
@@ -118,17 +123,6 @@ class SettingsPage extends StatelessWidget {
               icon: LucideIcons.share2,
               title: 'Share this app',
               onTap: ShareAppUtils.shareThisApp,
-            ),
-
-            const SettingsSectionHeader(title: 'Onboarding & Tutorials'),
-            SettingsTile(
-              icon: LucideIcons.refreshCcw,
-              title: 'Reset Tutorial',
-              subtitle: 'Show the Master XpertScanner training again',
-              onTap: () {
-                context.read<TutorialProvider>().resetTutorial();
-                SnackbarUtils.showSuccess(context, 'Tutorial progress has been reset.');
-              },
             ),
 
             const SettingsSectionHeader(title: 'Session'),
