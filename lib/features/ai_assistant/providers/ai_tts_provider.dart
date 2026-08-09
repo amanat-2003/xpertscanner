@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/utils/markdown_stripper.dart';
+import '../../../core/constants/language_map.dart';
 
 class AiTtsProvider extends ChangeNotifier {
   final FlutterTts _flutterTts = FlutterTts();
@@ -94,6 +95,37 @@ class AiTtsProvider extends ChangeNotifier {
     await prefs.setString('tts_voice_name', voice["name"]!);
     await prefs.setString('tts_voice_locale', voice["locale"]!);
     notifyListeners();
+  }
+
+  /// Plays a voice sample without permanently saving the preference.
+  Future<void> previewVoice(Map<Object?, Object?> voiceMap) async {
+    final name = voiceMap['name']?.toString() ?? 'unknown';
+    final locale = voiceMap['locale']?.toString() ?? 'en';
+    
+    // Stop any current speech
+    await stop();
+
+    _currentlySpeakingMessageId = "preview_$name";
+    final langCode = locale.split('-').first.toLowerCase();
+    final sampleText = voicePreviewSamples[langCode] ?? 'Voice sample';
+    
+    _currentSentences = MarkdownStripper.chunkIntoSentences(sampleText);
+    _currentSentenceIndex = 0;
+    
+    _isBuffering = true;
+    _isPlaying = false;
+    notifyListeners();
+
+    await _applyCurrentSpeed();
+    
+    // Temporarily set the voice for this preview
+    final stringVoiceMap = {
+       "name": name,
+       "locale": locale,
+    };
+    await _flutterTts.setVoice(stringVoiceMap);
+    
+    await _flutterTts.speak(_currentSentences[_currentSentenceIndex]);
   }
 
   /// Triggers a speak action. If it's a new message, resets state.

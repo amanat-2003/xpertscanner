@@ -378,15 +378,55 @@ class SettingsPage extends StatelessWidget {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 24),
                     title: Text(name),
                     subtitle: Text(locale),
-                    trailing: isSelected
-                        ? const Icon(LucideIcons.check, color: AppColors.primary)
-                        : null,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isSelected) const Icon(LucideIcons.check, color: AppColors.primary),
+                        const SizedBox(width: 8),
+                        AnimatedBuilder(
+                          animation: tts,
+                          builder: (context, child) {
+                            final isPreviewingThis = tts.currentlySpeakingMessageId == "preview_$name";
+                            return GestureDetector(
+                              onTap: () {
+                                if (isPreviewingThis) {
+                                  tts.stop();
+                                } else {
+                                  tts.previewVoice(voice);
+                                }
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: isPreviewingThis
+                                      ? AppColors.primary.withValues(alpha: 0.15)
+                                      : Colors.grey.withValues(alpha: 0.1),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  isPreviewingThis ? LucideIcons.square : LucideIcons.play,
+                                  size: 18,
+                                  color: isPreviewingThis
+                                      ? AppColors.primary
+                                      : Theme.of(context).iconTheme.color?.withValues(alpha: 0.6) ?? Colors.grey,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                     onTap: () async {
                       final stringMap = {
                         "name": name,
                         "locale": locale,
                       };
                       await tts.setPreferredVoice(stringMap);
+                      // Optionally stop preview if one is playing
+                      if (tts.currentlySpeakingMessageId != null && tts.currentlySpeakingMessageId!.startsWith("preview_")) {
+                        await tts.stop();
+                      }
                       if (ctx.mounted) {
                         Navigator.of(ctx).pop();
                       }
