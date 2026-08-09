@@ -12,6 +12,7 @@ class DeveloperSection extends StatelessWidget {
   static const String _title = 'Full-Stack & AI Engineer';
   static const String _linkedIn = 'https://www.linkedin.com/in/amanat-coder/';
   static const String _github = 'https://github.com/amanat-2003';
+  static const String _instagram = 'https://www.instagram.com/amanatsinghnain/';
 
   @override
   Widget build(BuildContext context) {
@@ -22,58 +23,87 @@ class DeveloperSection extends StatelessWidget {
     final textSecondary = isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
       child: Container(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(28),
         decoration: BoxDecoration(
           color: cardBg,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(28),
           border: Border.all(
-            color: accent.withValues(alpha: 0.2),
-            width: 1,
+            color: isDark ? Colors.white.withValues(alpha: 0.05) : accent.withValues(alpha: 0.1),
+            width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: accent.withValues(alpha: isDark ? 0.1 : 0.08),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
+              color: accent.withValues(alpha: isDark ? 0.15 : 0.08),
+              blurRadius: 32,
+              offset: const Offset(0, 12),
             ),
           ],
         ),
         child: Column(
           children: [
+            // ── Top "Made by" Badge ──
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                'CREATED BY',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w900,
+                  color: accent,
+                  letterSpacing: 1.5,
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+
             // ── Avatar + glow ring ──
             Stack(
               alignment: Alignment.center,
               children: [
+                // Outer subtle pulse ring
+                Container(
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: accent.withValues(alpha: 0.08),
+                  ),
+                ),
+                // Inner gradient ring
                 Container(
                   width: 80,
                   height: 80,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        accent.withValues(alpha: 0.25),
-                        accent.withValues(alpha: 0.0),
-                      ],
+                    gradient: LinearGradient(
+                      colors: [accent.withValues(alpha: 0.4), accent.withValues(alpha: 0.1)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
                   ),
                 ),
+                // Actual Avatar
                 Container(
-                  width: 64,
-                  height: 64,
+                  width: 68,
+                  height: 68,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [accent, accent.withValues(alpha: 0.7)],
+                      colors: [accent, isDark ? AppColors.accentBlue : AppColors.secondary],
                     ),
                     boxShadow: [
                       BoxShadow(
                         color: accent.withValues(alpha: 0.4),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
                       ),
                     ],
                   ),
@@ -81,10 +111,10 @@ class DeveloperSection extends StatelessWidget {
                     child: Text(
                       'AS',
                       style: TextStyle(
-                        fontSize: 22,
+                        fontSize: 26,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
-                        letterSpacing: 1,
+                        letterSpacing: 1.2,
                       ),
                     ),
                   ),
@@ -92,51 +122,59 @@ class DeveloperSection extends StatelessWidget {
               ],
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
 
             // ── Name + title ──
             Text(
               _name,
               style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
                 color: textPrimary,
-                letterSpacing: -0.3,
+                letterSpacing: -0.5,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               _title,
               style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
                 color: accent,
-                letterSpacing: 0.2,
+                letterSpacing: 0.3,
               ),
             ),
 
-            const SizedBox(height: 6),
+            const SizedBox(height: 12),
 
             // ── Stack tags ──
-            Text(
-              'AI · LLM/RAG · Flutter · React · Node.js · FastAPI',
-              style: TextStyle(
-                fontSize: 11,
-                color: textSecondary,
-                letterSpacing: 0.1,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
+                borderRadius: BorderRadius.circular(12),
               ),
-              textAlign: TextAlign.center,
+              child: Text(
+                'AI · Flutter · React · Node.js',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: textSecondary,
+                  letterSpacing: 0.5,
+                ),
+                textAlign: TextAlign.center,
+              ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
 
             // ── Divider ──
             Divider(
-              color: isDark ? AppColors.darkDivider : AppColors.divider,
+              color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.05),
               height: 1,
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
 
             // ── Social buttons ──
             Row(
@@ -147,6 +185,7 @@ class DeveloperSection extends StatelessWidget {
                     label: 'LinkedIn',
                     url: _linkedIn,
                     bgColor: const Color(0xFF0077B5),
+                    fgColor: Colors.white,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -155,7 +194,22 @@ class DeveloperSection extends StatelessWidget {
                     icon: LucideIcons.github,
                     label: 'GitHub',
                     url: _github,
-                    bgColor: const Color(0xFF24292E),
+                    bgColor: isDark ? const Color(0xFF2D333B) : const Color(0xFF24292E),
+                    fgColor: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _SocialButton(
+                    icon: LucideIcons.instagram,
+                    label: 'Instagram',
+                    url: _instagram,
+                    bgColor: const Color(0xFFE1306C),
+                    fgColor: Colors.white,
                   ),
                 ),
               ],
@@ -172,12 +226,14 @@ class _SocialButton extends StatelessWidget {
   final String label;
   final String url;
   final Color bgColor;
+  final Color fgColor;
 
   const _SocialButton({
     required this.icon,
     required this.label,
     required this.url,
     required this.bgColor,
+    required this.fgColor,
   });
 
   @override
@@ -185,23 +241,30 @@ class _SocialButton extends StatelessWidget {
     return BouncyTap(
       onTap: () => ShareAppUtils.openExternalUrl(url),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
           color: bgColor,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: bgColor.withValues(alpha: 0.3),
+              blurRadius: 12,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 16, color: Colors.white),
+            Icon(icon, size: 18, color: fgColor),
             const SizedBox(width: 8),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-                letterSpacing: 0.2,
+                fontWeight: FontWeight.w700,
+                color: fgColor,
+                letterSpacing: 0.3,
               ),
             ),
           ],
