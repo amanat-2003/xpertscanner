@@ -5,8 +5,8 @@ import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/snackbar_utils.dart';
+import '../../../core/utils/scan_actions.dart';
 import '../../library/models/scan_model.dart';
-import '../../library/providers/library_provider.dart';
 import '../providers/finder_provider.dart';
 import 'widgets/create_folder_dialog.dart';
 
@@ -50,7 +50,8 @@ class _MoveScanPageState extends State<MoveScanPage> {
     }
 
     try {
-      await context.read<LibraryProvider>().moveScan(
+      await ScanActions.performMove(
+        context,
         widget.scan,
         _selectedFolderId,
       );

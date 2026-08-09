@@ -69,6 +69,7 @@ dependencies:
   shared_preferences: ^2.3.3
 
   # Misc
+  flutter_tts: ^4.0.2
   intl: ^0.19.0
   collection: ^1.19.1
   device_info_plus: ^12.4.0
@@ -79,11 +80,17 @@ dependencies:
   flutter_local_notifications: ^22.0.1
   googleapis: ^16.0.0
   googleapis_auth: ^2.3.2
-  reorderable_grid_view: ^2.2.8
+  xpert_reorderable_grid_view:
+    path: packages/xpert_reorderable_grid_view
   docx_creator: ^1.2.7
   archive: any
   open_xml: ^0.3.1
   file: ^7.0.1
+  google_mlkit_text_recognition: ^0.16.0
+  flutter_markdown: ^0.7.7+1
+  retry: ^3.1.2
+  video_player: ^2.11.1
+  just_the_tooltip: ^0.0.12
 
 dev_dependencies:
   flutter_test:
@@ -94,6 +101,15 @@ dev_dependencies:
   # Widget-test support — mock platform implementations.
   path_provider_platform_interface: ^2.1.2
   plugin_platform_interface: ^2.1.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icons/app_icon.png"
+  min_sdk_android: 21
+  remove_alpha_ios: true
+
 
 dependency_overrides:
   archive: ^4.0.9
@@ -104,3 +120,4 @@ flutter:
     - assets/icons/
     - assets/images/
     - assets/lottie/
+    - assets/videos/

@@ -30,6 +30,9 @@ class SyncQueueManager {
   static const int _notificationId = 888;
   static const String _channelId = 'sync_channel';
 
+  int _lastNotificationProgress = -1;
+  DateTime _lastNotificationTime = DateTime.fromMillisecondsSinceEpoch(0);
+
   SyncQueueManager({
     required this.service,
     required this.notificationsPlugin,
@@ -179,6 +182,17 @@ class SyncQueueManager {
 
   void _updateNotification({int progress = 0}) {
     if (_queue.isEmpty) return;
+
+    final now = DateTime.now();
+    final progressDiff = (progress - _lastNotificationProgress).abs();
+    final timeDiff = now.difference(_lastNotificationTime).inMilliseconds;
+
+    if (progress != 0 && progress != 100 && progressDiff < 10 && timeDiff < 500) {
+      return;
+    }
+    _lastNotificationProgress = progress;
+    _lastNotificationTime = now;
+
     final currentTaskIndex = _completedTasksInCurrentBatch + 1;
     final task = _queue.first;
     final actionText = task.action == SyncAction.upload ? 'Uploading' : 'Downloading';
@@ -191,7 +205,7 @@ class SyncQueueManager {
         android: AndroidNotificationDetails(
           _channelId,
           'Sync Service',
-          icon: '@mipmap/ic_launcher',
+          icon: '@drawable/ic_notification',
           ongoing: true,
           onlyAlertOnce: true,
           showProgress: true,
@@ -211,7 +225,7 @@ class SyncQueueManager {
         android: AndroidNotificationDetails(
           _channelId,
           'Sync Service',
-          icon: '@mipmap/ic_launcher',
+          icon: '@drawable/ic_notification',
           ongoing: false,
           showProgress: false,
         ),

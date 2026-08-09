@@ -18,6 +18,8 @@ class ScanModel {
   final DateTime? lastBackedUpAt;
   final DateTime? scanContentUpdatedAt;
   final String? thumbnailGdBackupId;
+  final DateTime? lastOcrAt;
+  final List<String> suggestedQuestions;
 
   const ScanModel({
     required this.id,
@@ -35,6 +37,8 @@ class ScanModel {
     this.lastBackedUpAt,
     this.scanContentUpdatedAt,
     this.thumbnailGdBackupId,
+    this.lastOcrAt,
+    this.suggestedQuestions = const [],
   });
 
   factory ScanModel.fromJson(Map<String, dynamic> json) {
@@ -58,6 +62,10 @@ class ScanModel {
           ? DateTime.parse(json['scan_content_updated_at'] as String).toUtc() 
           : null,
       thumbnailGdBackupId: json['thumbnail_gd_backup_id'] as String?,
+      lastOcrAt: json['last_ocr_at'] != null 
+          ? DateTime.parse(json['last_ocr_at'] as String).toUtc() 
+          : null,
+      suggestedQuestions: (json['suggested_questions'] as List?)?.cast<String>() ?? [],
     );
   }
 
@@ -76,15 +84,16 @@ class ScanModel {
       'last_backed_up_at': lastBackedUpAt?.toIso8601String(),
       'scan_content_updated_at': scanContentUpdatedAt?.toIso8601String(),
       'thumbnail_gd_backup_id': thumbnailGdBackupId,
+      'last_ocr_at': lastOcrAt?.toIso8601String(),
+      'suggested_questions': suggestedQuestions,
     };
   }
 
-  /// Surface-level copy. folderId is intentionally omitted — the only call
-  /// site that changes folder construct a new ScanModel directly, so we
-  /// avoid the sentinel-object dance needed to distinguish "set to null"
-  /// from "leave unchanged" for a nullable field.
+  /// Surface-level copy.
   ScanModel copyWith({
     String? scanName,
+    String? folderId,
+    bool clearFolderId = false,
     int? noOfPages,
     List<String>? pageNamesInOrder,
     String? pdfQualityLevel,
@@ -97,12 +106,16 @@ class ScanModel {
     DateTime? lastBackedUpAt,
     DateTime? scanContentUpdatedAt,
     String? thumbnailGdBackupId,
+    bool clearThumbnailGdBackupId = false,
+    DateTime? lastOcrAt,
+    bool clearLastOcrAt = false,
+    List<String>? suggestedQuestions,
   }) {
     return ScanModel(
       id: id,
       scanName: scanName ?? this.scanName,
       userId: userId,
-      folderId: folderId,
+      folderId: clearFolderId ? null : (folderId ?? this.folderId),
       noOfPages: noOfPages ?? this.noOfPages,
       pageNamesInOrder: pageNamesInOrder ?? this.pageNamesInOrder,
       pdfQualityLevel: clearPdfQualityLevel ? null : (pdfQualityLevel ?? this.pdfQualityLevel),
@@ -113,7 +126,9 @@ class ScanModel {
       scanGdBackupId: scanGdBackupId ?? this.scanGdBackupId,
       lastBackedUpAt: lastBackedUpAt ?? this.lastBackedUpAt,
       scanContentUpdatedAt: scanContentUpdatedAt ?? this.scanContentUpdatedAt,
-      thumbnailGdBackupId: thumbnailGdBackupId ?? this.thumbnailGdBackupId,
+      thumbnailGdBackupId: clearThumbnailGdBackupId ? null : (thumbnailGdBackupId ?? this.thumbnailGdBackupId),
+      lastOcrAt: clearLastOcrAt ? null : (lastOcrAt ?? this.lastOcrAt),
+      suggestedQuestions: suggestedQuestions ?? this.suggestedQuestions,
     );
   }
 }

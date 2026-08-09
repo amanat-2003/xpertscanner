@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "skills": {
+    "git-commit-helper": {
+      "source": "amanat-2003/skills",
+      "sourceType": "github",
+      "skillPath": "git-commit-helper/SKILL.md",
+      "computedHash": "05e1d665130333a3078c9231e8e34a49c57f7514b42c7af3596bfa2a2b461736"
+    },
+    "grill-me": {
+      "source": "amanat-2003/skills",
+      "sourceType": "github",
+      "skillPath": "grill-me/SKILL.md",
+      "computedHash": "7fc1f436c74f4460a21267cc37ed726be7d662f031033564bd16fefef432e532"
+    }
+  }
+}

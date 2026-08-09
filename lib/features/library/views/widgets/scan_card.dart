@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:async';
 
 import 'package:lucide_icons/lucide_icons.dart';
@@ -6,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/utils/file_utils.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/bouncy_tap.dart';
 import '../../../../core/widgets/scan_thumbnail_v2.dart';
@@ -15,6 +13,9 @@ import '../../../backup/utils/sync_helper.dart';
 import '../../../backup/providers/sync_state_provider.dart';
 import '../../../finder/providers/finder_provider.dart';
 import '../../models/scan_model.dart';
+import '../../providers/library_provider.dart';
+import '../../../../features/onboarding/providers/tutorial_provider.dart';
+import '../../../../features/onboarding/views/widgets/tutorial_highlight.dart';
 
 enum ScanCardDisplayMode { card, list, gallery }
 
@@ -25,6 +26,8 @@ class ScanCard extends StatefulWidget {
   final ScanCardDisplayMode displayMode;
   final String heroTagPrefix;
   final bool isExpanded;
+  final String? matchSnippet;
+  final int? matchPageNumber;
   
   // Required for card mode, optional for others (usually handled by onMore bottom sheet)
   final VoidCallback? onSharePdf;
@@ -42,6 +45,8 @@ class ScanCard extends StatefulWidget {
     this.displayMode = ScanCardDisplayMode.card,
     this.heroTagPrefix = '',
     this.isExpanded = false,
+    this.matchSnippet,
+    this.matchPageNumber,
     this.onSharePdf,
     this.onSaveToGallery,
     this.onDelete,
@@ -55,16 +60,8 @@ class ScanCard extends StatefulWidget {
 }
 
 class _ScanCardState extends State<ScanCard> {
-  SyncState _baseSyncState = SyncState.calculating;
-  
   // Optimistic ephemeral state to immediately show feedback on tap before the background service echoes back
   SyncState? _optimisticState;
-
-  @override
-  void initState() {
-    super.initState();
-    _computeBaseSyncState();
-  }
 
   @override
   void didUpdateWidget(ScanCard oldWidget) {
@@ -74,32 +71,6 @@ class _ScanCardState extends State<ScanCard> {
         widget.scan.scanContentUpdatedAt != oldWidget.scan.scanContentUpdatedAt) {
       // Clear optimistic state because actual data has changed
       _optimisticState = null;
-      _computeBaseSyncState();
-    }
-  }
-
-  Future<void> _computeBaseSyncState() async {
-    final scanDir = await FileUtils.scanDirPath(widget.scan.id);
-    final exists = Directory(scanDir).existsSync();
-    
-    SyncState state;
-    if (!exists) {
-      state = SyncState.remote;
-    } else {
-      final updated = widget.scan.scanContentUpdatedAt ?? widget.scan.updatedAt;
-      final backedUp = widget.scan.lastBackedUpAt;
-      
-      if (backedUp == null || updated.isAfter(backedUp)) {
-        state = SyncState.local;
-      } else {
-        state = SyncState.synced;
-      }
-    }
-    
-    if (mounted) {
-      setState(() {
-        _baseSyncState = state;
-      });
     }
   }
 
@@ -147,12 +118,15 @@ class _ScanCardState extends State<ScanCard> {
       SnackbarUtils.showInfo(context, 'Calculating sync state, please wait.');
     } else if (currentEffectiveState == SyncState.remote) {
       _startDownload();
-    } else if (currentEffectiveState == SyncState.synced || currentEffectiveState == SyncState.local) {
+    } else if (currentEffectiveState == SyncState.synced ||
+        currentEffectiveState == SyncState.local ||
+        currentEffectiveState == SyncState.uploadQueued ||
+        currentEffectiveState == SyncState.uploading) {
       action();
-    } else if (currentEffectiveState == SyncState.uploadQueued || currentEffectiveState == SyncState.downloadQueued) {
-      SnackbarUtils.showInfo(context, 'Scan is currently queued for sync.');
+    } else if (currentEffectiveState == SyncState.downloadQueued) {
+      SnackbarUtils.showInfo(context, 'Scan is currently queued for download.');
     } else {
-      SnackbarUtils.showInfo(context, 'Sync in progress, please wait.');
+      SnackbarUtils.showInfo(context, 'Download in progress, please wait.');
     }
   }
 
@@ -165,12 +139,95 @@ class _ScanCardState extends State<ScanCard> {
     }
   }
 
+  String get _subtitleDateString {
+    final updated = (widget.scan.scanContentUpdatedAt ?? widget.scan.createdAt).toLocal();
+    return DateFormat('MMM d').format(updated);
+  }
+
+  Widget _buildSnippetText(BuildContext context, String snippet, int? pageNumber) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final spans = <TextSpan>[];
+    int current = 0;
+    
+    // Add page number prefix if available
+    if (pageNumber != null) {
+      spans.add(TextSpan(
+        text: 'Page $pageNumber: ',
+        style: TextStyle(
+          fontWeight: FontWeight.w700, 
+          fontStyle: FontStyle.normal,
+          color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary,
+        ),
+      ));
+    }
+    
+    // Parse the <b> and </b> tags returned by ts_headline
+    while (true) {
+      final start = snippet.indexOf('<b>', current);
+      if (start == -1) {
+        spans.add(TextSpan(text: snippet.substring(current)));
+        break;
+      }
+      spans.add(TextSpan(text: snippet.substring(current, start)));
+      
+      final end = snippet.indexOf('</b>', start + 3);
+      if (end == -1) {
+        spans.add(TextSpan(
+          text: snippet.substring(start + 3), 
+          style: TextStyle(fontWeight: FontWeight.w700, color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
+        ));
+        break;
+      }
+      spans.add(TextSpan(
+        text: snippet.substring(start + 3, end), 
+        style: TextStyle(fontWeight: FontWeight.w700, color: isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
+      ));
+      current = end + 4;
+    }
+
+    return RichText(
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      text: TextSpan(
+        style: TextStyle(
+          fontSize: 12,
+          height: 1.3,
+          fontStyle: FontStyle.italic,
+          color: isDark ? AppColors.darkTextHint : AppColors.textHint,
+        ),
+        children: spans,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final globalState = context.select<SyncStateProvider, ScanSyncState?>((p) => p.getState(widget.scan.id));
+    final exists = context.select<LibraryProvider, bool>((p) => p.isScanLocal(widget.scan.id));
+    
+    SyncState baseSyncState;
+    if (!exists) {
+      baseSyncState = SyncState.remote;
+    } else {
+      final updated = widget.scan.scanContentUpdatedAt ?? widget.scan.updatedAt;
+      final backedUp = widget.scan.lastBackedUpAt;
+      
+      if (backedUp == null || updated.isAfter(backedUp)) {
+        baseSyncState = SyncState.local;
+      } else {
+        baseSyncState = SyncState.synced;
+      }
+    }
+
+    SyncState? optimistic = _optimisticState;
+    // Clear optimistic states when real state contradicts it
+    if (exists && optimistic == SyncState.downloadQueued) {
+      optimistic = null;
+    }
+
     final effectiveSyncState = globalState != null 
         ? _mapGlobalToLocal(globalState.status) 
-        : (_optimisticState ?? _baseSyncState);
+        : (optimistic ?? baseSyncState);
     final effectiveProgress = globalState?.progress;
 
     switch (widget.displayMode) {
@@ -239,7 +296,7 @@ class _ScanCardState extends State<ScanCard> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${widget.scan.noOfPages} page${widget.scan.noOfPages == 1 ? '' : 's'}  ·  ${DateFormat('MMM d').format(widget.scan.createdAt.toLocal())}',
+                              '${widget.scan.noOfPages} page${widget.scan.noOfPages == 1 ? '' : 's'}  ·  $_subtitleDateString',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
@@ -254,19 +311,25 @@ class _ScanCardState extends State<ScanCard> {
                         onTap: () => _startSync(effectiveSyncState),
                       ),
                       const SizedBox(width: 8),
-                      BouncyTap(
-                        onTap: () => _handleAction(widget.onMore, effectiveSyncState),
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: (isDark ? AppColors.darkSurfaceVar : AppColors.surfaceVariant).withValues(alpha: 0.6),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Icon(
-                            LucideIcons.moreHorizontal,
-                            size: 18,
-                            color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                      TutorialHighlight(
+                        enabled: widget.isExpanded,
+                        targetTasks: const [TutorialTask.askAi, TutorialTask.ocr, TutorialTask.setPassword],
+                        tooltipMessage: 'Tap here to open options',
+                        borderRadius: BorderRadius.circular(8),
+                        child: BouncyTap(
+                          onTap: () => _handleAction(widget.onMore, effectiveSyncState),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: (isDark ? AppColors.darkSurfaceVar : AppColors.surfaceVariant).withValues(alpha: 0.6),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Icon(
+                              LucideIcons.moreHorizontal,
+                              size: 18,
+                              color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                            ),
                           ),
                         ),
                       ),
@@ -375,7 +438,7 @@ class _ScanCardState extends State<ScanCard> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${widget.scan.noOfPages} page${widget.scan.noOfPages == 1 ? '' : 's'}  ·  ${DateFormat('MMM d').format(widget.scan.createdAt.toLocal())}',
+                          '${widget.scan.noOfPages} page${widget.scan.noOfPages == 1 ? '' : 's'}  ·  $_subtitleDateString',
                           style: TextStyle(
                             fontSize: 12,
                             color: isDark
@@ -383,6 +446,10 @@ class _ScanCardState extends State<ScanCard> {
                                 : AppColors.textSecondary,
                           ),
                         ),
+                        if (widget.matchSnippet != null) ...[
+                          const SizedBox(height: 6),
+                          _buildSnippetText(context, widget.matchSnippet!, widget.matchPageNumber),
+                        ],
                       ],
                     ),
                   ),
@@ -392,11 +459,17 @@ class _ScanCardState extends State<ScanCard> {
                     onTap: () => _startSync(effectiveSyncState),
                   ),
                   if (widget.onMore != null)
-                    BouncyTap(
-                      onTap: () => _handleAction(widget.onMore, effectiveSyncState),
-                      child: const Padding(
-                        padding: EdgeInsets.all(6),
-                        child: Icon(LucideIcons.moreVertical, size: 20),
+                    TutorialHighlight(
+                      enabled: widget.isExpanded,
+                      targetTasks: const [TutorialTask.askAi, TutorialTask.ocr, TutorialTask.setPassword],
+                      tooltipMessage: 'Tap here for options',
+                      borderRadius: BorderRadius.circular(8),
+                      child: BouncyTap(
+                        onTap: () => _handleAction(widget.onMore, effectiveSyncState),
+                        child: const Padding(
+                          padding: EdgeInsets.all(6),
+                          child: Icon(LucideIcons.moreVertical, size: 20),
+                        ),
                       ),
                     ),
                 ],

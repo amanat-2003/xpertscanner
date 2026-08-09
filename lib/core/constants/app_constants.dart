@@ -8,6 +8,7 @@ class AppConstants {
   static const String foldersTable = 'folders';
   static const String appFeaturesTable = 'app_features';
   static const String appConfigTable = 'app_config';
+  static const String scanPagesTable = 'scan_pages';
 
   // ── Local file-system path segments ──
   static const String fileSystemDir = 'file_system';
@@ -26,6 +27,13 @@ class AppConstants {
 
   /// Resize target width in pixels for cached page thumbnails.
   static const int thumbnailWidth = 300;
+
+  // ── Image Decoding & Caching ──
+  static const int minThumbnailCacheWidth = 150;
+  static const int maxThumbnailCacheWidth = 600;
+  static const int defaultThumbnailCacheWidth = 350;
+  static const int minViewerCacheWidth = 500;
+  static const int maxViewerCacheWidth = 2000;
 
   // ── Scanner config ──
   static const int maxScanPages = 100;

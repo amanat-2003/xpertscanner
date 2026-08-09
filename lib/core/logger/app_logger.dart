@@ -1,4 +1,5 @@
 import 'dart:developer' as developer;
+import 'package:flutter/foundation.dart';
 
 class _AppLogger {
   const _AppLogger();
@@ -12,7 +13,9 @@ class _AppLogger {
       '\x1B[38;5;208m'; // 256-color literal for orange
 
   void _logClean(String color, String message) {
-    developer.log('$color$message$_reset', name: '');
+    if (kDebugMode) {
+      developer.log('$color$message$_reset', name: '');
+    }
   }
 
   void logRed(String message) => _logClean(_red, message);

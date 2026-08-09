@@ -1,6 +1,6 @@
 import 'package:lucide_icons/lucide_icons.dart';
 
-import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
+import '../../../core/widgets/premium_refresh_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +13,8 @@ import '../../../core/widgets/delete_confirmation_dialog.dart';
 import '../../../core/widgets/rename_dialog.dart';
 import '../../library/models/scan_model.dart';
 import '../../library/providers/library_provider.dart';
+import '../../library/providers/search_provider.dart';
+import '../../library/views/search_scans_view.dart';
 import '../providers/finder_provider.dart';
 import '../../library/views/widgets/scan_card.dart';
 
@@ -27,10 +29,23 @@ const _kGridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
 /// Finder tab's gallery/list toggle and reuses the same scan tile widgets.
 ///
 /// Routed via `/folder/{folderId}` — id-based so the URL survives renames.
-class FolderViewPage extends StatelessWidget {
+class FolderViewPage extends StatefulWidget {
   final String folderId;
 
   const FolderViewPage({super.key, required this.folderId});
+
+  @override
+  State<FolderViewPage> createState() => _FolderViewPageState();
+}
+
+class _FolderViewPageState extends State<FolderViewPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<FinderProvider>().loadScansForFolder(widget.folderId);
+    });
+  }
 
   Future<void> _renameFolder(BuildContext context, String currentName) async {
     final newName = await RenameDialog.show(
@@ -42,7 +57,7 @@ class FolderViewPage extends StatelessWidget {
     if (newName == null || newName == currentName || !context.mounted) return;
 
     try {
-      await context.read<FinderProvider>().renameFolder(folderId, newName);
+      await context.read<FinderProvider>().renameFolder(widget.folderId, newName);
       // No pushReplacement: the URL is /folder/<folderId> which never changes
       // on rename, and the AppBar text rebuilds from FinderProvider.folders.
     } catch (e) {
@@ -62,7 +77,7 @@ class FolderViewPage extends StatelessWidget {
 
     try {
       await context.read<FinderProvider>().deleteFolder(
-            folderId,
+            widget.folderId,
             moveContentsToRoot: scanCount > 0,
           );
       if (context.mounted) {
@@ -85,53 +100,18 @@ class FolderViewPage extends StatelessWidget {
     return Scaffold(
       body: Consumer2<FinderProvider, LibraryProvider>(
         builder: (context, finder, library, _) {
-          final folderName = finder.folderNameFor(folderId);
-          final scansInFolder = library.scans
-              .where((s) => s.folderId == folderId)
-              .toList();
+          final folderName = finder.folderNameFor(widget.folderId);
+          final scansInFolder = finder.getScans(widget.folderId);
 
           return SafeArea(
             top: false,
-            child: CustomRefreshIndicator(
+            child: PremiumRefreshIndicator(
               onRefresh: () async {
                 await Future.wait([
                   finder.loadFolders(),
+                  finder.loadScansForFolder(widget.folderId),
                   library.loadScans(),
                 ]);
-              },
-              builder: (ctx, scrollable, controller) {
-                return AnimatedBuilder(
-                  animation: controller,
-                  builder: (_, c) {
-                    final pull = controller.value.clamp(0.0, 1.0);
-                    return Stack(
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.only(top: pull * 60),
-                          child: c,
-                        ),
-                        Positioned(
-                          top: MediaQuery.of(ctx).padding.top + 60,
-                          left: 0,
-                          right: 0,
-                          child: Center(
-                            child: Opacity(
-                              opacity: pull,
-                              child: Transform.rotate(
-                                angle: controller.value * 6.28,
-                                child: Icon(
-                                  LucideIcons.refreshCw,
-                                  color: accentColor,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                  child: scrollable,
-                );
               },
               child: CustomScrollView(
                 slivers: [
@@ -162,6 +142,23 @@ class FolderViewPage extends StatelessWidget {
                       ),
                     ),
                     actions: [
+                      IconButton(
+                        icon: const Icon(LucideIcons.search),
+                        onPressed: () {
+                          context.read<SearchProvider>().clearFilters();
+                          context.read<SearchProvider>().toggleFolderFilter(widget.folderId);
+                          Navigator.of(context).push(
+                            PageRouteBuilder(
+                              pageBuilder: (context, animation, secondaryAnimation) => 
+                                  const SearchScansView(),
+                              transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                                return FadeTransition(opacity: animation, child: child);
+                              },
+                              transitionDuration: const Duration(milliseconds: 300),
+                            ),
+                          );
+                        },
+                      ),
                       IconButton(
                         icon: Icon(
                           finder.viewMode == FinderViewMode.gallery

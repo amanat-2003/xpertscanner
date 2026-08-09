@@ -25,7 +25,10 @@ import 'snackbar_utils.dart';
 
 import '../../features/library/models/scan_model.dart';
 import '../../features/library/providers/library_provider.dart';
+import '../../features/library/providers/search_provider.dart';
 import '../../features/backup/providers/backup_provider.dart';
+import '../../features/library/providers/ocr_provider.dart';
+import '../../features/finder/providers/finder_provider.dart';
 
 /// Single source of truth for scan actions exposed to multiple features
 /// (Library cards, Finder long-press, Scan-detail page).
@@ -52,7 +55,11 @@ class ScanActions {
       final tempFile = File('${tempDir.path}/$safeName.pdf');
       await File(path).copy(tempFile.path);
       await Share.shareXFiles([XFile(tempFile.path)]);
-      tempFile.deleteSync();
+      if (await tempFile.exists()) {
+        try {
+          await tempFile.delete();
+        } catch (_) {}
+      }
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
@@ -82,7 +89,7 @@ class ScanActions {
 
     try {
       final file = File(path);
-      if (!file.existsSync()) return;
+      if (!await file.exists()) return;
 
       final bytes = await file.readAsBytes();
       if (!context.mounted) return;
@@ -184,7 +191,13 @@ class ScanActions {
 
     try {
       await context.read<LibraryProvider>().renameScan(scan, newName);
-      if (context.mounted) SnackbarUtils.showSuccess(context, 'Scan renamed.');
+      if (context.mounted) {
+        // Create an updated scan model for SearchProvider sync
+        final updatedScan = scan.copyWith(scanName: newName);
+        context.read<SearchProvider>().updateScanInMemory(updatedScan);
+        context.read<FinderProvider>().updateScanInMemory(updatedScan);
+        SnackbarUtils.showSuccess(context, 'Scan renamed.');
+      }
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
@@ -210,6 +223,8 @@ class ScanActions {
       await context.read<LibraryProvider>().updateScan(updated);
       
       if (context.mounted) {
+        context.read<SearchProvider>().updateScanInMemory(updated);
+        context.read<FinderProvider>().updateScanInMemory(updated);
         if (newPass.isEmpty) {
           SnackbarUtils.showSuccess(context, 'Password removed. PDF cache cleared.');
         } else {
@@ -260,7 +275,11 @@ class ScanActions {
       if (loadingCtx != null && loadingCtx!.mounted) {
         Navigator.of(loadingCtx!).pop();
       }
-      if (context.mounted) SnackbarUtils.showSuccess(context, 'Scan deleted.');
+      if (context.mounted) {
+        context.read<SearchProvider>().removeScan(scan.id);
+        context.read<FinderProvider>().removeScan(scan.id);
+        SnackbarUtils.showSuccess(context, 'Scan deleted.');
+      }
     } catch (e) {
       if (loadingCtx != null && loadingCtx!.mounted) {
         Navigator.of(loadingCtx!).pop();
@@ -272,6 +291,24 @@ class ScanActions {
   // ── Move ──
   static void move(BuildContext context, ScanModel scan) {
     context.push(RoutePaths.moveScan, extra: scan);
+  }
+
+  static Future<void> performMove(BuildContext context, ScanModel scan, String? newFolderId) async {
+    if (newFolderId == scan.folderId) return;
+    
+    await context.read<LibraryProvider>().moveScan(scan, newFolderId);
+    
+    if (context.mounted) {
+      final updatedScan = scan.copyWith(
+        folderId: newFolderId,
+        clearFolderId: newFolderId == null,
+      );
+      context.read<SearchProvider>().updateScanInMemory(updatedScan);
+      
+      final finder = context.read<FinderProvider>();
+      finder.removeScan(scan.id);
+      finder.addScanInMemory(updatedScan);
+    }
   }
 
   // ── Edit Scan ──
@@ -363,6 +400,12 @@ class ScanActions {
       onSetPassword: onSetPasswordOverride ?? () => setPassword(context, scan),
       onSignPdf: () => signPdf(context, scan),
       onPrintPdf: () => printPdf(context, scan),
+      onCombineScans: () => context.push(RoutePaths.combineScans, extra: scan),
+      scan: scan,
+      onAskAi: () => context.push(RoutePaths.aiChat, extra: scan),
+      onOcr: () async {
+        await context.read<OcrProvider>().startManualOcr(scan.id);
+      },
     );
   }
 }

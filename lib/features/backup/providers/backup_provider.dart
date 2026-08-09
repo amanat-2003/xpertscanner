@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../../core/logger/app_logger.dart';
+import '../../../core/utils/snackbar_utils.dart';
 import '../models/backup_status.dart';
 import '../repositories/backup_repository.dart';
 
@@ -52,6 +53,7 @@ class BackupProvider extends ChangeNotifier {
     } catch (e) {
       _errorMessage = e.toString();
       _setStatus(BackupStatus.error);
+      SnackbarUtils.showError(null, 'Connection failed: $_errorMessage');
       throw _errorMessage!;
     }
   }
@@ -65,6 +67,7 @@ class BackupProvider extends ChangeNotifier {
     } catch (e) {
       _errorMessage = 'Failed to sign out: $e';
       _setStatus(BackupStatus.error);
+      SnackbarUtils.showError(null, _errorMessage!);
       throw _errorMessage!;
     }
   }

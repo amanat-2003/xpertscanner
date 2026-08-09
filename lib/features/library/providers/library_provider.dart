@@ -3,9 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/file_utils.dart';
+import '../../../core/utils/snackbar_utils.dart';
+import '../../../core/utils/retry_utils.dart';
 import '../models/scan_model.dart';
 import '../repository/library_repository.dart';
+import '../services/ocr_queue_service.dart';
 import '../../backup/utils/sync_helper.dart';
+import '../../backup/services/thumbnail_sync_service.dart';
 
 /// Manages the list of user scans for the Library tab.
 class LibraryProvider extends ChangeNotifier {
@@ -15,6 +19,47 @@ class LibraryProvider extends ChangeNotifier {
 
   List<ScanModel> _scans = [];
   List<ScanModel> get scans => _scans;
+
+  final Set<String> _localScanIds = {};
+  bool isScanLocal(String scanId) => _localScanIds.contains(scanId);
+
+  void setScanLocal(String scanId, bool isLocal) {
+    if (isLocal) {
+      if (_localScanIds.add(scanId)) notifyListeners();
+    } else {
+      if (_localScanIds.remove(scanId)) notifyListeners();
+    }
+  }
+
+  Map<String, List<ScanModel>>? _groupedScansCache;
+  void _invalidateGroupCache() {
+    _groupedScansCache = null;
+  }
+
+  Future<void> _updateLocalScanIdsCache() async {
+    try {
+      final fsDir = await FileUtils.fileSystemDir;
+      if (!await fsDir.exists()) return;
+      
+      final entities = await fsDir.list().toList();
+      final newLocalIds = <String>{};
+      
+      for (final entity in entities) {
+        if (entity is Directory) {
+          final id = entity.uri.pathSegments.lastWhere((s) => s.isNotEmpty, orElse: () => '');
+          if (id.isNotEmpty) {
+            final contents = await entity.list().take(1).toList();
+            if (contents.isNotEmpty) {
+              newLocalIds.add(id);
+            }
+          }
+        }
+      }
+      
+      _localScanIds.clear();
+      _localScanIds.addAll(newLocalIds);
+    } catch (_) {}
+  }
 
   /// The most recently saved/updated scan.
   ScanModel? get featuredScan => _scans.isNotEmpty ? _scans.first : null;
@@ -40,18 +85,25 @@ class LibraryProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final fetched = await _repo.fetchScans(limit: _pageSize);
+      final fetched = await RetryUtils.withRetry(() => _repo.fetchScans(limit: _pageSize));
       _scans = fetched;
       _hasMoreScans = fetched.length == _pageSize;
+      _invalidateGroupCache();
+      await _updateLocalScanIdsCache();
+      
+      final scansDirPath = (await FileUtils.fileSystemDir).path;
+      ThumbnailSyncService.instance.initialize(fetched, scansDirPath);
+      
       _triggerAutoUploads(fetched);
       _triggerAutoDownloads();
     } catch (e) {
       _error = e.toString();
+      SnackbarUtils.showError(null, 'Failed to load scans: $_error');
+    } finally {
+      _isLoading = false;
+      _isFetchingMore = false;
+      notifyListeners();
     }
-
-    _isLoading = false;
-    _isFetchingMore = false;
-    notifyListeners();
   }
 
   /// Fetch the next page of scans.
@@ -63,17 +115,20 @@ class LibraryProvider extends ChangeNotifier {
 
     try {
       final cursor = _scans.last.scanContentUpdatedAt ?? _scans.last.createdAt;
-      final fetched = await _repo.fetchScans(cursor: cursor, limit: _pageSize);
+      final fetched = await RetryUtils.withRetry(() => _repo.fetchScans(cursor: cursor, limit: _pageSize));
       
       _scans.addAll(fetched);
       _hasMoreScans = fetched.length == _pageSize;
+      _invalidateGroupCache();
+      await _updateLocalScanIdsCache();
       _triggerAutoUploads(fetched);
     } catch (e) {
       _error = e.toString();
+      SnackbarUtils.showError(null, 'Failed to load more scans: $_error');
+    } finally {
+      _isFetchingMore = false;
+      notifyListeners();
     }
-
-    _isFetchingMore = false;
-    notifyListeners();
   }
 
   /// Check if a scan with the given name exists in [folderId]'s scope
@@ -92,13 +147,16 @@ class LibraryProvider extends ChangeNotifier {
   /// Insert a scan record and refresh the list.
   Future<void> insertScan(Map<String, dynamic> metadata) async {
     try {
-      final scan = await _repo.insertScan(metadata);
+      final scan = await RetryUtils.withRetry(() => _repo.insertScan(metadata));
       _scans.insert(0, scan);
+      _localScanIds.add(scan.id);
       _sortScans();
       _triggerAutoUploads([scan]);
       notifyListeners();
+      OcrQueueService.instance.processNext();
     } catch (e) {
       _error = e.toString();
+      SnackbarUtils.showError(null, 'Failed to save scan: $_error');
       notifyListeners();
       rethrow;
     }
@@ -116,6 +174,7 @@ class LibraryProvider extends ChangeNotifier {
     final index = _scans.indexWhere((s) => s.id == scan.id);
     if (index != -1) {
       _scans[index] = _scans[index].copyWith(scanName: newName);
+      _invalidateGroupCache();
       notifyListeners();
     }
   }
@@ -151,6 +210,7 @@ class LibraryProvider extends ChangeNotifier {
         createdAt: scan.createdAt,
         updatedAt: DateTime.now(),
       );
+      _invalidateGroupCache();
       notifyListeners();
     }
   }
@@ -159,12 +219,14 @@ class LibraryProvider extends ChangeNotifier {
   Future<void> deleteScan(ScanModel scan) async {
     await _repo.deleteScan(scan);
     _scans.removeWhere((s) => s.id == scan.id);
+    _localScanIds.remove(scan.id);
+    _invalidateGroupCache();
     notifyListeners();
   }
 
   /// Update scan after editing.
-  Future<void> updateScan(ScanModel scan) async {
-    await _repo.updateScan(scan);
+  Future<void> updateScan(ScanModel scan, {bool clearThumbnailGdBackupId = false}) async {
+    await _repo.updateScan(scan, clearThumbnailGdBackupId: clearThumbnailGdBackupId);
     final index = _scans.indexWhere((s) => s.id == scan.id);
     if (index != -1) {
       _scans[index] = scan;
@@ -172,6 +234,7 @@ class LibraryProvider extends ChangeNotifier {
       _triggerAutoUploads([scan]);
       notifyListeners();
     }
+    OcrQueueService.instance.processNext();
   }
 
   /// Reflect a mid-session scan change (e.g. page delete) in the in-memory
@@ -188,6 +251,10 @@ class LibraryProvider extends ChangeNotifier {
   /// Scans grouped by date label (newest-relative, then calendar).
   /// Pure computed property — no side effects.
   Map<String, List<ScanModel>> get groupedScans {
+    if (_groupedScansCache != null) {
+      return _groupedScansCache!;
+    }
+
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
@@ -219,6 +286,7 @@ class LibraryProvider extends ChangeNotifier {
       result.putIfAbsent(label, () => []).add(scan);
     }
 
+    _groupedScansCache = result;
     return result;
   }
 
@@ -226,7 +294,9 @@ class LibraryProvider extends ChangeNotifier {
     for (final scan in scansToUpload) {
       if (scan.scanContentUpdatedAt != null) {
         if (scan.lastBackedUpAt == null || scan.scanContentUpdatedAt!.isAfter(scan.lastBackedUpAt!)) {
-          await SyncHelper.autoStartUpload(scan);
+          if (isScanLocal(scan.id)) {
+            await SyncHelper.autoStartUpload(scan);
+          }
         }
       }
     }
@@ -236,8 +306,7 @@ class LibraryProvider extends ChangeNotifier {
     final topScans = _scans.take(AppConstants.autoDownloadLimit).toList();
     for (final scan in topScans) {
       if (scan.scanGdBackupId != null) {
-        final scanDir = await FileUtils.scanDirPath(scan.id);
-        if (!Directory(scanDir).existsSync()) {
+        if (!isScanLocal(scan.id)) {
           await SyncHelper.autoStartDownload(scan);
         }
       }
@@ -250,5 +319,18 @@ class LibraryProvider extends ChangeNotifier {
       final bDate = b.scanContentUpdatedAt ?? b.createdAt;
       return bDate.compareTo(aDate);
     });
+    _invalidateGroupCache();
+  }
+
+  /// Fetch OCR text for a specific page.
+  Future<String?> fetchOcrText(String scanId, String imageName) async {
+    try {
+      return await RetryUtils.withRetry(() => _repo.fetchOcrText(scanId, imageName));
+    } catch (e) {
+      _error = e.toString();
+      SnackbarUtils.showError(null, 'Failed to fetch OCR text: $_error');
+      notifyListeners();
+      return null;
+    }
   }
 }

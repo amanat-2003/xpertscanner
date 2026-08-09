@@ -1,6 +1,11 @@
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import 'package:provider/provider.dart';
+import '../../features/library/models/scan_model.dart';
+import '../../features/library/providers/ocr_provider.dart';
+import '../../features/onboarding/providers/tutorial_provider.dart';
+import '../../features/onboarding/views/widgets/tutorial_highlight.dart';
 import 'bouncy_tap.dart';
 import 'drag_handle.dart';
 import 'glass_container.dart';
@@ -19,7 +24,11 @@ class ScanMoreBottomSheet extends StatelessWidget {
   final VoidCallback onSetPassword;
   final VoidCallback onSignPdf;
   final VoidCallback onPrintPdf;
+  final VoidCallback onCombineScans;
   final bool hasPassword;
+  final ScanModel scan;
+  final VoidCallback onOcr;
+  final VoidCallback onAskAi;
   final ScrollController? scrollController;
 
   const ScanMoreBottomSheet({
@@ -35,7 +44,11 @@ class ScanMoreBottomSheet extends StatelessWidget {
     required this.onSetPassword,
     required this.onSignPdf,
     required this.onPrintPdf,
+    required this.onCombineScans,
     required this.hasPassword,
+    required this.scan,
+    required this.onOcr,
+    required this.onAskAi,
     this.scrollController,
   });
 
@@ -52,7 +65,11 @@ class ScanMoreBottomSheet extends StatelessWidget {
     required VoidCallback onSetPassword,
     required VoidCallback onSignPdf,
     required VoidCallback onPrintPdf,
+    required VoidCallback onCombineScans,
     required bool hasPassword,
+    required ScanModel scan,
+    required VoidCallback onOcr,
+    required VoidCallback onAskAi,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -77,7 +94,11 @@ class ScanMoreBottomSheet extends StatelessWidget {
             onSetPassword: onSetPassword,
             onSignPdf: onSignPdf,
             onPrintPdf: onPrintPdf,
+            onCombineScans: onCombineScans,
             hasPassword: hasPassword,
+            scan: scan,
+            onOcr: onOcr,
+            onAskAi: onAskAi,
             scrollController: controller,
           ),
         ),
@@ -87,13 +108,75 @@ class ScanMoreBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Auto-scroll to the bottom if the user is looking for the password task
+    final tutorial = context.read<TutorialProvider>();
+    if (tutorial.activeTask == TutorialTask.setPassword && scrollController != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (scrollController!.hasClients) {
+          scrollController!.animateTo(
+            scrollController!.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 500),
+            curve: Curves.easeOut,
+          );
+        }
+      });
+    }
+
     return SafeArea(
       child: ListView(
         controller: scrollController,
         shrinkWrap: true,
         children: [
           const DragHandle(),
+          
+          Consumer<OcrProvider>(
+            builder: (context, ocr, _) {
+              final isProcessingThis = ocr.processingScanId == scan.id;
+              final effectiveLastOcrAt = ocr.getEffectiveLastOcrAt(scan);
+
+              String buttonText;
+              if (isProcessingThis) {
+                buttonText = 'Extracting... ${ocr.currentProgress}/${ocr.totalPages}';
+              } else if (effectiveLastOcrAt == null) {
+                buttonText = 'Waiting in queue...';
+              } else {
+                buttonText = 'OCR Again';
+              }
+              
+              return TutorialHighlight(
+                targetTask: TutorialTask.ocr,
+                tooltipMessage: 'Tap here to extract text!',
+                child: _tile(
+                  LucideIcons.fileText, 
+                  buttonText, 
+                  (isProcessingThis || effectiveLastOcrAt == null) ? null : () {
+                    context.read<TutorialProvider>().markTaskCompleted(TutorialTask.ocr);
+                    onOcr();
+                  }, 
+                  context,
+                  color: (isProcessingThis || effectiveLastOcrAt == null) ? AppColors.textHint : AppColors.primary,
+                ),
+              );
+            },
+          ),
+          
+          TutorialHighlight(
+            targetTask: TutorialTask.askAi,
+            tooltipMessage: 'Tap here to chat with the AI!',
+            child: _tile(
+              LucideIcons.sparkles,
+              'Ask AI / Summary',
+              () {
+                context.read<TutorialProvider>().markTaskCompleted(TutorialTask.askAi);
+                onAskAi();
+              },
+              context,
+            ),
+          ),
+          const Divider(),
+          
           _tile(LucideIcons.share2, 'Share PDF', onSharePdf, context),
+          _tile(LucideIcons.fileArchive, 'Compress PDF', onSharePdf, context),
           _tile(LucideIcons.fileOutput, 'Export Document...', onExportDocument, context),
           _tile(
             LucideIcons.fileDown,
@@ -108,20 +191,29 @@ class ScanMoreBottomSheet extends StatelessWidget {
             context,
           ),
           _tile(LucideIcons.pencil, 'Edit Scan', onEditScan, context),
+          _tile(LucideIcons.layers, 'Combine Scans', onCombineScans, context),
           _tile(LucideIcons.fileEdit, 'Rename', onRename, context),
           _tile(LucideIcons.folderInput, 'Move', onMove, context),
           const Divider(),
-          _tile(
-            hasPassword ? LucideIcons.unlock : LucideIcons.lock,
-            hasPassword ? 'Remove/Update Password' : 'Set Password',
-            onSetPassword,
-            context,
+          TutorialHighlight(
+            targetTask: TutorialTask.setPassword,
+            tooltipMessage: 'Tap here to lock your document!',
+            child: _tile(
+              hasPassword ? LucideIcons.unlock : LucideIcons.lock,
+              hasPassword ? 'Remove/Update Password' : 'Set Password',
+              () {
+                context.read<TutorialProvider>().markTaskCompleted(TutorialTask.setPassword);
+                onSetPassword();
+              },
+              context,
+            ),
           ),
           _tile(
             LucideIcons.penTool,
             'Sign This Doc',
             onSignPdf,
             context,
+            isDisabled: true,
           ),
           _tile(LucideIcons.printer, 'Print', onPrintPdf, context),
           const Divider(),

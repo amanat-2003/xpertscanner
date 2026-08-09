@@ -1,6 +1,7 @@
 import 'package:lucide_icons/lucide_icons.dart';
 
 import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
+import '../../../core/widgets/premium_refresh_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -24,9 +25,12 @@ import '../../library/providers/library_provider.dart';
 import '../../shell/providers/navigation_provider.dart';
 import '../models/folder_model.dart';
 import '../providers/finder_provider.dart';
+import '../../onboarding/views/widgets/tutorial_badge.dart';
 import 'widgets/create_folder_dialog.dart';
 import 'widgets/folder_tile.dart';
 import '../../library/views/widgets/scan_card.dart';
+import '../../library/views/search_scans_view.dart';
+import '../../library/providers/search_provider.dart';
 
 const _kGridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
   crossAxisCount: 3,
@@ -47,11 +51,15 @@ class FinderTab extends StatefulWidget {
 }
 
 class _FinderTabState extends State<FinderTab> {
+  final GlobalKey<CustomRefreshIndicatorState> _refreshKey =
+      GlobalKey<CustomRefreshIndicatorState>();
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<FinderProvider>().loadFolders();
+      context.read<FinderProvider>().loadScansForFolder(null);
       context.read<LibraryProvider>().loadScans();
     });
   }
@@ -70,7 +78,7 @@ class _FinderTabState extends State<FinderTab> {
 
   Future<void> _moveScanToFolder(ScanModel scan, FolderModel folder) async {
     try {
-      await context.read<LibraryProvider>().moveScan(scan, folder.id);
+      await ScanActions.performMove(context, scan, folder.id);
       if (mounted) {
         SnackbarUtils.showSuccess(
           context,
@@ -228,8 +236,7 @@ class _FinderTabState extends State<FinderTab> {
 
     return Consumer2<FinderProvider, LibraryProvider>(
       builder: (context, finder, library, child) {
-        final rootScans =
-            library.scans.where((s) => s.folderId == null).toList();
+        final rootScans = finder.getScans(null);
         final folders = finder.folders;
         final isEmpty = folders.isEmpty && rootScans.isEmpty;
         final isShimmer =
@@ -240,47 +247,14 @@ class _FinderTabState extends State<FinderTab> {
             context.read<NavigationProvider>().onScroll(n);
             return false;
           },
-          child: CustomRefreshIndicator(
+          child: PremiumRefreshIndicator(
+            indicatorKey: _refreshKey,
             onRefresh: () async {
               await Future.wait([
                 finder.loadFolders(),
+                finder.loadScansForFolder(null),
                 library.loadScans(),
               ]);
-            },
-            builder: (ctx, scrollable, controller) {
-              return AnimatedBuilder(
-                animation: controller,
-                builder: (_, c) {
-                  final pullFraction = controller.value.clamp(0.0, 1.0);
-                  return Stack(
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.only(top: pullFraction * 60),
-                        child: c,
-                      ),
-                      Positioned(
-                        top: MediaQuery.of(ctx).padding.top + 8,
-                        left: 0,
-                        right: 0,
-                        child: Center(
-                          child: Opacity(
-                            opacity: pullFraction,
-                            child: Transform.rotate(
-                              angle: controller.value * 3.14159 * 2,
-                              child: Icon(
-                                LucideIcons.refreshCw,
-                                color: accentColor,
-                                size: 24,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-                child: scrollable,
-              );
             },
             child: CustomScrollView(
               slivers: [
@@ -344,10 +318,28 @@ class _FinderTabState extends State<FinderTab> {
           tooltip: 'New Folder',
         ),
         IconButton(
+          icon: const Icon(LucideIcons.search),
+          onPressed: () {
+            context.read<SearchProvider>().clearFilters();
+            Navigator.of(context).push(
+              PageRouteBuilder(
+                pageBuilder: (context, animation, secondaryAnimation) => 
+                    const SearchScansView(),
+                transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                  return FadeTransition(opacity: animation, child: child);
+                },
+                transitionDuration: const Duration(milliseconds: 300),
+              ),
+            );
+          },
+          tooltip: 'Search',
+        ),
+        IconButton(
           icon: const Icon(LucideIcons.refreshCw),
-          onPressed: finder.loadFolders,
+          onPressed: () => _refreshKey.currentState?.show(),
           tooltip: 'Refresh',
         ),
+        const TutorialBadge(),
         Padding(
           padding: const EdgeInsets.only(right: 12, left: 4),
           child: UserAvatar(

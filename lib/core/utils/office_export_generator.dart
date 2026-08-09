@@ -33,7 +33,7 @@ class OfficeExportGenerator {
           var builder = docx();
           for (var i = 0; i < imagePaths.length; i++) {
             final path = imagePaths[i];
-            final bytes = File(path).readAsBytesSync();
+            final bytes = await File(path).readAsBytes();
             
             // Calculate proper dimensions to maintain aspect ratio and fit A4 page
             final image = img.decodeImage(bytes);

@@ -32,6 +32,27 @@ class LibraryRepository {
     return data.map((json) => ScanModel.fromJson(json)).toList();
   }
 
+  /// Fetch all scans for a specific folder without pagination.
+  /// If [folderId] is null, fetches root scans.
+  Future<List<ScanModel>> fetchScansForFolder(String? folderId) async {
+    if (_currentUserId == null) return [];
+
+    var query = _client
+        .from(AppConstants.scansTable)
+        .select()
+        .eq('user_id', _currentUserId!);
+
+    if (folderId == null) {
+      query = query.filter('folder_id', 'is', null);
+    } else {
+      query = query.eq('folder_id', folderId);
+    }
+
+    final data = await query.order('scan_content_updated_at', ascending: false);
+
+    return data.map((json) => ScanModel.fromJson(json)).toList();
+  }
+
   /// Insert a new scan record.
   Future<ScanModel> insertScan(Map<String, dynamic> metadata) async {
     final row = {
@@ -88,24 +109,42 @@ class LibraryRepository {
   }
 
   /// Update scan metadata after editing (page order, page count, folder, etc).
-  Future<void> updateScan(ScanModel scan) async {
+  Future<void> updateScan(ScanModel scan, {bool clearThumbnailGdBackupId = false}) async {
+    final updates = {
+      'scan_name': scan.scanName,
+      'folder_id': scan.folderId,
+      'no_of_pages': scan.noOfPages,
+      'page_names_in_order': scan.pageNamesInOrder,
+      'pdf_quality_level': scan.pdfQualityLevel,
+      'pdf_page_size': scan.pdfPageSize,
+      'password': scan.password,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    };
+    
+    if (scan.scanContentUpdatedAt != null) {
+      updates['scan_content_updated_at'] = scan.scanContentUpdatedAt!.toUtc().toIso8601String();
+    }
+    
+    if (clearThumbnailGdBackupId) {
+      updates['thumbnail_gd_backup_id'] = null;
+    } else if (scan.thumbnailGdBackupId != null) {
+      updates['thumbnail_gd_backup_id'] = scan.thumbnailGdBackupId;
+    }
+
+    await _client
+        .from(AppConstants.scansTable)
+        .update(updates)
+        .eq('id', scan.id);
+  }
+
+  /// Update just the thumbnail backup ID after a background upload.
+  Future<void> updateScanThumbnailBackupId(String scanId, String thumbnailGdBackupId) async {
     await _client
         .from(AppConstants.scansTable)
         .update({
-          'scan_name': scan.scanName,
-          'folder_id': scan.folderId,
-          'no_of_pages': scan.noOfPages,
-          'page_names_in_order': scan.pageNamesInOrder,
-          'pdf_quality_level': scan.pdfQualityLevel,
-          'pdf_page_size': scan.pdfPageSize,
-          'password': scan.password,
-          'updated_at': DateTime.now().toUtc().toIso8601String(),
-          if (scan.scanContentUpdatedAt != null)
-            'scan_content_updated_at': scan.scanContentUpdatedAt!.toUtc().toIso8601String(),
-          if (scan.thumbnailGdBackupId != null)
-            'thumbnail_gd_backup_id': scan.thumbnailGdBackupId,
+          'thumbnail_gd_backup_id': thumbnailGdBackupId,
         })
-        .eq('id', scan.id);
+        .eq('id', scanId);
   }
 
   /// Update backup metadata after successful upload/download.
@@ -125,8 +164,63 @@ class LibraryRepository {
         .from(AppConstants.scansTable)
         .update({
           'last_backed_up_at': now.toUtc().toIso8601String(),
-          'scan_content_updated_at': now.toUtc().toIso8601String(),
         })
         .eq('id', scanId);
+  }
+
+  /// Fetch OCR text for a specific page. Returns null if no text exists.
+  Future<String?> fetchOcrText(String scanId, String imageName) async {
+    final response = await _client
+        .from(AppConstants.scanPagesTable)
+        .select('ocr_text')
+        .eq('scan_id', scanId)
+        .eq('image_name', imageName)
+        .maybeSingle();
+        
+    return response?['ocr_text'] as String?;
+  }
+
+  /// Search scans across name and OCR text using the Supabase RPC.
+  Future<List<({ScanModel scan, String? matchSnippet, int? matchPageNumber})>> searchScans({
+    required String query,
+    String? folderId,
+    int? minPages,
+    int? maxPages,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    if (_currentUserId == null) return [];
+
+    final response = await _client.rpc('search_user_scans', params: {
+      'p_user_id': _currentUserId,
+      'p_query': query,
+      'p_folder_id': ?folderId,
+      'p_min_pages': ?minPages,
+      'p_max_pages': ?maxPages,
+      if (startDate != null) 'p_start_date': startDate.toUtc().toIso8601String(),
+      if (endDate != null) 'p_end_date': endDate.toUtc().toIso8601String(),
+    });
+
+    final List<dynamic> data = response;
+    
+    return data.map((json) {
+      final map = Map<String, dynamic>.from(json as Map<String, dynamic>);
+      
+      // The RPC returns scan_id, but ScanModel expects id
+      if (map.containsKey('scan_id') && !map.containsKey('id')) {
+        map['id'] = map['scan_id'];
+      }
+      // The RPC doesn't return user_id, but ScanModel requires it
+      map['user_id'] = _currentUserId;
+
+      final snippet = map['match_snippet'] as String?;
+      final pageNum = map['match_page_number'] as int?;
+      
+      return (
+        scan: ScanModel.fromJson(map),
+        matchSnippet: snippet,
+        matchPageNumber: pageNum,
+      );
+    }).toList();
   }
 }

@@ -13,9 +13,11 @@ import '../../../core/widgets/user_avatar.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../backup/widgets/backup_tile.dart';
 import '../../premium/providers/premium_provider.dart';
+import '../../ai_assistant/providers/ai_tts_provider.dart';
 import '../widgets/developer_section.dart';
 import '../widgets/settings_tile.dart';
 import '../widgets/theme_mode_selector.dart';
+import '../../onboarding/providers/tutorial_provider.dart';
 
 /// Main Settings hub. Sections: Account, Appearance, About, Developer.
 class SettingsPage extends StatelessWidget {
@@ -40,7 +42,7 @@ class SettingsPage extends StatelessWidget {
           children: [
             _buildHeader(context, isDark),
 
-            const SettingsSectionHeader(title: 'Account'),
+            const SettingsSectionHeader(title: 'Account & Data'),
             Consumer<AuthProvider>(
               builder: (_, auth, _) => SettingsTile(
                 icon: LucideIcons.user,
@@ -57,7 +59,7 @@ class SettingsPage extends StatelessWidget {
                     title: 'Subscription',
                     subtitle: 'Pro — Active',
                     iconColor: AppColors.premiumBadge,
-                    trailing: _ProActiveBadge(),
+                    trailing: const _ProActiveBadge(),
                     onTap: () => _showManageSubscriptionDialog(context),
                   );
                 }
@@ -70,23 +72,38 @@ class SettingsPage extends StatelessWidget {
                 );
               },
             ),
-
-            const SettingsSectionHeader(title: 'Cloud Backup'),
             const BackupTile(),
 
-            const SettingsSectionHeader(title: 'Appearance'),
+            const SettingsSectionHeader(title: 'App Preferences'),
             Consumer<ThemeProvider>(
               builder: (_, theme, _) => _ThemeAppearanceTile(
                 themeMode: theme.themeMode,
                 onChanged: theme.setMode,
               ),
             ),
+            Consumer<AiTtsProvider>(
+              builder: (_, tts, _) => SettingsTile(
+                icon: LucideIcons.mic,
+                title: 'Preferred Voice',
+                subtitle: tts.selectedVoice?['name'] ?? 'System Default',
+                onTap: () => _showVoiceSelectionDialog(context, tts),
+              ),
+            ),
 
-            const SettingsSectionHeader(title: 'About'),
+            const SettingsSectionHeader(title: 'Support & About'),
             SettingsTile(
               icon: LucideIcons.helpCircle,
               title: 'Help & FAQ',
               onTap: () => _showHelpDialog(context),
+            ),
+            SettingsTile(
+              icon: LucideIcons.refreshCcw,
+              title: 'Reset Tutorial',
+              subtitle: 'Show the Master XpertScanner training again',
+              onTap: () {
+                context.read<TutorialProvider>().resetTutorial();
+                SnackbarUtils.showSuccess(context, 'Tutorial progress has been reset.');
+              },
             ),
             SettingsTile(
               icon: LucideIcons.star,
@@ -259,6 +276,175 @@ class SettingsPage extends StatelessWidget {
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
+  }
+
+  void _showVoiceSelectionDialog(BuildContext context, AiTtsProvider tts) {
+    if (tts.availableVoices.isEmpty) {
+      SnackbarUtils.showInfo(context, 'No additional voices found on this device.');
+      return;
+    }
+
+    final deviceLanguageCode = Localizations.localeOf(context).languageCode;
+    final voices = tts.availableVoices;
+    
+    final systemVoices = voices.where((v) {
+      final locale = v['locale']?.toString() ?? '';
+      return locale.toLowerCase().startsWith(deviceLanguageCode.toLowerCase());
+    }).toList();
+    
+    final otherVoices = voices.where((v) {
+      final locale = v['locale']?.toString() ?? '';
+      return !locale.toLowerCase().startsWith(deviceLanguageCode.toLowerCase());
+    }).toList();
+
+    final items = <dynamic>[];
+    if (systemVoices.isNotEmpty) {
+      items.add("Device's System Languages");
+      items.addAll(systemVoices);
+    }
+    if (otherVoices.isNotEmpty) {
+      items.add("Other Languages");
+      items.addAll(otherVoices);
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.6,
+          minChildSize: 0.4,
+          maxChildSize: 1.0, // Go all the way to the top
+          builder: (context, scrollController) {
+            return Container(
+              decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+              ),
+              child: ListView.builder(
+                controller: scrollController, // Controller at the root makes the whole sheet draggable
+                itemCount: items.length + 1, // +1 for the persistent header
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    // Top Drag Handle and Title
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 12),
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: Colors.grey.withValues(alpha: 0.3),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 24),
+                          child: Text(
+                            'Select Voice',
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                    );
+                  }
+
+                  final item = items[index - 1];
+
+                  if (item is String) {
+                    // Section Header - Increased size, weight, and changed color to primary
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                      child: Text(
+                        item.toUpperCase(),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primary,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    );
+                  }
+
+                  // Voice Tile
+                  final voice = item as Map<Object?, Object?>;
+                  final name = voice['name']?.toString() ?? 'Unknown';
+                  final locale = voice['locale']?.toString() ?? '';
+                  final isSelected = tts.selectedVoice?['name'] == name;
+
+                  return ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                    title: Text(name),
+                    subtitle: Text(locale),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isSelected) const Icon(LucideIcons.check, color: AppColors.primary),
+                        const SizedBox(width: 8),
+                        AnimatedBuilder(
+                          animation: tts,
+                          builder: (context, child) {
+                            final isPreviewingThis = tts.currentlySpeakingMessageId == "preview_$name";
+                            return GestureDetector(
+                              onTap: () {
+                                if (isPreviewingThis) {
+                                  tts.stop();
+                                } else {
+                                  tts.previewVoice(voice);
+                                }
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: isPreviewingThis
+                                      ? AppColors.primary.withValues(alpha: 0.15)
+                                      : Colors.grey.withValues(alpha: 0.1),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  isPreviewingThis ? LucideIcons.square : LucideIcons.play,
+                                  size: 18,
+                                  color: isPreviewingThis
+                                      ? AppColors.primary
+                                      : Theme.of(context).iconTheme.color?.withValues(alpha: 0.6) ?? Colors.grey,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                    onTap: () async {
+                      final stringMap = {
+                        "name": name,
+                        "locale": locale,
+                      };
+                      await tts.setPreferredVoice(stringMap);
+                      // Optionally stop preview if one is playing
+                      if (tts.currentlySpeakingMessageId != null && tts.currentlySpeakingMessageId!.startsWith("preview_")) {
+                        await tts.stop();
+                      }
+                      if (ctx.mounted) {
+                        Navigator.of(ctx).pop();
+                      }
+                    },
+                  );
+                },
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 }
 

@@ -9,6 +9,10 @@ class FileUtils {
 
   /// Root application documents directory (cached after first call).
   static Directory? _appDocDir;
+  static Directory? _fileSystemDir;
+  static Directory? _tempScannedImagesDir;
+  static Directory? _remoteThumbnailsCacheDir;
+  static Directory? _pickedSignaturesDir;
 
   static Future<Directory> get appDocDir async {
     _appDocDir ??= await getApplicationDocumentsDirectory();
@@ -21,13 +25,19 @@ class FileUtils {
   @visibleForTesting
   static void debugResetAppDocDir() {
     _appDocDir = null;
+    _fileSystemDir = null;
+    _tempScannedImagesDir = null;
+    _remoteThumbnailsCacheDir = null;
+    _pickedSignaturesDir = null;
   }
 
   /// Returns `applicationDocumentsDirectory/file_system/`.
   static Future<Directory> get fileSystemDir async {
+    if (_fileSystemDir != null) return _fileSystemDir!;
     final root = await appDocDir;
     final dir = Directory('${root.path}/${AppConstants.fileSystemDir}');
-    if (!dir.existsSync()) await dir.create(recursive: true);
+    if (!await dir.exists()) await dir.create(recursive: true);
+    _fileSystemDir = dir;
     return dir;
   }
 
@@ -41,32 +51,38 @@ class FileUtils {
 
   /// Returns `applicationDocumentsDirectory/temporary_scanned_images/`.
   static Future<Directory> get tempScannedImagesDir async {
+    if (_tempScannedImagesDir != null) return _tempScannedImagesDir!;
     final root = await appDocDir;
     final dir = Directory('${root.path}/${AppConstants.tempScannedImagesDir}');
-    if (!dir.existsSync()) await dir.create(recursive: true);
+    if (!await dir.exists()) await dir.create(recursive: true);
+    _tempScannedImagesDir = dir;
     return dir;
   }
 
   /// Returns `applicationDocumentsDirectory/remote_thumbnails_cache/`.
   static Future<Directory> get remoteThumbnailsCacheDir async {
+    if (_remoteThumbnailsCacheDir != null) return _remoteThumbnailsCacheDir!;
     final root = await appDocDir;
     final dir = Directory('${root.path}/${AppConstants.remoteThumbnailsCacheDir}');
-    if (!dir.existsSync()) await dir.create(recursive: true);
+    if (!await dir.exists()) await dir.create(recursive: true);
+    _remoteThumbnailsCacheDir = dir;
     return dir;
   }
 
   /// Returns `applicationDocumentsDirectory/picked_signatures/`.
   static Future<Directory> get pickedSignaturesDir async {
+    if (_pickedSignaturesDir != null) return _pickedSignaturesDir!;
     final root = await appDocDir;
     final dir = Directory('${root.path}/${AppConstants.pickedSignaturesDir}');
-    if (!dir.existsSync()) await dir.create(recursive: true);
+    if (!await dir.exists()) await dir.create(recursive: true);
+    _pickedSignaturesDir = dir;
     return dir;
   }
 
   /// Ensure a directory exists, creating it recursively if needed.
   static Future<Directory> ensureDir(String path) async {
     final dir = Directory(path);
-    if (!dir.existsSync()) await dir.create(recursive: true);
+    if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
   }
 
@@ -92,7 +108,7 @@ class FileUtils {
     Directory destDir,
   ) async {
     await ensureDir(destDir.path);
-    final entities = sourceDir.listSync();
+    final entities = await sourceDir.list().toList();
     for (final entity in entities) {
       if (entity is File) {
         final fileName = entity.uri.pathSegments.last;
@@ -112,10 +128,10 @@ class FileUtils {
     String destPath,
   ) async {
     final sourceDir = Directory(sourcePath);
-    if (!sourceDir.existsSync()) return;
+    if (!await sourceDir.exists()) return;
 
     // Fast path: atomic rename when destination doesn't yet exist.
-    if (!Directory(destPath).existsSync()) {
+    if (!await Directory(destPath).exists()) {
       try {
         await ensureDir(Directory(destPath).parent.path);
         await sourceDir.rename(destPath);
@@ -127,7 +143,7 @@ class FileUtils {
 
     // Slow path: merge contents into destination, then delete source.
     await ensureDir(destPath);
-    for (final entity in sourceDir.listSync()) {
+    for (final entity in await sourceDir.list().toList()) {
       final name = entity.path
           .split(RegExp(r'[\\/]'))
           .lastWhere((s) => s.isNotEmpty, orElse: () => '');
@@ -143,7 +159,7 @@ class FileUtils {
   /// Delete a directory and everything inside it.
   static Future<void> deleteDirectory(String path) async {
     final dir = Directory(path);
-    if (dir.existsSync()) {
+    if (await dir.exists()) {
       await dir.delete(recursive: true);
     }
   }
@@ -151,7 +167,7 @@ class FileUtils {
   /// Delete all contents of [tempScannedImagesDir] (clears staging area).
   static Future<void> clearTempScannedImages() async {
     final dir = await tempScannedImagesDir;
-    if (dir.existsSync()) {
+    if (await dir.exists()) {
       await dir.delete(recursive: true);
       await dir.create(); // re-create empty directory
     }
@@ -161,7 +177,7 @@ class FileUtils {
   static Future<void> clearPdfDirectory(String scanId) async {
     final dirPath = await scanDirPath(scanId);
     final pdfDir = Directory('$dirPath/${AppConstants.pdfSubDir}');
-    if (pdfDir.existsSync()) {
+    if (await pdfDir.exists()) {
       await pdfDir.delete(recursive: true);
     }
   }
@@ -169,10 +185,10 @@ class FileUtils {
   /// List image files (jpeg) inside a directory, sorted by name.
   static Future<List<File>> listImages(String directoryPath) async {
     final dir = Directory(directoryPath);
-    if (!dir.existsSync()) return [];
+    if (!await dir.exists()) return [];
+    final entities = await dir.list(followLinks: false).toList();
     final files =
-        dir
-            .listSync()
+        entities
             .whereType<File>()
             .where(
               (f) =>
@@ -188,7 +204,8 @@ class FileUtils {
   /// List immediate sub-directories inside a directory.
   static Future<List<Directory>> listSubDirs(String directoryPath) async {
     final dir = Directory(directoryPath);
-    if (!dir.existsSync()) return [];
-    return dir.listSync().whereType<Directory>().toList();
+    if (!await dir.exists()) return [];
+    final entities = await dir.list(followLinks: false).toList();
+    return entities.whereType<Directory>().toList();
   }
 }

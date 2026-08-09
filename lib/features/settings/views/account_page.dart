@@ -73,7 +73,7 @@ class _AccountPageState extends State<AccountPage> {
       // Wipe local files first so a logged-out user does not retain data.
       try {
         final fsDir = await FileUtils.fileSystemDir;
-        if (Directory(fsDir.path).existsSync()) {
+        if (await Directory(fsDir.path).exists()) {
           await Directory(fsDir.path).delete(recursive: true);
         }
       } catch (_) {

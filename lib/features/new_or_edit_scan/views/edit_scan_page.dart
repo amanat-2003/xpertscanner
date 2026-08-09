@@ -1,8 +1,9 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:reorderable_grid_view/reorderable_grid_view.dart';
+import 'package:xpert_reorderable_grid_view/xpert_reorderable_grid_view.dart';
 import 'package:provider/provider.dart';
 import '../../../core/error/error_handler.dart';
 import '../../../core/extensions/context_extensions.dart';
@@ -19,7 +20,7 @@ import '../../../core/widgets/scan_page_thumbnail.dart';
 import '../../finder/providers/finder_provider.dart';
 import '../../library/models/scan_model.dart';
 import '../../library/providers/library_provider.dart';
-import '../../backup/repositories/backup_repository.dart';
+import '../../backup/services/thumbnail_sync_service.dart';
 import '../repository/scanner_repository.dart';
 
 /// Edit an existing scan. All pages (pre-existing and newly added) live in
@@ -51,6 +52,7 @@ class _EditScanPageState extends State<EditScanPage> {
   bool _isSelectionMode = false;
   bool _isScanning = false;
   bool _isUpdating = false;
+  bool _isReordering = false;
 
   final ScannerRepository _scanner = ScannerRepository();
 
@@ -143,7 +145,7 @@ class _EditScanPageState extends State<EditScanPage> {
     for (final i in sorted) {
       if (i >= 0 && i < _imagePaths.length) {
         final file = File(_imagePaths.removeAt(i));
-        if (file.existsSync()) await file.delete();
+        if (await file.exists()) await file.delete();
       }
     }
     setState(() {
@@ -164,7 +166,7 @@ class _EditScanPageState extends State<EditScanPage> {
     if (index < 0 || index >= _imagePaths.length) return;
 
     final file = File(_imagePaths.removeAt(index));
-    if (file.existsSync()) await file.delete();
+    if (await file.exists()) await file.delete();
     setState(() {});
   }
 
@@ -199,7 +201,7 @@ class _EditScanPageState extends State<EditScanPage> {
   /// Non-fatal — thumbnail failure must not block the update.
   Future<void> _generateThumbnail(String scanDir, String firstPageName) async {
     try {
-      ThumbnailGenerator.clearExisting(scanDir);
+      await ThumbnailGenerator.clearExisting(scanDir);
       final thumbIsolate = await ThumbnailGenerator.generate(
         sourceImagePath: '$scanDir/$firstPageName',
         outputDir: scanDir,
@@ -258,10 +260,10 @@ class _EditScanPageState extends State<EditScanPage> {
       
       String? thumbnailGdBackupId = widget.initialScan.thumbnailGdBackupId;
       if (contentChanged) {
+        thumbnailGdBackupId = null;
         final thumbPath = '$scanDir/${AppConstants.thumbnailSubDir}/thumb.jpg';
-        if (File(thumbPath).existsSync()) {
-          final backupRepo = BackupRepository();
-          thumbnailGdBackupId = await backupRepo.uploadThumbnail(widget.initialScan.id, thumbPath);
+        if (await File(thumbPath).exists()) {
+          ThumbnailSyncService.instance.queueUpload(widget.initialScan.id, thumbPath);
         }
       }
 
@@ -278,10 +280,12 @@ class _EditScanPageState extends State<EditScanPage> {
           scanGdBackupId: widget.initialScan.scanGdBackupId,
           lastBackedUpAt: widget.initialScan.lastBackedUpAt,
           scanContentUpdatedAt: contentChanged ? DateTime.now() : widget.initialScan.scanContentUpdatedAt,
+          lastOcrAt: contentChanged ? null : widget.initialScan.lastOcrAt,
           thumbnailGdBackupId: thumbnailGdBackupId,
           createdAt: widget.initialScan.createdAt,
           updatedAt: DateTime.now(),
         ),
+        clearThumbnailGdBackupId: contentChanged,
       );
 
       if (mounted) context.go('/library');
@@ -439,39 +443,91 @@ class _EditScanPageState extends State<EditScanPage> {
                           ),
                         ),
                       )
-                    : ReorderableGridView.builder(
-                        padding: const EdgeInsets.all(12),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              mainAxisSpacing: 8,
-                              crossAxisSpacing: 8,
-                              childAspectRatio: 0.7,
-                            ),
-                        itemCount: _imagePaths.length,
-                        onReorder: (oldIndex, newIndex) {
-                          setState(() {
-                            final path = _imagePaths.removeAt(oldIndex);
-                            _imagePaths.insert(newIndex, path);
-                            _selectedIndices.clear();
-                            _isSelectionMode = false;
-                          });
-                        },
-                        itemBuilder: (_, index) {
-                          final path = _imagePaths[index];
-                          return ScanPageThumbnail(
-                            key: ValueKey(path),
-                            imagePath: path,
-                            pageIndex: index,
-                            isSelected: _selectedIndices.contains(index),
-                            isSelectionMode: _isSelectionMode,
-                            onTap: () {
-                              if (_isSelectionMode) _toggleSelection(index);
+                    : _isSelectionMode
+                        ? GridView.builder(
+                            padding: const EdgeInsets.all(12),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 3,
+                                  mainAxisSpacing: 8,
+                                  crossAxisSpacing: 8,
+                                  childAspectRatio: 0.7,
+                                ),
+                            itemCount: _imagePaths.length,
+                            itemBuilder: (_, index) {
+                              final path = _imagePaths[index];
+                              return ScanPageThumbnail(
+                                key: ValueKey(path),
+                                imagePath: path,
+                                pageIndex: index,
+                                isSelected: _selectedIndices.contains(index),
+                                isSelectionMode: _isSelectionMode,
+                                onTap: () {
+                                  if (_isSelectionMode) _toggleSelection(index);
+                                },
+                                onDelete: () => _deleteSinglePage(index),
+                              );
                             },
-                            onDelete: () => _deleteSinglePage(index),
-                          );
-                        },
-                      ),
+                          )
+                        : Listener(
+                            onPointerUp: (_) {
+                              if (_isReordering) {
+                                setState(() => _isReordering = false);
+                                HapticFeedback.heavyImpact();
+                              }
+                            },
+                            child: ReorderableGridView.builder(
+                              padding: const EdgeInsets.all(12),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 3,
+                                    mainAxisSpacing: 8,
+                                    crossAxisSpacing: 8,
+                                    childAspectRatio: 0.7,
+                                  ),
+                              itemCount: _imagePaths.length,
+                              onDragStart: (_) {
+                                setState(() => _isReordering = true);
+                                HapticFeedback.heavyImpact();
+                              },
+                              dragWidgetBuilderV2: DragWidgetBuilderV2(
+                                isScreenshotDragWidget: false,
+                                builder: (index, child, screenshot) {
+                                  return Material(
+                                    elevation: 8,
+                                    color: Colors.transparent,
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Transform.scale(
+                                      scale: 1.15,
+                                      child: child,
+                                    ),
+                                  );
+                                },
+                              ),
+                              onReorder: (oldIndex, newIndex) {
+                                setState(() {
+                                  final path = _imagePaths.removeAt(oldIndex);
+                                  _imagePaths.insert(newIndex, path);
+                                  _selectedIndices.clear();
+                                  _isSelectionMode = false;
+                                });
+                              },
+                              itemBuilder: (_, index) {
+                                final path = _imagePaths[index];
+                                return ScanPageThumbnail(
+                                  key: ValueKey(path),
+                                  imagePath: path,
+                                  pageIndex: index,
+                                  isSelected: _selectedIndices.contains(index),
+                                  isSelectionMode: _isSelectionMode,
+                                  onTap: () {
+                                    if (_isSelectionMode) _toggleSelection(index);
+                                  },
+                                  onDelete: () => _deleteSinglePage(index),
+                                );
+                              },
+                            ),
+                          ),
               ),
             ],
           ),
@@ -484,7 +540,7 @@ class _EditScanPageState extends State<EditScanPage> {
               width: double.infinity,
               child: BouncyTapButton(
                 variant: ButtonVariant.primary,
-                onPressed: _isUpdating || _imagePaths.isEmpty
+                onPressed: _isUpdating || _imagePaths.isEmpty || _isReordering
                     ? null
                     : _updateScan,
                 child: _isUpdating
@@ -496,7 +552,7 @@ class _EditScanPageState extends State<EditScanPage> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text('Update Scan'),
+                    : Text(_isReordering ? 'Reordering pages...' : 'Update Scan'),
               ),
             ),
           ),

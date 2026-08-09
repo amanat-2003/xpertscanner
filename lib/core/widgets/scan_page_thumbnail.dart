@@ -1,6 +1,7 @@
 import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:shimmer/shimmer.dart';
 import '../constants/app_constants.dart';
 import '../theme/app_colors.dart';
 
@@ -29,6 +30,8 @@ class ScanPageThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return GestureDetector(
       onTap: onTap,
       onLongPress: onLongPress,
@@ -59,7 +62,31 @@ class ScanPageThumbnail extends StatelessWidget {
                         fit: BoxFit.cover,
                         width: double.infinity,
                         height: double.infinity,
-                        cacheWidth: 200,
+                        cacheWidth: 300,
+                        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                          if (wasSynchronouslyLoaded || frame != null) {
+                            return child;
+                          }
+                          return Shimmer.fromColors(
+                            baseColor: isDark ? Colors.grey[800]! : Colors.grey[300]!,
+                            highlightColor: isDark ? Colors.grey[700]! : Colors.grey[100]!,
+                            child: Container(
+                              color: Colors.white,
+                            ),
+                          );
+                        },
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            color: isDark ? AppColors.darkSurfaceVar : AppColors.surfaceVariant,
+                            child: Center(
+                              child: Icon(
+                                LucideIcons.imageOff,
+                                color: isDark ? AppColors.darkTextHint : AppColors.textHint,
+                                size: 32,
+                              ),
+                            ),
+                          );
+                        },
                       ),
                       // Subtle dark overlay when selected
                       AnimatedOpacity(
