@@ -176,6 +176,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
             'Sign This Doc',
             onSignPdf,
             context,
+            isDisabled: true,
           ),
           _tile(LucideIcons.printer, 'Print', onPrintPdf, context),
           const Divider(),
