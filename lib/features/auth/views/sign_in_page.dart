@@ -61,28 +61,19 @@ class _SignInPageState extends State<SignInPage> {
               // ── Gradient logo ──
               Center(
                 child: Container(
-                  width: 72,
-                  height: 72,
+                  width: 96,
+                  height: 96,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [accentColor, const Color(0xFF7B2FFF)],
-                    ),
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
-                        color: accentColor.withValues(alpha: 0.4),
+                        color: accentColor.withValues(alpha: 0.2),
                         blurRadius: 20,
                         offset: const Offset(0, 8),
                       ),
                     ],
                   ),
-                  child: const Icon(
-                    LucideIcons.scanLine,
-                    size: 36,
-                    color: Colors.white,
-                  ),
+                  child: Image.asset('assets/icons/logo_transparent.png'),
                 ),
               ),
               const SizedBox(height: 28),
