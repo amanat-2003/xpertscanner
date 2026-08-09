@@ -1,6 +1,6 @@
 import 'package:lucide_icons/lucide_icons.dart';
 
-import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
+import '../../../core/widgets/premium_refresh_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -105,47 +105,13 @@ class _FolderViewPageState extends State<FolderViewPage> {
 
           return SafeArea(
             top: false,
-            child: CustomRefreshIndicator(
+            child: PremiumRefreshIndicator(
               onRefresh: () async {
                 await Future.wait([
                   finder.loadFolders(),
                   finder.loadScansForFolder(widget.folderId),
                   library.loadScans(),
                 ]);
-              },
-              builder: (ctx, scrollable, controller) {
-                return AnimatedBuilder(
-                  animation: controller,
-                  builder: (_, c) {
-                    final pull = controller.value.clamp(0.0, 1.0);
-                    return Stack(
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.only(top: pull * 60),
-                          child: c,
-                        ),
-                        Positioned(
-                          top: MediaQuery.of(ctx).padding.top + 60,
-                          left: 0,
-                          right: 0,
-                          child: Center(
-                            child: Opacity(
-                              opacity: pull,
-                              child: Transform.rotate(
-                                angle: controller.value * 6.28,
-                                child: Icon(
-                                  LucideIcons.refreshCw,
-                                  color: accentColor,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                  child: scrollable,
-                );
               },
               child: CustomScrollView(
                 slivers: [
