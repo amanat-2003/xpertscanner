@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:provider/provider.dart';
 import '../../models/scan_message.dart';
+import '../../providers/ai_tts_provider.dart';
 
 class AiChatBubble extends StatelessWidget {
   final ScanMessage message;
@@ -18,6 +20,8 @@ class AiChatBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ttsProvider = context.watch<AiTtsProvider>();
+    final isSpeaking = ttsProvider.currentlySpeakingMessageId == message.id;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
@@ -84,12 +88,14 @@ class AiChatBubble extends StatelessWidget {
                     },
                   ),
                   _ActionButton(
-                    icon: LucideIcons.volume2,
+                    icon: isSpeaking ? LucideIcons.square : LucideIcons.volume2,
                     onTap: () {
                       HapticFeedback.selectionClick();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Text-to-speech coming soon')),
-                      );
+                      if (isSpeaking) {
+                        ttsProvider.stop();
+                      } else {
+                        ttsProvider.speak(message.id, message.content);
+                      }
                     },
                   ),
                 ],

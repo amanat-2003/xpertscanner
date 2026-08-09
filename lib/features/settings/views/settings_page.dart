@@ -13,6 +13,7 @@ import '../../../core/widgets/user_avatar.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../backup/widgets/backup_tile.dart';
 import '../../premium/providers/premium_provider.dart';
+import '../../ai_assistant/providers/ai_tts_provider.dart';
 import '../widgets/developer_section.dart';
 import '../widgets/settings_tile.dart';
 import '../widgets/theme_mode_selector.dart';
@@ -69,6 +70,16 @@ class SettingsPage extends StatelessWidget {
                   onTap: () => context.push(RoutePaths.paywall),
                 );
               },
+            ),
+
+            const SettingsSectionHeader(title: 'AI Assistant'),
+            Consumer<AiTtsProvider>(
+              builder: (_, tts, _) => SettingsTile(
+                icon: LucideIcons.mic,
+                title: 'Preferred Voice',
+                subtitle: tts.selectedVoice?['name'] ?? 'System Default',
+                onTap: () => _showVoiceSelectionDialog(context, tts),
+              ),
             ),
 
             const SettingsSectionHeader(title: 'Cloud Backup'),
@@ -259,6 +270,73 @@ class SettingsPage extends StatelessWidget {
     } catch (e) {
       if (context.mounted) ErrorHandler.handle(context, e);
     }
+  }
+
+  void _showVoiceSelectionDialog(BuildContext context, AiTtsProvider tts) {
+    if (tts.availableVoices.isEmpty) {
+      SnackbarUtils.showInfo(context, 'No additional voices found on this device.');
+      return;
+    }
+
+    // Attempt to filter by device locale roughly (e.g. "en" if device is English)
+    // For simplicity, we just show all if we can't reliably detect, but flutter_tts voices
+    // usually have a "locale" property. 
+    // Just showing all for now, as flutter_tts locale strings vary wildly.
+    final voices = tts.availableVoices;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return Container(
+          padding: const EdgeInsets.symmetric(vertical: 24),
+          height: MediaQuery.of(context).size.height * 0.6,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24),
+                child: Text(
+                  'Select Voice',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: voices.length,
+                  itemBuilder: (context, index) {
+                    final voice = voices[index];
+                    final name = voice['name']?.toString() ?? 'Unknown';
+                    final locale = voice['locale']?.toString() ?? '';
+                    final isSelected = tts.selectedVoice?['name'] == name;
+
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                      title: Text(name),
+                      subtitle: Text(locale),
+                      trailing: isSelected
+                          ? const Icon(LucideIcons.check, color: AppColors.primary)
+                          : null,
+                      onTap: () async {
+                        final stringMap = {
+                          "name": name,
+                          "locale": locale,
+                        };
+                        await tts.setPreferredVoice(stringMap);
+                        if (ctx.mounted) {
+                          Navigator.of(ctx).pop();
+                        }
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 

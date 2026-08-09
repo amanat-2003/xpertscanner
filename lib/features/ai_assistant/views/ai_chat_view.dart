@@ -5,8 +5,10 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../library/models/scan_model.dart';
 import '../providers/ai_chat_provider.dart';
+import '../providers/ai_tts_provider.dart';
 import '../repository/ai_chat_repository.dart';
 import 'widgets/ai_chat_bubble.dart';
+import 'widgets/floating_tts_controller.dart';
 import 'widgets/ai_chat_empty_state.dart';
 import 'widgets/ai_chat_input.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -18,11 +20,15 @@ class AiChatView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => AiChatProvider(
-        repo: AiChatRepository(supabase: Supabase.instance.client),
-        scan: scan,
-      ),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => AiChatProvider(
+            repo: AiChatRepository(supabase: Supabase.instance.client),
+            scan: scan,
+          ),
+        ),
+      ],
       child: const _AiChatContent(),
     );
   }
@@ -129,13 +135,19 @@ class _AiChatContentState extends State<_AiChatContent> {
             
           Align(
             alignment: Alignment.bottomCenter,
-            child: AiChatInput(
-              isGenerating: provider.isGenerating,
-              onSend: (text) {
-                provider.sendMessage(text);
-                Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);
-              },
-              onStop: provider.stopGeneration,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const FloatingTtsController(),
+                AiChatInput(
+                  isGenerating: provider.isGenerating,
+                  onSend: (text) {
+                    provider.sendMessage(text);
+                    Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);
+                  },
+                  onStop: provider.stopGeneration,
+                ),
+              ],
             ),
           ),
         ],
