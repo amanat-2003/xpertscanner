@@ -25,6 +25,7 @@ import '../../library/providers/library_provider.dart';
 import '../../shell/providers/navigation_provider.dart';
 import '../models/folder_model.dart';
 import '../providers/finder_provider.dart';
+import '../../onboarding/views/widgets/onboarding_checklist.dart';
 import 'widgets/create_folder_dialog.dart';
 import 'widgets/folder_tile.dart';
 import '../../library/views/widgets/scan_card.dart';
@@ -258,6 +259,7 @@ class _FinderTabState extends State<FinderTab> {
             child: CustomScrollView(
               slivers: [
                 _buildAppBar(context, finder, accentColor),
+                const OnboardingChecklistSliver(),
                 if (isShimmer)
                   _buildShimmerSliver()
                 else if (isEmpty)

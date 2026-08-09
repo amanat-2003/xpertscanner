@@ -12,6 +12,7 @@ import 'features/library/providers/library_provider.dart';
 import 'features/library/providers/search_provider.dart';
 import 'features/library/repository/library_repository.dart';
 import 'features/onboarding/providers/onboarding_provider.dart';
+import 'features/onboarding/providers/tutorial_provider.dart';
 import 'features/onboarding/repository/onboarding_repository.dart';
 import 'features/new_or_edit_scan/providers/scanner_provider.dart';
 import 'features/new_or_edit_scan/repository/scanner_repository.dart';
@@ -49,6 +50,11 @@ class App extends StatelessWidget {
         // ── Onboarding ──
         ChangeNotifierProvider(
           create: (_) => OnboardingProvider(OnboardingRepository(supabase)),
+        ),
+
+        // ── Tutorial ──
+        ChangeNotifierProvider(
+          create: (_) => TutorialProvider()..loadState(),
         ),
 
         // ── Library (must be created before Scanner so we can hand the

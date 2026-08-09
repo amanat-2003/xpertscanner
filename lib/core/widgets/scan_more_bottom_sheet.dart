@@ -4,6 +4,8 @@ import '../theme/app_colors.dart';
 import 'package:provider/provider.dart';
 import '../../features/library/models/scan_model.dart';
 import '../../features/library/providers/ocr_provider.dart';
+import '../../features/onboarding/providers/tutorial_provider.dart';
+import '../../features/onboarding/views/widgets/tutorial_highlight.dart';
 import 'bouncy_tap.dart';
 import 'drag_handle.dart';
 import 'glass_container.dart';
@@ -127,21 +129,33 @@ class ScanMoreBottomSheet extends StatelessWidget {
                 buttonText = 'OCR Again';
               }
               
-              return _tile(
-                LucideIcons.fileText, 
-                buttonText, 
-                (isProcessingThis || effectiveLastOcrAt == null) ? null : onOcr, 
-                context,
-                color: (isProcessingThis || effectiveLastOcrAt == null) ? AppColors.textHint : AppColors.primary,
+              return TutorialHighlight(
+                targetTask: TutorialTask.ocr,
+                child: _tile(
+                  LucideIcons.fileText, 
+                  buttonText, 
+                  (isProcessingThis || effectiveLastOcrAt == null) ? null : () {
+                    context.read<TutorialProvider>().markTaskCompleted(TutorialTask.ocr);
+                    onOcr();
+                  }, 
+                  context,
+                  color: (isProcessingThis || effectiveLastOcrAt == null) ? AppColors.textHint : AppColors.primary,
+                ),
               );
             },
           ),
           
-          _tile(
-            LucideIcons.sparkles,
-            'Ask AI / Summary',
-            onAskAi,
-            context,
+          TutorialHighlight(
+            targetTask: TutorialTask.askAi,
+            child: _tile(
+              LucideIcons.sparkles,
+              'Ask AI / Summary',
+              () {
+                context.read<TutorialProvider>().markTaskCompleted(TutorialTask.askAi);
+                onAskAi();
+              },
+              context,
+            ),
           ),
           const Divider(),
           
@@ -165,11 +179,17 @@ class ScanMoreBottomSheet extends StatelessWidget {
           _tile(LucideIcons.fileEdit, 'Rename', onRename, context),
           _tile(LucideIcons.folderInput, 'Move', onMove, context),
           const Divider(),
-          _tile(
-            hasPassword ? LucideIcons.unlock : LucideIcons.lock,
-            hasPassword ? 'Remove/Update Password' : 'Set Password',
-            onSetPassword,
-            context,
+          TutorialHighlight(
+            targetTask: TutorialTask.setPassword,
+            child: _tile(
+              hasPassword ? LucideIcons.unlock : LucideIcons.lock,
+              hasPassword ? 'Remove/Update Password' : 'Set Password',
+              () {
+                context.read<TutorialProvider>().markTaskCompleted(TutorialTask.setPassword);
+                onSetPassword();
+              },
+              context,
+            ),
           ),
           _tile(
             LucideIcons.penTool,

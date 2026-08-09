@@ -10,6 +10,8 @@ import '../../../core/utils/permission_utils.dart';
 import '../../finder/views/finder_tab.dart';
 import '../../library/views/library_tab.dart';
 import '../providers/navigation_provider.dart';
+import '../../onboarding/providers/tutorial_provider.dart';
+import '../../onboarding/views/widgets/tutorial_highlight.dart';
 import 'widgets/glassmorphic_bottom_nav.dart';
 import 'widgets/scan_loading_overlay.dart' show kScanFlowHeroTag;
 
@@ -59,10 +61,17 @@ class MainShell extends StatelessWidget {
               opacity: nav.fabVisible ? 1.0 : 0.6,
               duration: const Duration(milliseconds: 300),
               child:
-                  FloatingActionButton(
-                    heroTag: kScanFlowHeroTag,
-                    onPressed: () => _onScanPressed(context),
-                    child: const Icon(LucideIcons.scanLine, size: 28),
+                  TutorialHighlight(
+                    targetTask: TutorialTask.scan,
+                    borderRadius: BorderRadius.circular(28),
+                    child: FloatingActionButton(
+                      heroTag: kScanFlowHeroTag,
+                      onPressed: () {
+                        context.read<TutorialProvider>().markTaskCompleted(TutorialTask.scan);
+                        _onScanPressed(context);
+                      },
+                      child: const Icon(LucideIcons.scanLine, size: 28),
+                    ),
                   ).animate().scale(
                     begin: const Offset(0, 0),
                     duration: 2000.ms,
