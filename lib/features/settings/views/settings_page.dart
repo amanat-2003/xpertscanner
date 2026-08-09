@@ -287,6 +287,7 @@ class SettingsPage extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       builder: (ctx) {
         return Container(
           padding: const EdgeInsets.symmetric(vertical: 24),

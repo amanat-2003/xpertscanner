@@ -53,6 +53,8 @@ class _AiChatContentState extends State<_AiChatContent> {
 
   @override
   void dispose() {
+    // Stop any ongoing speech when leaving the chat
+    Provider.of<AiTtsProvider>(context, listen: false).stop();
     _scrollController.dispose();
     super.dispose();
   }
