@@ -60,23 +60,22 @@ class MainShell extends StatelessWidget {
             child: AnimatedOpacity(
               opacity: nav.fabVisible ? 1.0 : 0.6,
               duration: const Duration(milliseconds: 300),
-              child:
-                  TutorialHighlight(
-                    targetTask: TutorialTask.scan,
-                    borderRadius: BorderRadius.circular(28),
-                    child: FloatingActionButton(
-                      heroTag: kScanFlowHeroTag,
-                      onPressed: () {
-                        context.read<TutorialProvider>().markTaskCompleted(TutorialTask.scan);
-                        _onScanPressed(context);
-                      },
-                      child: const Icon(LucideIcons.scanLine, size: 28),
-                    ),
+              child: TutorialHighlight(
+                  targetTask: TutorialTask.scan,
+                  tooltipMessage: 'Tap here to scan your first document!',
+                  child: FloatingActionButton(
+                    heroTag: kScanFlowHeroTag,
+                    onPressed: () {
+                      context.read<TutorialProvider>().markTaskCompleted(TutorialTask.scan);
+                      _onScanPressed(context);
+                    },
+                    child: const Icon(LucideIcons.scanLine, size: 28),
                   ).animate().scale(
                     begin: const Offset(0, 0),
                     duration: 2000.ms,
                     curve: Curves.elasticInOut,
                   ),
+              ),
             ),
           ),
           floatingActionButtonLocation:

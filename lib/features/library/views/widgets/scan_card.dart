@@ -14,6 +14,8 @@ import '../../../backup/providers/sync_state_provider.dart';
 import '../../../finder/providers/finder_provider.dart';
 import '../../models/scan_model.dart';
 import '../../providers/library_provider.dart';
+import '../../../../features/onboarding/providers/tutorial_provider.dart';
+import '../../../../features/onboarding/views/widgets/tutorial_highlight.dart';
 
 enum ScanCardDisplayMode { card, list, gallery }
 
@@ -309,19 +311,24 @@ class _ScanCardState extends State<ScanCard> {
                         onTap: () => _startSync(effectiveSyncState),
                       ),
                       const SizedBox(width: 8),
-                      BouncyTap(
-                        onTap: () => _handleAction(widget.onMore, effectiveSyncState),
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: (isDark ? AppColors.darkSurfaceVar : AppColors.surfaceVariant).withValues(alpha: 0.6),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Icon(
-                            LucideIcons.moreHorizontal,
-                            size: 18,
-                            color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                      TutorialHighlight(
+                        targetTasks: const [TutorialTask.askAi, TutorialTask.ocr, TutorialTask.setPassword],
+                        tooltipMessage: 'Tap here to open options',
+                        borderRadius: BorderRadius.circular(8),
+                        child: BouncyTap(
+                          onTap: () => _handleAction(widget.onMore, effectiveSyncState),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: (isDark ? AppColors.darkSurfaceVar : AppColors.surfaceVariant).withValues(alpha: 0.6),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Icon(
+                              LucideIcons.moreHorizontal,
+                              size: 18,
+                              color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+                            ),
                           ),
                         ),
                       ),
@@ -451,11 +458,16 @@ class _ScanCardState extends State<ScanCard> {
                     onTap: () => _startSync(effectiveSyncState),
                   ),
                   if (widget.onMore != null)
-                    BouncyTap(
-                      onTap: () => _handleAction(widget.onMore, effectiveSyncState),
-                      child: const Padding(
-                        padding: EdgeInsets.all(6),
-                        child: Icon(LucideIcons.moreVertical, size: 20),
+                    TutorialHighlight(
+                      targetTasks: const [TutorialTask.askAi, TutorialTask.ocr, TutorialTask.setPassword],
+                      tooltipMessage: 'Tap here for options',
+                      borderRadius: BorderRadius.circular(8),
+                      child: BouncyTap(
+                        onTap: () => _handleAction(widget.onMore, effectiveSyncState),
+                        child: const Padding(
+                          padding: EdgeInsets.all(6),
+                          child: Icon(LucideIcons.moreVertical, size: 20),
+                        ),
                       ),
                     ),
                 ],

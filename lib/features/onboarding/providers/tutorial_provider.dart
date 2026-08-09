@@ -1,3 +1,5 @@
+// ignore_for_file: unused_import, unused_field
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -46,18 +48,19 @@ class TutorialProvider extends ChangeNotifier {
   bool get isAllCompleted => completedCount == 4;
 
   Future<void> loadState() async {
-    final prefs = await SharedPreferences.getInstance();
-    _isDismissed = prefs.getBool(_kTutorialDismissed) ?? false;
-    _hasScanned = prefs.getBool(_kTaskScan) ?? false;
-    _hasAskedAi = prefs.getBool(_kTaskAskAi) ?? false;
-    _hasOcr = prefs.getBool(_kTaskOcr) ?? false;
-    _hasSetPassword = prefs.getBool(_kTaskSetPassword) ?? false;
+    // TEMPORARILY DISABLED FOR TESTING
+    // final prefs = await SharedPreferences.getInstance();
+    // _isDismissed = prefs.getBool(_kTutorialDismissed) ?? false;
+    // _hasScanned = prefs.getBool(_kTaskScan) ?? false;
+    // _hasAskedAi = prefs.getBool(_kTaskAskAi) ?? false;
+    // _hasOcr = prefs.getBool(_kTaskOcr) ?? false;
+    // _hasSetPassword = prefs.getBool(_kTaskSetPassword) ?? false;
     notifyListeners();
   }
 
   Future<void> dismissTutorial() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kTutorialDismissed, true);
+    // final prefs = await SharedPreferences.getInstance();
+    // await prefs.setBool(_kTutorialDismissed, true);
     _isDismissed = true;
     _activeTask = TutorialTask.none;
     notifyListeners();
@@ -74,22 +77,22 @@ class TutorialProvider extends ChangeNotifier {
   }
 
   Future<void> markTaskCompleted(TutorialTask task) async {
-    final prefs = await SharedPreferences.getInstance();
+    // final prefs = await SharedPreferences.getInstance();
     switch (task) {
       case TutorialTask.scan:
-        await prefs.setBool(_kTaskScan, true);
+        // await prefs.setBool(_kTaskScan, true);
         _hasScanned = true;
         break;
       case TutorialTask.askAi:
-        await prefs.setBool(_kTaskAskAi, true);
+        // await prefs.setBool(_kTaskAskAi, true);
         _hasAskedAi = true;
         break;
       case TutorialTask.ocr:
-        await prefs.setBool(_kTaskOcr, true);
+        // await prefs.setBool(_kTaskOcr, true);
         _hasOcr = true;
         break;
       case TutorialTask.setPassword:
-        await prefs.setBool(_kTaskSetPassword, true);
+        // await prefs.setBool(_kTaskSetPassword, true);
         _hasSetPassword = true;
         break;
       case TutorialTask.none:

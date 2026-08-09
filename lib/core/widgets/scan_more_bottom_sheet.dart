@@ -131,6 +131,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
               
               return TutorialHighlight(
                 targetTask: TutorialTask.ocr,
+                tooltipMessage: 'Tap here to extract text!',
                 child: _tile(
                   LucideIcons.fileText, 
                   buttonText, 
@@ -147,6 +148,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
           
           TutorialHighlight(
             targetTask: TutorialTask.askAi,
+            tooltipMessage: 'Tap here to chat with the AI!',
             child: _tile(
               LucideIcons.sparkles,
               'Ask AI / Summary',
@@ -181,6 +183,7 @@ class ScanMoreBottomSheet extends StatelessWidget {
           const Divider(),
           TutorialHighlight(
             targetTask: TutorialTask.setPassword,
+            tooltipMessage: 'Tap here to lock your document!',
             child: _tile(
               hasPassword ? LucideIcons.unlock : LucideIcons.lock,
               hasPassword ? 'Remove/Update Password' : 'Set Password',
