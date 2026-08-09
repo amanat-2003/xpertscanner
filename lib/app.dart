@@ -24,6 +24,7 @@ import 'features/backup/providers/backup_provider.dart';
 import 'features/backup/providers/sync_state_provider.dart';
 import 'features/backup/repositories/backup_repository.dart';
 import 'features/library/providers/ocr_provider.dart';
+import 'features/ai_assistant/providers/ai_tts_provider.dart';
 import 'router/app_router.dart';
 import 'core/utils/snackbar_utils.dart';
 
@@ -108,6 +109,11 @@ class App extends StatelessWidget {
             AppConfigRepository(supabase),
           )..initialize(),
           // lazy: false,
+        ),
+
+        // ── AI TTS ──
+        ChangeNotifierProvider(
+          create: (_) => AiTtsProvider(),
         ),
       ],
       child: const RouterApp(),
