@@ -78,7 +78,7 @@ class AiChatRepository {
     final session = _supabase.auth.currentSession;
     if (session == null) throw Exception('User not logged in');
 
-    final functionUrl = Uri.parse('${_supabase.rest.url.replaceAll('/rest/v1', '')}/functions/v1/ai-assistant');
+    final functionUrl = Uri.parse('${_supabase.rest.url.replaceAll('/rest/v1', '')}/functions/v1/ai-assistant-v2');
     
     final request = http.Request('POST', functionUrl)
       ..headers.addAll({
@@ -110,7 +110,7 @@ class AiChatRepository {
     final session = _supabase.auth.currentSession;
     if (session == null) throw Exception('User not logged in');
 
-    final functionUrl = Uri.parse('${_supabase.rest.url.replaceAll('/rest/v1', '')}/functions/v1/ai-assistant');
+    final functionUrl = Uri.parse('${_supabase.rest.url.replaceAll('/rest/v1', '')}/functions/v1/ai-assistant-v2');
     
     final request = http.Request('POST', functionUrl)
       ..headers.addAll({
