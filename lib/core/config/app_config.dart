@@ -1,27 +1,26 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 enum GDriveScope { appData, file }
 
 /// App-wide configuration constants.
 class AppConfig {
   AppConfig._();
 
-  static const String supabaseUrl = 'https://pdbfrizfnvsrbdupiqua.supabase.co';
+  static String get supabaseUrl => dotenv.env['SUPABASE_URL'] ?? '';
 
-  static const String supabaseAnonKey =
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBkYmZyaXpmbnZzcmJkdXBpcXVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzczNzUwMjQsImV4cCI6MjA5Mjk1MTAyNH0.bJmh9HYpXihv_euwiE1m7VtnGYLliGgV8agoU0APfks';
+  static String get supabaseAnonKey => dotenv.env['SUPABASE_ANON_KEY'] ?? '';
 
   /// Google Web Client ID — required for Google Sign-In on Android.
-  static const String googleWebClientId =
-      '893295212479-cauqso60m4gus6c6aqv4i4efv4e01iqs.apps.googleusercontent.com';
+  static String get googleWebClientId => dotenv.env['GOOGLE_WEB_CLIENT_ID'] ?? '';
 
   /// iOS Client ID for Google Sign-In.
-  static const String googleIosClientId =
-      '893295212479-t7j7q3bof2tvpbdk0d70td1o041feh85.apps.googleusercontent.com';
+  static String get googleIosClientId => dotenv.env['GOOGLE_IOS_CLIENT_ID'] ?? '';
 
   /// RevenueCat public SDK key for Android (starts with 'goog_').
-  static const String revenueCatAndroidKey = 'goog_oJGiPclPByqIZpboNLhtYLmRcWk';
+  static String get revenueCatAndroidKey => dotenv.env['REVENUECAT_ANDROID_KEY'] ?? '';
 
   /// RevenueCat Test Store key — used in debug builds only. Never ship this.
-  static const String revenueCatTestKey = 'test_FLCXImTffPWRYEilYWZqlBiSdMV';
+  static String get revenueCatTestKey => dotenv.env['REVENUECAT_TEST_KEY'] ?? '';
 
   /// Controls whether cloud backup uses the hidden AppData folder or visible My Drive.
   static const GDriveScope gdBackupScope = GDriveScope.file;

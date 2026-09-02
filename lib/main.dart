@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'app.dart';
 import 'core/config/app_config.dart';
 import 'core/logger/app_logger.dart';
@@ -9,6 +10,8 @@ import 'features/backup/services/background_sync_service.dart';
 /// Entry point — initialize Supabase, configure system UI, and run the app.
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  await dotenv.load(fileName: ".env");
  
   // Render content behind status bar and system navigation bar.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
