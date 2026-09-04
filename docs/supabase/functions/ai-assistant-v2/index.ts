@@ -18,6 +18,7 @@ serve(async (req) => {
 
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY')
     const litellmMasterKey = Deno.env.get('LITELLM_MASTER_KEY')
+    const freeLlmServerUrl = Deno.env.get('FREE_LLM_SERVER_URL')
 
     if (!geminiApiKey) {
       console.error('[AI Assistant V2] Error: Missing Gemini API Key');
@@ -33,10 +34,10 @@ serve(async (req) => {
       const suggestPrompt = `Analyze the following document text and suggest 3 short, helpful questions the user could ask about it. Return ONLY a raw JSON array of strings. Do not include markdown formatting.\n\nDocument text: ${ocrText?.substring(0, 3000000) || ''}`;
 
       // ATTEMPT 1: Free LLM Server (Primary)
-      if (litellmMasterKey) {
+      if (litellmMasterKey && freeLlmServerUrl) {
         try {
           console.log(`[AI Assistant V2] Attempting Free LLM Server for suggest...`);
-          const llmResponse = await fetch('https://free-llm-server.onrender.com/v1/chat/completions', {
+          const llmResponse = await fetch(`${freeLlmServerUrl}/v1/chat/completions`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -72,7 +73,7 @@ serve(async (req) => {
           console.error(`[AI Assistant V2] Free LLM Server threw error: ${err.message}`);
         }
       } else {
-        console.warn(`[AI Assistant V2] LITELLM_MASTER_KEY is missing, skipping Free LLM Server.`);
+        console.warn(`[AI Assistant V2] LITELLM_MASTER_KEY or FREE_LLM_SERVER_URL is missing, skipping Free LLM Server.`);
       }
 
       // ATTEMPT 2: Fallback to Gemini
@@ -132,10 +133,10 @@ serve(async (req) => {
       let primaryResponse: Response | null = null;
 
       // ATTEMPT 1: Free LLM Server (Primary)
-      if (litellmMasterKey) {
+      if (litellmMasterKey && freeLlmServerUrl) {
         try {
           console.log(`[AI Assistant V2] Attempting Free LLM Server for chat stream...`);
-          primaryResponse = await fetch('https://free-llm-server.onrender.com/v1/chat/completions', {
+          primaryResponse = await fetch(`${freeLlmServerUrl}/v1/chat/completions`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -166,7 +167,7 @@ serve(async (req) => {
            useFallback = true;
         }
       } else {
-        console.warn(`[AI Assistant V2] LITELLM_MASTER_KEY is missing, skipping Free LLM Server stream.`);
+        console.warn(`[AI Assistant V2] LITELLM_MASTER_KEY or FREE_LLM_SERVER_URL is missing, skipping Free LLM Server stream.`);
         useFallback = true;
       }
 

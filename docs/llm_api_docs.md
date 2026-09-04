@@ -10,7 +10,7 @@ This document provides frontend and backend engineers with the necessary details
 
 The API is currently live and deployed at:
 ```text
-https://free-llm-server.onrender.com
+<YOUR_FREE_LLM_SERVER_URL>
 ```
 *(If running locally, the base URL is `http://localhost:4000`)*
 
@@ -76,7 +76,7 @@ Since the proxy mimics OpenAI, you can simply change the `baseURL` and `apiKey` 
 from openai import OpenAI
 
 client = OpenAI(
-    base_url="https://free-llm-server.onrender.com/v1",
+    base_url="<YOUR_FREE_LLM_SERVER_URL>/v1",
     api_key="<YOUR_API_KEY>"
 )
 
@@ -96,7 +96,7 @@ print(response.choices[0].message.content)
 import OpenAI from 'openai';
 
 const openai = new OpenAI({
-  baseURL: 'https://free-llm-server.onrender.com/v1',
+  baseURL: '<YOUR_FREE_LLM_SERVER_URL>/v1',
   apiKey: '<YOUR_API_KEY>', 
 });
 
@@ -123,7 +123,7 @@ If you are calling the API directly from a frontend or environments without the 
 #### **JavaScript (Fetch - Non-Streaming)**
 ```javascript
 async function fetchChatCompletion() {
-  const response = await fetch('https://free-llm-server.onrender.com/v1/chat/completions', {
+  const response = await fetch('<YOUR_FREE_LLM_SERVER_URL>/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -146,7 +146,7 @@ async function fetchChatCompletion() {
 For real-time ChatGPT-like typing effects:
 ```javascript
 async function streamChatCompletion() {
-  const response = await fetch('https://free-llm-server.onrender.com/v1/chat/completions', {
+  const response = await fetch('<YOUR_FREE_LLM_SERVER_URL>/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
