@@ -1,6 +1,6 @@
 import 'package:lucide_icons/lucide_icons.dart';
 
-import '../../../core/widgets/premium_refresh_indicator.dart';
+import '../../../core/widgets/xpert_refresh_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -105,7 +105,7 @@ class _FolderViewPageState extends State<FolderViewPage> {
 
           return SafeArea(
             top: false,
-            child: PremiumRefreshIndicator(
+            child: XpertRefreshIndicator(
               onRefresh: () async {
                 await Future.wait([
                   finder.loadFolders(),

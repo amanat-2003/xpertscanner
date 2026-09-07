@@ -12,7 +12,6 @@ import '../../../core/utils/snackbar_utils.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../backup/widgets/backup_tile.dart';
-import '../../premium/providers/premium_provider.dart';
 import '../../ai_assistant/providers/ai_tts_provider.dart';
 import '../widgets/developer_section.dart';
 import '../widgets/settings_tile.dart';
@@ -50,27 +49,6 @@ class SettingsPage extends StatelessWidget {
                 subtitle: auth.user?.email,
                 onTap: () => context.push(RoutePaths.account),
               ),
-            ),
-            Consumer<PremiumProvider>(
-              builder: (_, premium, _) {
-                if (premium.isPro) {
-                  return SettingsTile(
-                    icon: LucideIcons.gem,
-                    title: 'Subscription',
-                    subtitle: 'Pro — Active',
-                    iconColor: AppColors.premiumBadge,
-                    trailing: const _ProActiveBadge(),
-                    onTap: () => _showManageSubscriptionDialog(context),
-                  );
-                }
-                if (!premium.paywallEnabled) return const SizedBox.shrink();
-                return SettingsTile(
-                  icon: LucideIcons.gem,
-                  title: 'Subscription',
-                  subtitle: 'Upgrade to Pro',
-                  onTap: () => context.push(RoutePaths.paywall),
-                );
-              },
             ),
             const BackupTile(),
 
@@ -187,32 +165,6 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  void _showManageSubscriptionDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Manage Subscription'),
-        content: const Text(
-          'To cancel or change your plan, go to your Google Play subscriptions.',
-        ),
-        actions: [ 
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.of(context).pop();
-              const url =
-                  'https://play.google.com/store/account/subscriptions';
-              await ShareAppUtils.openExternalUrl(url);
-            },
-            child: const Text('Open Google Play'),
-          ),
-        ],
-      ),
-    );
-  }
 
   void _showHelpDialog(BuildContext context) {
     showDialog(
@@ -448,30 +400,6 @@ class SettingsPage extends StatelessWidget {
   }
 }
 
-/// Small "PRO" chip shown as trailing on the active subscription tile.
-class _ProActiveBadge extends StatelessWidget {
-  const _ProActiveBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppColors.success.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: const Text(
-        'PRO',
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w700,
-          color: AppColors.success,
-          letterSpacing: 0.5,
-        ),
-      ),
-    );
-  }
-}
 
 class _ThemeAppearanceTile extends StatelessWidget {
   final ThemeMode themeMode;

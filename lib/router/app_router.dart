@@ -14,7 +14,7 @@ import '../features/onboarding/views/onboarding_page.dart';
 import '../features/new_or_edit_scan/views/edit_scan_page.dart';
 import '../features/shell/views/widgets/scan_loading_overlay.dart';
 import '../features/settings/views/account_page.dart';
-import '../features/premium/views/paywall_page.dart';
+
 import '../features/settings/views/settings_page.dart';
 import '../features/shell/views/main_shell.dart';
 import '../features/signature/screens/signature_specification_page.dart';
@@ -157,11 +157,7 @@ class AppRouter {
           },
         ),
 
-        // ── Premium paywall ──
-        GoRoute(
-          path: RoutePaths.paywall,
-          builder: (_, _) => const PaywallPage(),
-        ),
+
 
         // ── Settings ──
         GoRoute(

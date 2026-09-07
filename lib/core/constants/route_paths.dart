@@ -27,8 +27,7 @@ class RoutePaths {
   static const String settings = '/settings';
   static const String account = '/account';
 
-  // ── Premium ──
-  static const String paywall = '/paywall';
+
 
   // ── Signature ──
   static const String signatureSpec = '/signature-spec';

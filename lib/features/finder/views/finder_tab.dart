@@ -1,7 +1,7 @@
 import 'package:lucide_icons/lucide_icons.dart';
 
 import 'package:custom_refresh_indicator/custom_refresh_indicator.dart';
-import '../../../core/widgets/premium_refresh_indicator.dart';
+import '../../../core/widgets/xpert_refresh_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -247,7 +247,7 @@ class _FinderTabState extends State<FinderTab> {
             context.read<NavigationProvider>().onScroll(n);
             return false;
           },
-          child: PremiumRefreshIndicator(
+          child: XpertRefreshIndicator(
             indicatorKey: _refreshKey,
             onRefresh: () async {
               await Future.wait([

@@ -1,5 +1,5 @@
 import 'package:lucide_icons/lucide_icons.dart';
-import '../../../core/widgets/premium_refresh_indicator.dart';
+import '../../../core/widgets/xpert_refresh_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
@@ -134,7 +134,7 @@ class _LibraryTabState extends State<LibraryTab> {
             }
             return false;
           },
-          child: PremiumRefreshIndicator(
+          child: XpertRefreshIndicator(
             onRefresh: library.loadScans,
             child: CustomScrollView(
               slivers: [

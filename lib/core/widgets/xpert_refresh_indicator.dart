@@ -4,13 +4,13 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../theme/app_colors.dart';
 
-class PremiumRefreshIndicator extends StatelessWidget {
+class XpertRefreshIndicator extends StatelessWidget {
   final Widget child;
   final Future<void> Function() onRefresh;
   final IndicatorController? controller;
   final Key? indicatorKey;
 
-  const PremiumRefreshIndicator({
+  const XpertRefreshIndicator({
     super.key,
     required this.child,
     required this.onRefresh,

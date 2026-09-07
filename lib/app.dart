@@ -16,9 +16,8 @@ import 'features/onboarding/providers/tutorial_provider.dart';
 import 'features/onboarding/repository/onboarding_repository.dart';
 import 'features/new_or_edit_scan/providers/scanner_provider.dart';
 import 'features/new_or_edit_scan/repository/scanner_repository.dart';
-import 'core/repository/app_config_repository.dart';
-import 'features/premium/providers/premium_provider.dart';
-import 'features/premium/repository/premium_repository.dart';
+
+
 import 'features/shell/providers/navigation_provider.dart';
 import 'features/signature/providers/signature_provider.dart';
 import 'features/backup/providers/backup_provider.dart';
@@ -108,14 +107,7 @@ class App extends StatelessWidget {
           },
         ),
 
-        // ── Premium / subscriptions ──
-        ChangeNotifierProvider(
-          create: (_) => PremiumProvider(
-            PremiumRepository(),
-            AppConfigRepository(supabase),
-          )..initialize(),
-          // lazy: false,
-        ),
+
 
         // ── AI TTS ──
         ChangeNotifierProvider(
