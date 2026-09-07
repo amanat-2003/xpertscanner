@@ -8,6 +8,9 @@ class SubscriptionPlan {
   final Package package;
   final String title;
 
+  /// Store product description
+  final String description;
+
   /// Formatted price with billing period, e.g. "₹3,999/year".
   final String priceString;
 
@@ -27,6 +30,7 @@ class SubscriptionPlan {
   const SubscriptionPlan({
     required this.package,
     required this.title,
+    required this.description,
     required this.priceString,
     required this.perDayPrice,
     this.savingsBadge,
@@ -46,7 +50,8 @@ class SubscriptionPlan {
 
     return SubscriptionPlan(
       package: pkg,
-      title: _title(type),
+      title: _title(type, product),
+      description: product.description,
       priceString: '${product.priceString}${_priceSuffix(type)}',
       perDayPrice: _perDayPrice(product.price, type),
       savingsBadge: _savingsBadge(product.price, type, weeklyBaseline),
@@ -57,24 +62,30 @@ class SubscriptionPlan {
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
-  static String _title(PackageType type) => switch (type) {
+  static String _title(PackageType type, StoreProduct product) => switch (type) {
         PackageType.weekly => 'Weekly',
         PackageType.monthly => 'Monthly',
+        PackageType.sixMonth => '6 Months',
         PackageType.annual => 'Yearly',
-        _ => 'Plan',
+        PackageType.lifetime => 'Lifetime',
+        _ => product.title.isNotEmpty ? product.title : 'Plan',
       };
 
   static String _priceSuffix(PackageType type) => switch (type) {
         PackageType.weekly => '/week',
         PackageType.monthly => '/month',
+        PackageType.sixMonth => '/6mo',
         PackageType.annual => '/year',
+        PackageType.lifetime => '',
         _ => '',
       };
 
   static String _perDayPrice(double price, PackageType type) {
+    if (type == PackageType.lifetime) return 'One-time payment';
     final days = switch (type) {
       PackageType.weekly => 7.0,
       PackageType.monthly => 30.0,
+      PackageType.sixMonth => 180.0,
       PackageType.annual => 365.0,
       _ => 30.0,
     };

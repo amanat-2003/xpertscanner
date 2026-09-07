@@ -64,6 +64,20 @@ class PlanCard extends StatelessWidget {
                                 : AppColors.textPrimary,
                           ),
                         ),
+                        if (plan.description.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            plan.description,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isDark
+                                  ? AppColors.darkTextSecondary
+                                  : AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 2),
                         Text(
                           plan.priceString,

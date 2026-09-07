@@ -155,10 +155,7 @@ class PremiumProvider extends ChangeNotifier {
     _plans = _buildPlans(packages);
     _selectedPlan = _plans.isEmpty
         ? null
-        : _plans.firstWhere(
-            (p) => p.isRecommended,
-            orElse: () => _plans.first,
-          );
+        : _plans.firstWhere((p) => p.isRecommended, orElse: () => _plans.first);
   }
 
   Future<void> _refreshCustomerInfo() async {
@@ -168,15 +165,28 @@ class PremiumProvider extends ChangeNotifier {
 
   List<SubscriptionPlan> _buildPlans(List<Package> packages) {
     // Use weekly price as savings baseline for monthly/yearly.
-    final weekly =
-        packages.where((p) => p.packageType == PackageType.weekly).firstOrNull;
+    final weekly = packages
+        .where((p) => p.packageType == PackageType.weekly)
+        .firstOrNull;
 
-    // Canonical display order: weekly → monthly → yearly.
-    const order = [PackageType.weekly, PackageType.monthly, PackageType.annual];
+    // Canonical display order.
+    const order = [
+      PackageType.weekly,
+      PackageType.monthly,
+      PackageType.sixMonth,
+      PackageType.annual,
+      PackageType.lifetime,
+    ];
     final sorted = [...packages]
       ..sort(
-        (a, b) =>
-            order.indexOf(a.packageType).compareTo(order.indexOf(b.packageType)),
+        (a, b) {
+          final indexA = order.indexOf(a.packageType);
+          final indexB = order.indexOf(b.packageType);
+          // Put unknown/custom packages at the end.
+          final weightA = indexA == -1 ? 999 : indexA;
+          final weightB = indexB == -1 ? 999 : indexB;
+          return weightA.compareTo(weightB);
+        },
       );
 
     return sorted
