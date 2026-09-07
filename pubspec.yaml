@@ -45,6 +45,7 @@ dependencies:
 
   # In-app purchases / subscriptions
   purchases_flutter: ^10.2.3
+  purchases_ui_flutter: ^10.2.3
 
   # Image caching (avatar URLs)
   cached_network_image: ^3.4.1

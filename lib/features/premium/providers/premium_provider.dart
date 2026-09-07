@@ -6,13 +6,13 @@ import '../../../core/config/app_config.dart';
 import '../../../core/constants/route_paths.dart';
 import '../../../core/repository/app_config_repository.dart';
 import '../models/purchase_error.dart';
-import '../models/subscription_plan.dart';
 import '../repository/premium_repository.dart';
 
 /// Manages subscription state and exposes purchase / restore actions to the UI.
 ///
+///
 /// Initialised once at app startup via [initialize]. UI widgets read [isPro],
-/// [plans], [isLoading], and [lastError]. Actions: [purchase], [restore].
+/// [isLoading], and [lastError].
 ///
 /// To gate a feature behind Pro, call [requirePro] — it either runs [action]
 /// immediately (Pro user) or pushes the paywall (free user).
@@ -27,8 +27,6 @@ class PremiumProvider extends ChangeNotifier {
   bool _isPro = false;
   bool _paywallEnabled = false;
   bool _isLoading = false;
-  List<SubscriptionPlan> _plans = [];
-  SubscriptionPlan? _selectedPlan;
   PurchaseError? _lastError;
 
   /// ID of the currently active subscription product, if any.
@@ -39,8 +37,6 @@ class PremiumProvider extends ChangeNotifier {
   bool get isPro => _isPro;
   bool get paywallEnabled => _paywallEnabled;
   bool get isLoading => _isLoading;
-  List<SubscriptionPlan> get plans => _plans;
-  SubscriptionPlan? get selectedPlan => _selectedPlan;
   PurchaseError? get lastError => _lastError;
   String? get activeProductId => _activeProductId;
 
@@ -65,68 +61,16 @@ class PremiumProvider extends ChangeNotifier {
           ? AppConfig.revenueCatTestKey
           : AppConfig.revenueCatAndroidKey;
       await _repo.initialize(key);
-      await _loadOfferings();
       await _refreshCustomerInfo();
+      Purchases.addCustomerInfoUpdateListener((info) {
+        _applyCustomerInfo(info);
+      });
     } catch (_) {
-      // Startup failure: leave isPro = false and plans = [].
+      // Startup failure: leave isPro = false.
     }
   }
 
   // ── User actions ───────────────────────────────────────────────────────────
-
-  /// Pre-select a plan card on the paywall.
-  void selectPlan(SubscriptionPlan plan) {
-    _selectedPlan = plan;
-    notifyListeners();
-  }
-
-  /// Purchase the currently [selectedPlan] via Google Play.
-  ///
-  /// Cancellation ([PurchaseErrorType.cancelled]) is silent.
-  /// All other errors are surfaced via [lastError].
-  Future<void> purchase() async {
-    if (_selectedPlan == null || _isLoading) return;
-    _setLoading(true);
-
-    try {
-      final info = await _repo.purchase(_selectedPlan!.package);
-      _applyCustomerInfo(info);
-      _clearError();
-    } on PurchaseError catch (e) {
-      // User cancelled — reset loading state quietly.
-      if (e.type != PurchaseErrorType.cancelled) _setError(e);
-    } finally {
-      _setLoading(false);
-    }
-  }
-
-  /// Restore previous purchases (reinstall / device swap).
-  Future<void> restore() async {
-    if (_isLoading) return;
-    _setLoading(true);
-
-    final wasProBefore = _isPro;
-    try {
-      final info = await _repo.restorePurchases();
-      _applyCustomerInfo(info);
-
-      // If the user was already free and restore found nothing, inform them.
-      if (!_isPro && !wasProBefore) {
-        _setError(
-          const PurchaseError(
-            type: PurchaseErrorType.noPreviousPurchases,
-            userMessage: 'No previous purchases found.',
-          ),
-        );
-      } else {
-        _clearError();
-      }
-    } on PurchaseError catch (e) {
-      _setError(e);
-    } finally {
-      _setLoading(false);
-    }
-  }
 
   /// Clears [lastError] after the UI has displayed it.
   void clearError() => _clearError();
@@ -150,48 +94,9 @@ class PremiumProvider extends ChangeNotifier {
 
   // ── Private helpers ────────────────────────────────────────────────────────
 
-  Future<void> _loadOfferings() async {
-    final packages = await _repo.fetchPackages();
-    _plans = _buildPlans(packages);
-    _selectedPlan = _plans.isEmpty
-        ? null
-        : _plans.firstWhere((p) => p.isRecommended, orElse: () => _plans.first);
-  }
-
   Future<void> _refreshCustomerInfo() async {
     final info = await _repo.getCustomerInfo();
     _applyCustomerInfo(info);
-  }
-
-  List<SubscriptionPlan> _buildPlans(List<Package> packages) {
-    // Use weekly price as savings baseline for monthly/yearly.
-    final weekly = packages
-        .where((p) => p.packageType == PackageType.weekly)
-        .firstOrNull;
-
-    // Canonical display order.
-    const order = [
-      PackageType.weekly,
-      PackageType.monthly,
-      PackageType.sixMonth,
-      PackageType.annual,
-      PackageType.lifetime,
-    ];
-    final sorted = [...packages]
-      ..sort(
-        (a, b) {
-          final indexA = order.indexOf(a.packageType);
-          final indexB = order.indexOf(b.packageType);
-          // Put unknown/custom packages at the end.
-          final weightA = indexA == -1 ? 999 : indexA;
-          final weightB = indexB == -1 ? 999 : indexB;
-          return weightA.compareTo(weightB);
-        },
-      );
-
-    return sorted
-        .map((p) => SubscriptionPlan.fromPackage(p, weeklyBaseline: weekly))
-        .toList();
   }
 
   void _applyCustomerInfo(CustomerInfo info) {
