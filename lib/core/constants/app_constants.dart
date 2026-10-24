@@ -46,6 +46,11 @@ class AppConstants {
   // ── Pagination ──
   static const int scansPaginationLimit = 15;
 
+  // ── AI Assistant ──
+  /// Free chat requests per user per UTC day. Keep in sync with
+  /// AI_DAILY_LIMIT in docs/supabase/functions/ai-assistant-v2/index.ts.
+  static const int aiDailyRequestLimit = 10;
+
   // ── Auto Download ──
   static const int autoDownloadLimit = 7;
 

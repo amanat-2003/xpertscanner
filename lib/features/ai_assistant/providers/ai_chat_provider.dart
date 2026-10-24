@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../models/scan_chat.dart';
 import '../models/scan_message.dart';
 import '../repository/ai_chat_repository.dart';
+import 'ai_quota_provider.dart';
 import '../../library/models/scan_model.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/logger/app_logger.dart';
@@ -12,8 +13,9 @@ import '../../../core/utils/retry_utils.dart';
 
 class AiChatProvider extends ChangeNotifier {
   final AiChatRepository _repo;
+  final AiQuotaProvider _quota;
   final ScanModel _scan;
-  
+
   ScanChat? _currentChat;
   List<ScanMessage> _messages = [];
   List<String> _suggestedQuestions = [];
@@ -28,8 +30,10 @@ class AiChatProvider extends ChangeNotifier {
 
   AiChatProvider({
     required AiChatRepository repo,
+    required AiQuotaProvider quota,
     required ScanModel scan,
   })  : _repo = repo,
+        _quota = quota,
         _scan = scan,
         _suggestedQuestions = List.from(scan.suggestedQuestions) {
     _init();
@@ -97,6 +101,8 @@ class AiChatProvider extends ChangeNotifier {
 
   Future<void> sendMessage(String text) async {
     if (text.trim().isEmpty || _isGenerating || _currentChat == null) return;
+    // The server enforces the limit; this just avoids a doomed round trip.
+    if (_quota.isExhausted) return;
 
     final userContent = text.trim();
     
@@ -144,6 +150,7 @@ class AiChatProvider extends ChangeNotifier {
     }
 
     try {
+      _quota.markRequestSent();
       final stream = _repo.streamAiResponse(
         scanId: _scan.id,
         history: history,
@@ -180,8 +187,7 @@ class AiChatProvider extends ChangeNotifier {
           }
         },
         onError: (e) {
-          _error = 'Stream error: $e';
-          SnackbarUtils.showError(null, _error!);
+          _handleRequestError(e, 'Stream error');
           _finalizeGeneration(tempAssistantId, currentResponseText);
         },
         onDone: () {
@@ -189,10 +195,19 @@ class AiChatProvider extends ChangeNotifier {
         },
       );
     } catch (e) {
-      _error = 'Failed to generate response: $e';
-      SnackbarUtils.showError(null, _error!);
+      _handleRequestError(e, 'Failed to generate response');
       _finalizeGeneration(tempAssistantId, currentResponseText);
     }
+  }
+
+  /// A 429 is shown by the input lock, not an error snackbar. Any failure
+  /// re-reads the quota, which also reflects the server's refund.
+  void _handleRequestError(Object e, String message) {
+    if (e is! QuotaExceededException) {
+      _error = '$message: $e';
+      SnackbarUtils.showError(null, _error!);
+    }
+    _quota.refresh();
   }
 
   /// Called when the stream completes, errors, or is manually stopped.

@@ -1,8 +1,16 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/constants/app_constants.dart';
+import '../models/ai_quota.dart';
 import '../models/scan_chat.dart';
 import '../models/scan_message.dart';
+
+/// Thrown when the edge function answers 429 (daily free limit reached).
+class QuotaExceededException implements Exception {
+  @override
+  String toString() => 'Daily AI limit reached';
+}
 
 class AiChatRepository {
   final SupabaseClient _supabase;
@@ -94,6 +102,7 @@ class AiChatRepository {
 
     final response = await _httpClient.send(request);
 
+    if (response.statusCode == 429) throw QuotaExceededException();
     if (response.statusCode != 200) {
       final errorBody = await response.stream.bytesToString();
       throw Exception('Failed to get AI response: $errorBody');
@@ -139,6 +148,20 @@ class AiChatRepository {
         .eq('id', scanId);
 
     return suggestions;
+  }
+
+  /// Reads the current user's daily AI usage from their `users` row.
+  Future<AiQuota> fetchQuota() async {
+    final userId = _supabase.auth.currentSession?.user.id;
+    if (userId == null) throw Exception('User not logged in');
+
+    final row = await _supabase
+        .from(AppConstants.usersTable)
+        .select('free_ai_requests_used_today, free_ai_last_reset_date')
+        .eq('user_id', userId)
+        .single();
+
+    return AiQuota.fromJson(row);
   }
 
   /// Fetches the full OCR text for a scan from the scan_pages table.

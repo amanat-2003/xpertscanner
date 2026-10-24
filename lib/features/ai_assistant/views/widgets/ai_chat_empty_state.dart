@@ -6,6 +6,7 @@ class AiChatEmptyState extends StatelessWidget {
   final int pageCount;
   final List<String> suggestedQuestions;
   final bool isFetchingSuggestions;
+  final bool isLocked;
   final Function(String) onQuestionTap;
 
   const AiChatEmptyState({
@@ -13,6 +14,7 @@ class AiChatEmptyState extends StatelessWidget {
     required this.pageCount,
     required this.suggestedQuestions,
     required this.isFetchingSuggestions,
+    required this.isLocked,
     required this.onQuestionTap,
   });
 
@@ -125,11 +127,16 @@ class AiChatEmptyState extends StatelessWidget {
     
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0),
-      child: InkWell(
-        onTap: () {
-          HapticFeedback.lightImpact();
-          onQuestionTap(question);
-        },
+      child: Opacity(
+        // Tapping a suggestion sends a chat message, which is locked.
+        opacity: isLocked ? 0.4 : 1,
+        child: InkWell(
+        onTap: isLocked
+            ? null
+            : () {
+                HapticFeedback.lightImpact();
+                onQuestionTap(question);
+              },
         borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -155,6 +162,7 @@ class AiChatEmptyState extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

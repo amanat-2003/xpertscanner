@@ -130,8 +130,10 @@ class OcrQueueService {
     // Update local state so UI instantly switches to 'OCR Again'
     _ocrProvider?.setCompleted(scan.id, now);
 
-    // Fetch AI suggested questions in the background using the concatenated text
-    if (pagesToInsert.isNotEmpty) {
+    // Fetch AI suggested questions in the background using the concatenated text.
+    // Skipped when the scan already has them, so re-running OCR doesn't pay for
+    // the same AI call again.
+    if (pagesToInsert.isNotEmpty && scan.suggestedQuestions.isEmpty) {
       final fullText = pagesToInsert.map((p) => p['ocr_text']).join('\n\n');
       if (fullText.trim().isNotEmpty) {
         final aiRepo = AiChatRepository(supabase: Supabase.instance.client);

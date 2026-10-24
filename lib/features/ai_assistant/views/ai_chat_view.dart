@@ -5,12 +5,15 @@ import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../library/models/scan_model.dart';
 import '../providers/ai_chat_provider.dart';
+import '../providers/ai_quota_provider.dart';
 import '../providers/ai_tts_provider.dart';
 import '../repository/ai_chat_repository.dart';
 import 'widgets/ai_chat_bubble.dart';
 import 'widgets/floating_tts_controller.dart';
 import 'widgets/ai_chat_empty_state.dart';
 import 'widgets/ai_chat_input.dart';
+import 'widgets/ai_quota_chip.dart';
+import 'widgets/ai_quota_locked_banner.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AiChatView extends StatelessWidget {
@@ -20,11 +23,14 @@ class AiChatView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final repo = AiChatRepository(supabase: Supabase.instance.client);
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => AiQuotaProvider(repo)),
         ChangeNotifierProvider(
-          create: (_) => AiChatProvider(
-            repo: AiChatRepository(supabase: Supabase.instance.client),
+          create: (ctx) => AiChatProvider(
+            repo: repo,
+            quota: ctx.read<AiQuotaProvider>(),
             scan: scan,
           ),
         ),
@@ -112,11 +118,18 @@ class _AiChatContentState extends State<_AiChatContent> {
               ),
               centerTitle: true,
               actions: [
+                // Rebuilds only the chip when the count changes.
+                Consumer<AiQuotaProvider>(
+                  builder: (_, quota, _) => quota.isLoaded
+                      ? AiQuotaChip(remaining: quota.remaining)
+                      : const SizedBox.shrink(),
+                ),
                 if (provider.hasMessages)
                   IconButton(
                     icon: const Icon(LucideIcons.trash2),
                     onPressed: () => _showClearDialog(context, provider),
                   ),
+                const SizedBox(width: 8),
               ],
             ),
           ),
@@ -143,13 +156,19 @@ class _AiChatContentState extends State<_AiChatContent> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const FloatingTtsController(),
-                AiChatInput(
-                  isGenerating: provider.isGenerating,
-                  onSend: (text) {
-                    provider.sendMessage(text);
-                    Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);
-                  },
-                  onStop: provider.stopGeneration,
+                Consumer<AiQuotaProvider>(
+                  // Keep the input (and its stop button) while the last
+                  // allowed reply is still streaming.
+                  builder: (_, quota, _) => quota.isExhausted && !provider.isGenerating
+                      ? AiQuotaLockedBanner(resetsAtLocal: quota.nextResetLocal)
+                      : AiChatInput(
+                          isGenerating: provider.isGenerating,
+                          onSend: (text) {
+                            provider.sendMessage(text);
+                            Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);
+                          },
+                          onStop: provider.stopGeneration,
+                        ),
                 ),
               ],
             ),
@@ -184,6 +203,7 @@ class _AiChatContentState extends State<_AiChatContent> {
         pageCount: provider.scan.noOfPages,
         suggestedQuestions: provider.suggestedQuestions,
         isFetchingSuggestions: provider.isFetchingSuggestions,
+        isLocked: context.watch<AiQuotaProvider>().isExhausted,
         onQuestionTap: (question) {
           provider.sendMessage(question);
           Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);
