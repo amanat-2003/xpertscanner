@@ -10,7 +10,7 @@ class DeveloperSection extends StatelessWidget {
 
   static const String _name = 'Amanat Singh';
   static const String _title = 'Full-Stack & AI Engineer';
-  static const String _linkedIn = 'https://www.linkedin.com/in/amanat-coder/';
+  static const String _linkedIn = 'https://www.linkedin.com/in/amanat-singh-nain/';
   static const String _github = 'https://github.com/amanat-2003';
   static const String _instagram = 'https://www.instagram.com/amanatsinghnain/';
 
