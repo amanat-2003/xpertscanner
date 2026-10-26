@@ -238,13 +238,20 @@ platform :ios, '14.0'
 
 ## 4. Environment Configuration
 
-Configuration values (Supabase URLs, Client IDs) are now placed directly in `lib/core/config/app_config.dart`. 
+Configuration values are read from a git-ignored `.env` file at the project root (bundled as an asset).
 
-### Required variables to be set in `app_config.dart`:
-- `supabaseUrl`: Your Supabase project URL
-- `supabaseAnonKey`: Your Supabase anon/public key
-- `googleWebClientId`: Google OAuth Web Client ID
-- `googleIosClientId`: Google OAuth iOS Client ID
+```bash
+cp .env.example .env
+```
+
+### Required variables in `.env`:
+- `SUPABASE_URL`: Your Supabase project URL
+- `SUPABASE_ANON_KEY`: Your Supabase anon/public key
+- `GOOGLE_WEB_CLIENT_ID`: Google OAuth Web Client ID
+- `GOOGLE_IOS_CLIENT_ID`: Google OAuth iOS Client ID
+- `REVENUECAT_ANDROID_KEY` / `REVENUECAT_TEST_KEY`: RevenueCat public keys (placeholders are fine until payments are integrated)
+
+The build fails if `.env` is missing. Only put public client identifiers in it, since it ships inside the app.
 
 ### Run command:
 ```bash
