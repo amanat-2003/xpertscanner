@@ -129,7 +129,10 @@ class AuthProvider extends ChangeNotifier {
       SnackbarUtils.showError(null, _errorMessage!);
       return false;
     } catch (e) {
-      _errorMessage = 'An unexpected error occurred. Please try again.';
+      // Surface the raw error (not just a generic message) so that unexpected
+      // auth failures - e.g. release-only Google Sign-In misconfiguration -
+      // are visible in a screenshot without needing a debugger attached.
+      _errorMessage = 'Unexpected error: ${e.runtimeType}: $e';
       logger.logRed("{_guardedAction} - ${e.toString()}");
       SnackbarUtils.showError(null, _errorMessage!);
       return false;
