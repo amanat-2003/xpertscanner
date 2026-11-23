@@ -1,7 +1,7 @@
 name: xpertscanner
 description: "XpertScanner — modern document scanner for iOS and Android."
 publish_to: 'none'
-version: 1.0.2+6
+version: 1.0.2+7
 
 environment:
   sdk: ^3.11.4
