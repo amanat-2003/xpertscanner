@@ -53,7 +53,13 @@ class BackupProvider extends ChangeNotifier {
     } catch (e) {
       _errorMessage = e.toString();
       _setStatus(BackupStatus.error);
-      SnackbarUtils.showError(null, 'Connection failed: $_errorMessage');
+      // Declined Drive access gets its own message instead of a generic failure.
+      SnackbarUtils.showError(
+        null,
+        e is DriveScopeDeniedException
+            ? _errorMessage!
+            : 'Connection failed: $_errorMessage',
+      );
       throw _errorMessage!;
     }
   }

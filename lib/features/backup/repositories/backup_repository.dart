@@ -7,38 +7,65 @@ import '../../../core/config/app_config.dart';
 import '../../../core/logger/app_logger.dart';
 import '../services/drive_sync_helper.dart';
 
+/// Thrown when the user signs in but does not grant Google Drive access.
+class DriveScopeDeniedException implements Exception {
+  @override
+  String toString() => 'Drive access is needed to back up your scans.';
+}
+
 class BackupRepository {
   static GoogleSignIn? _googleSignInInstance;
   static Future<GoogleSignInAccount?>? _signInSilentlyFuture;
 
-  static GoogleSignIn get _googleSignIn {
-    if (_googleSignInInstance == null) {
-      final scope = AppConfig.gdBackupScope == GDriveScope.appData
-          ? 'https://www.googleapis.com/auth/drive.appdata'
-          : 'https://www.googleapis.com/auth/drive.file';
+  static String get _driveScope => AppConfig.gdBackupScope == GDriveScope.appData
+      ? 'https://www.googleapis.com/auth/drive.appdata'
+      : 'https://www.googleapis.com/auth/drive.file';
 
-      _googleSignInInstance = GoogleSignIn(
-        serverClientId: AppConfig.googleWebClientId,
-        scopes: [scope],
-      );
-    }
+  static GoogleSignIn get _googleSignIn {
+    _googleSignInInstance ??= GoogleSignIn(
+      serverClientId: AppConfig.googleWebClientId,
+      scopes: [_driveScope],
+    );
     return _googleSignInInstance!;
   }
 
   BackupRepository();
 
+  /// Signs in and makes sure the Drive scope was actually granted. Google lets
+  /// users untick the Drive checkbox (or reuse a login that never asked for it),
+  /// so a successful sign-in alone does not mean uploads will work.
+  /// Returns null if the user cancels or declines Drive access.
   Future<GoogleSignInAccount?> signIn() async {
-    return await _googleSignIn.signIn();
+    final account = await _googleSignIn.signIn();
+    if (account == null) return null;
+
+    final hasScope = await _googleSignIn.canAccessScopes([_driveScope]) ||
+        await _googleSignIn.requestScopes([_driveScope]);
+    if (!hasScope) {
+      await _googleSignIn.signOut();
+      throw DriveScopeDeniedException();
+    }
+    return account;
   }
 
+  /// Restores a previous session without any UI. Must never prompt: it runs on
+  /// startup and in the background, so a missing Drive scope is reported as
+  /// "disconnected" and the user re-grants it via Connect.
   Future<GoogleSignInAccount?> signInSilently() {
     if (_signInSilentlyFuture != null) {
       return _signInSilentlyFuture!;
     }
-    _signInSilentlyFuture = _googleSignIn.signInSilently().whenComplete(() {
+    _signInSilentlyFuture = _restoreSession().whenComplete(() {
       _signInSilentlyFuture = null;
     });
     return _signInSilentlyFuture!;
+  }
+
+  Future<GoogleSignInAccount?> _restoreSession() async {
+    final account = await _googleSignIn.signInSilently();
+    if (account == null) return null;
+    if (!await _googleSignIn.canAccessScopes([_driveScope])) return null;
+    return account;
   }
 
   Future<void> signOut() async {
