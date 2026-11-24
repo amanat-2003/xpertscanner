@@ -39,8 +39,9 @@ class BackupRepository {
     final account = await _googleSignIn.signIn();
     if (account == null) return null;
 
-    final hasScope = await _googleSignIn.canAccessScopes([_driveScope]) ||
-        await _googleSignIn.requestScopes([_driveScope]);
+    // Request the Drive scope. This may show a permission dialog if the scope
+    // wasn't previously granted (e.g., user unticked it at sign-in).
+    final hasScope = await _googleSignIn.requestScopes([_driveScope]);
     if (!hasScope) {
       await _googleSignIn.signOut();
       throw DriveScopeDeniedException();
@@ -64,8 +65,17 @@ class BackupRepository {
   Future<GoogleSignInAccount?> _restoreSession() async {
     final account = await _googleSignIn.signInSilently();
     if (account == null) return null;
-    if (!await _googleSignIn.canAccessScopes([_driveScope])) return null;
-    return account;
+    // Try to get authentication to verify the scope is available.
+    // If it throws or returns null, the scope wasn't granted (e.g., user
+    // unticked it at sign-in or revoked it in account settings).
+    try {
+      await account.authentication;
+      return account;
+    } catch (e) {
+      // Scope not available; return null so the user sees "disconnected"
+      // in the UI and can re-grant via the Connect button.
+      return null;
+    }
   }
 
   Future<void> signOut() async {
