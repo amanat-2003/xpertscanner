@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:gal/gal.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 /// Centralized permission request helpers with permanent-denial handling.
@@ -29,12 +30,11 @@ class PermissionUtils {
         'Photo library access is needed to save images.',
       );
     }
-    return _requestPermission(
-      context,
-      Permission.photos,
-      'Photos',
-      'Photo access is needed to save images to gallery.',
-    );
+    // Android: Permission.photos maps to READ_MEDIA_IMAGES, which we don't
+    // declare (and saving doesn't need). gal saves via MediaStore and only
+    // needs legacy storage access on API <=29, so let gal handle it.
+    if (await Gal.hasAccess()) return true;
+    return Gal.requestAccess();
   }
 
   /// Request notification permission. Returns true if granted.
