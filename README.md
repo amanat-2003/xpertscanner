@@ -1,6 +1,6 @@
 # XpertScanner
 
-A modern document scanner for iOS and Android, built with Flutter. Scan paper documents, organise them in folders, search their text, chat with them using AI, and export them as PDF or Office files.
+A modern document scanner built with Flutter. **Live on Google Play** (Android): [XpertScanner](https://play.google.com/store/apps/details?id=com.anamiapps.xpertscanner). The iOS project is included but has not been published. Scan paper documents, organise them in folders, search their text, chat with them using AI, and export them as PDF or Office files.
 
 ## Features
 
@@ -60,7 +60,7 @@ The full conventions are in [`.agents/AI_GUIDELINES.md`](.agents/AI_GUIDELINES.m
 - [Flutter SDK](https://docs.flutter.dev/get-started/install)
 - A Supabase project
 - Google OAuth client IDs (Web and iOS)
-- Xcode and CocoaPods for iOS builds
+- Xcode and CocoaPods for iOS builds (optional, iOS is not published)
 
 ### 1. Install dependencies
 
@@ -107,7 +107,11 @@ flutter run
 
 ### Android release signing
 
-Release builds read `android/key.properties` (git-ignored), which points at your own keystore. Without it, use debug builds.
+Release builds read `android/key.properties` (git-ignored), which points at your own keystore. Without it, use debug builds. The published app is `com.anamiapps.xpertscanner`, currently version `1.0.2`. The release keystore is kept in a separate private repository and is never part of this one.
+
+## Status
+
+The project is complete and released on Google Play. It is maintained on a best-effort basis. Payments and subscriptions were removed, so all features are free, with a daily AI request limit.
 
 ## Contributing
 
